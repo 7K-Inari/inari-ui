@@ -63,13 +63,12 @@ jobs:
       - uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2
       - uses: mikefarah/yq@f2944b823f84906a127dbd29e4c2a3e60c4e550e # v4.54.3
 
-      - name: assert pin is a released server version
+      - name: assert UI and server pins use the same release channel
+        env:
+          UI_VERSION: ${{ needs.release.outputs.version }}
         run: |
           pin=$(node -p "require('./package.json').inariServerSpecVersion || ''")
-          if [ -z "$pin" ] || [ "$pin" = "edge" ] || [ "${pin#main-}" != "$pin" ]; then
-            echo "::error::release blocked: inariServerSpecVersion is '$pin' — pin a released server spec version first (npm run sync:api -- <X.Y.Z>)"
-            exit 1
-          fi
+          ./scripts/assert-release-contract.sh "$UI_VERSION" "$pin"
           echo "pin=$pin" >> "$GITHUB_ENV"
 
       - name: assert snapshot covers the pinned server spec
