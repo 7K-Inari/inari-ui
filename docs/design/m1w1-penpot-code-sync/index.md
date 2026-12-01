@@ -3,14 +3,14 @@
 - **Mode:** SYNC MODE, extraction-only S1/S2/S5; S3 code propagation skipped.
 - **Penpot mode:** MODE B — remote (`penpot-remote` MCP).
 - **DS source:** [7K Design System](https://penpot.7kgroup.org/workspace/12a76929-1c9e-81ad-8008-ca822821d110) (`12a76929-1c9e-81ad-8008-ca822821d110`), **revn 331 captured from the direct file**. [Read me](https://penpot.7kgroup.org/workspace/12a76929-1c9e-81ad-8008-ca822821d110?page-id=44f22036-9290-802a-8008-caf3f8a6de3e) inspected (72 text nodes).
-- **Inari source:** [Inari Console](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba) (`58349be9-a075-8103-8008-ccc4498f00ba`), **revn 1796**.
+- **Inari source:** [Inari Console](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba) (`58349be9-a075-8103-8008-ccc4498f00ba`), **revn 1800**.
 - **Canonical manifest:** `docs/design/sync/manifest.json`.
 - **Working exports:** `docs/design/m1w1-penpot-code-sync/screenshots/` — 20 PNGs, visually inspected, **uncommitted**.
 - **Boundaries:** no Penpot edits, production/DS/test/package/generated/CI edits, worktrees, PRs, merges, or releases.
 
 ## Drift result
 
-No prior `docs/design/sync/manifest.json` existed, so this is a **full first inventory**, not evidence that every code target needs modification. The manifest contains every tracked item with stable ID, deep link, fingerprint, concise baseline note, and read-only code-owner/target mapping.
+No prior `docs/design/sync/manifest.json` existed, so this is a **full first inventory**, not evidence that every code target needs modification. The manifest contains every tracked item with stable ID, deep link, fingerprint, concise baseline note, and read-only code-owner/target mapping. A later explicit user decision advanced the canonical Inari baseline to **revn 1800** for 29 scoped records; this is a revision-gated re-baseline, not 29 proven design edits.
 
 | Status | Count | Meaning |
 |---|---:|---|
@@ -244,9 +244,9 @@ Seventy-two approved boards (66 marker-approved + six user-approved exceptions).
 | [resources--empty — empty](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d58aa52) | `f86a119d-5cf8-800f-8008-d5e3083a9aaf` | desktop | `src/pages/resources/resource-list.tsx` |
 | [resources--error — error](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d58aa52) | `f86a119d-5cf8-800f-8008-d5e3083a9ab0` | desktop | `src/pages/resources/resource-list.tsx` |
 | [resources--loading — loading](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d58aa52) | `f86a119d-5cf8-800f-8008-d5e3083a9aae` | desktop | `src/pages/resources/resource-list.tsx` |
-| [resources--platform-empty — default](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d58aa52) | `38ccdc29-f197-8029-8008-de7f45bf49cb` | desktop | `src/pages/resources/resource-list.tsx, src/pages/resources/platform-resources-section.tsx` |
-| [resources--platform-error — default](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d58aa52) | `38ccdc29-f197-8029-8008-de7f4ac48235` | desktop | `src/pages/resources/resource-list.tsx, src/pages/resources/platform-resources-section.tsx` |
-| [resources--platform-loading — default](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d58aa52) | `38ccdc29-f197-8029-8008-de7f40b642e2` | desktop | `src/pages/resources/resource-list.tsx, src/pages/resources/platform-resources-section.tsx` |
+| [resources--platform-empty — empty](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d58aa52) | `38ccdc29-f197-8029-8008-de7f45bf49cb` | desktop | `src/pages/resources/resource-list.tsx, src/pages/resources/platform-resources-section.tsx` |
+| [resources--platform-error — error](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d58aa52) | `38ccdc29-f197-8029-8008-de7f4ac48235` | desktop | `src/pages/resources/resource-list.tsx, src/pages/resources/platform-resources-section.tsx` |
+| [resources--platform-loading — loading](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d58aa52) | `38ccdc29-f197-8029-8008-de7f40b642e2` | desktop | `src/pages/resources/resource-list.tsx, src/pages/resources/platform-resources-section.tsx` |
 | [zone-detail — default](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d58aa52) | `f86a119d-5cf8-800f-8008-d5ec2bed4e62` | desktop | `src/pages/zones/zone-detail.tsx` |
 | [zones — default](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d58aa52) | `f86a119d-5cf8-800f-8008-d5e3083a9aa9` | desktop | `src/pages/zones/zone-list.tsx` |
 
@@ -282,6 +282,18 @@ The historical addenda inventory caveat is a review DS-gap, not a newly inferred
 
 The Inari revn moved during export. Final re-extraction found 44 changed nested-structure fingerprints and one Shell Mobile fingerprint change, with no board additions/removals, marker/dimension/composition changes, DS component changes, or token changes. A subsequent layout-stability check found **0/85** further changes. The manifest uses the final stable 1796 hashes; interim old/new hashes are retained in `revisionAudit.fingerprintChanges[]` and are not treated as prior-manifest drift.
 
+## Revn 1800 scoped re-baseline
+
+> **USER EXPLICIT BASELINE DECISION:** The user selected APPROVE REVN 1800. Authorize a scoped re-baseline of the 26 previously listed unexpected boards plus the exactly-three resources--platform-empty/error/loading compound-state corrections. This explicitly accepts CURRENT stable Inari revn 1800 as canonical for those records despite unresolved old/new node-level differences. Do not describe the 26 as proven substantive edits or harmless serialization; preserve the UNRESOLVED historical comparison disclosure and record this user decision verbatim in the handoff/manifest decision evidence.
+
+- **Scope:** 26 unresolved board fingerprints plus three compound-state corrections = **29 records**: 25 approved baseline items and four REVIEW items that remain excluded.
+- **Historical disclosure:** the 26 old/new node comparisons remain **UNRESOLVED**. They are not classified as substantive design edits or harmless serialization; the user accepted the current stable revn-1800 trees as canonical.
+- **State corrections:** `resources--platform-empty` default→empty, `resources--platform-error` default→error, and `resources--platform-loading` default→loading. No other `representedStates` value changed.
+- **Revision gate:** all 81 Inari item records carry `sourceRevn: 1800`. The other 56 board fingerprints, stable IDs, composition, code targets, approval/exclusion status, six marker exceptions, and 20 export records/hashes are unchanged.
+- **Implementation exclusion:** all 13 REVIEW boards remain **EXCLUDED FROM IMPLEMENTATION**, including the four re-baselined observability boards. No REVIEW design was promoted.
+- **Out-of-scope verification:** 9 Inari local components, 322 Inari token mirrors, 322 DS tokens, 229 DS components/variants, and 36 DS assets have zero content/fingerprint changes.
+- **Final stability:** revn 1800 reports **0/85** further raw-structure changes after layout settling. Exact old/new node paths remain unavailable; the manifest's `decisionEvidence` and `revisionAudit.scopedRebaseline` preserve the decision and disclosure.
+
 ## Focused export ledger
 
 | Export | Source object | Captured Inari revn | Committed |
@@ -312,6 +324,7 @@ The Inari revn moved during export. Final re-extraction found 44 changed nested-
 - Canonical manifest: `docs/design/sync/manifest.json`.
 - Human report: `docs/design/m1w1-penpot-code-sync/index.md`.
 - Screenshots: 20 uncommitted PNGs under `docs/design/m1w1-penpot-code-sync/screenshots/`.
-- Direct DS source-access prerequisites are closed. Parent may proceed with W2 planning after Design Review; this task remains implementation-free.
+- Direct DS source-access prerequisites are closed. The user-approved revn-1800 baseline is canonical for the 29 scoped records; parent may proceed with W2 planning after Design Review, while this task remains implementation-free.
 - Direct DS stability check at revn 331: 0/229 component changes, 0/322 token changes, and 0 variant-axis changes.
-- No production code or Penpot content was changed by this extraction or the direct-file follow-up.
+- Inari stability check at revn 1800: 0/85 further screen changes; only the approved 29 records were re-baselined, with 56 other board fingerprints unchanged.
+- No production code or Penpot content was changed by this extraction, the direct-file follow-up, or the scoped re-baseline.
