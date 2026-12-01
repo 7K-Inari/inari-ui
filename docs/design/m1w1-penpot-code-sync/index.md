@@ -2,7 +2,7 @@
 
 - **Mode:** SYNC MODE, extraction-only S1/S2/S5; S3 code propagation skipped.
 - **Penpot mode:** MODE B — remote (`penpot-remote` MCP).
-- **DS source:** [7K Design System](https://penpot.7kgroup.org/workspace/12a76929-1c9e-81ad-8008-ca822821d110) (`12a76929-1c9e-81ad-8008-ca822821d110`), revn unavailable through connected-library API; complete content fingerprint recorded in the manifest.
+- **DS source:** [7K Design System](https://penpot.7kgroup.org/workspace/12a76929-1c9e-81ad-8008-ca822821d110) (`12a76929-1c9e-81ad-8008-ca822821d110`), **revn 331 captured from the direct file**. [Read me](https://penpot.7kgroup.org/workspace/12a76929-1c9e-81ad-8008-ca822821d110?page-id=44f22036-9290-802a-8008-caf3f8a6de3e) inspected (72 text nodes).
 - **Inari source:** [Inari Console](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba) (`58349be9-a075-8103-8008-ccc4498f00ba`), **revn 1796**.
 - **Canonical manifest:** `docs/design/sync/manifest.json`.
 - **Working exports:** `docs/design/m1w1-penpot-code-sync/screenshots/` — 20 PNGs, visually inspected, **uncommitted**.
@@ -19,7 +19,8 @@ No prior `docs/design/sync/manifest.json` existed, so this is a **full first inv
 | REMOVED | 0 | No prior manifest exists |
 | NO-OP | 9 | Inari token sets whose IDs/raw values exactly mirror DS |
 | EXCLUDED | 13 | REVIEW boards excluded from approved baseline |
-| CONFLICT | 8 | Two source-access limitations + six shadow-resolution API errors |
+| CONFLICT | 0 | All eight source-access/token prerequisites resolved |
+| RESOLVED | 8 | DS revn + DS Read me captured; six shadow mappings confirmed usable as raw tokens |
 
 ### Inventory by owner/kind
 
@@ -100,6 +101,37 @@ No markers were repaired. The following 13 boards remain excluded because they a
 | [toast / default](https://penpot.7kgroup.org/workspace/12a76929-1c9e-81ad-8008-ca822821d110) | `b0728381-e638-8056-8008-cb0278d20bdc` | 6 | Tone: neutral, success, warning, danger, info, Theme: dark, light |
 
 Additional DS records: 76 non-variant components/assets/composites, 24 color assets, and 12 typography assets. All 229 component/variant entries include main-instance IDs and structure fingerprints. `variantGroups[]` preserves ordered axes and values.
+
+## Direct DS verification (revn 331)
+
+The user opened the actual DS file, not only its connected library. Direct re-fingerprinting at revn **331** found:
+
+| Check | Result |
+|---|---:|
+| Components/variants compared | 229 |
+| Component ADDED / REMOVED / CHANGED | 0 / 0 / 0 |
+| Tokens compared | 322 |
+| Token ADDED / REMOVED / CHANGED | 0 / 0 / 0 |
+| Variant groups / axis changes | 20 / 0 |
+| Component extraction errors | 0 |
+
+The [direct DS Read me](https://penpot.7kgroup.org/workspace/12a76929-1c9e-81ad-8008-ca822821d110?page-id=44f22036-9290-802a-8008-caf3f8a6de3e) confirms the following implementation-relevant constraints:
+
+| Area | Finding / affected mapping |
+|---|---|
+| Tokens | Components bind semantic tokens, not raw ramps; status colors are meaning, not decoration. |
+| Theme/accent | Dark/Light swaps all semantic tokens. The latest addendum says accent-inari maps the full `brand.primary` chain and Dark is default; `text.placeholder` uses `neutral.300` for AA on `bg.raised`. |
+| Radio | Hidden magenta focus Rectangle is now hidden; text fill fixed to `#FAFAFB`. Flex row, gap 8. Circle-only usage hides Text and resizes to 16×16. Target `Radio.tsx` / `components.css`. |
+| Select | Hide dropdown for closed state; text fill may need override. Label=off/on was added; closed/dark/on uses `text.secondary` and linked ChevronDown. Target `Select.tsx` / `components.css`. |
+| Button | 53 variants. Flex padding does not auto-adjust after resize; manually center text. Target `Button.tsx` / `components.css`. |
+| Badge | 14 variants. Default tone is info; instantiate the intended tone directly. Target `Badge.tsx` / `components.css`. |
+| Variant access | Use `mainInstance().parent.variants.variantComponents()`; do not query top-level components by shared `variantProps`. |
+| Modal/Drawer | Read me requires Scrim (60% black overlay). No standalone Scrim entry exists in the current registered inventory; record as a DS-gap for review, not an inferred component. |
+| Code-only effects | Invert hover, glow/color-mix, noise, motion tokens, 44 ambient keyframes, and LoaderCircle spin-steps belong to CSS. Static Bg/glyph artwork is approximate; `animations.css` was added to relevant Bg and LoaderCircle target mappings. |
+| Icons | Lucide, 24×24, 2px paper-white strokes; recolor per role. ExternalLink has a transparent root. |
+| Light coverage | Light demo covers the core five (Button, Input, Card, Badge, Alert), not a full-coverage claim. |
+| Publishing | Shared-library publish/update is a manual File-menu action; this extraction did not publish anything. |
+| Historical addenda | Scrim, Chip, Progress, Breadcrumb, Pagination, IconBox, and ThemeToggle are named in notes but absent from the current 229 registered entries. Treat as DS-gaps for review, not proof of current Penpot components. |
 
 ## Inari local components
 
@@ -228,18 +260,23 @@ Seventy-two approved boards (66 marker-approved + six user-approved exceptions).
 
 All **322** Inari local token IDs and raw values exactly match the connected DS. Nine `NO-OP` set records document this. Inari activates the **Inari** accent theme while DS activates **7KGroup**. Burnt-orange mappings (`#EE560D`, `#E56F3F`, `#C44813`, `#8B310D`, `#2B1C17`) are intentional project overrides, not global DS drift. Semantic status colors remain unchanged.
 
-## Conflicts / unresolved extraction limits
+## Resolved prerequisites / raw shadow mappings
 
-| Entry | Stable ID | Limit | Required follow-up |
-|---|---|---|---|
-| [shadow.sm](https://penpot.7kgroup.org/workspace/12a76929-1c9e-81ad-8008-ca822821d110) | `44f22036-9290-802a-8008-caf525eda768` | Penpot API failed to resolve this shadow token; raw value is preserved and no resolved value was invented. | Use the preserved raw value; do not invent a resolved value. |
-| [shadow.md](https://penpot.7kgroup.org/workspace/12a76929-1c9e-81ad-8008-ca822821d110) | `44f22036-9290-802a-8008-caf525f15724` | Penpot API failed to resolve this shadow token; raw value is preserved and no resolved value was invented. | Use the preserved raw value; do not invent a resolved value. |
-| [shadow.lg](https://penpot.7kgroup.org/workspace/12a76929-1c9e-81ad-8008-ca822821d110) | `44f22036-9290-802a-8008-caf525f41e28` | Penpot API failed to resolve this shadow token; raw value is preserved and no resolved value was invented. | Use the preserved raw value; do not invent a resolved value. |
-| [shadow.xl](https://penpot.7kgroup.org/workspace/12a76929-1c9e-81ad-8008-ca822821d110) | `44f22036-9290-802a-8008-caf525f6f910` | Penpot API failed to resolve this shadow token; raw value is preserved and no resolved value was invented. | Use the preserved raw value; do not invent a resolved value. |
-| [shadow.inset](https://penpot.7kgroup.org/workspace/12a76929-1c9e-81ad-8008-ca822821d110) | `44f22036-9290-802a-8008-caf525f95c89` | Penpot API failed to resolve this shadow token; raw value is preserved and no resolved value was invented. | Use the preserved raw value; do not invent a resolved value. |
-| [shadow.glow](https://penpot.7kgroup.org/workspace/12a76929-1c9e-81ad-8008-ca822821d110) | `b0728381-e638-8056-8008-cb08668ef3a3` | Penpot API failed to resolve this shadow token; raw value is preserved and no resolved value was invented. | Use the preserved raw value; do not invent a resolved value. |
-| [7K Design System revn](https://penpot.7kgroup.org/workspace/12a76929-1c9e-81ad-8008-ca822821d110) | `12a76929-1c9e-81ad-8008-ca822821d110` | The connected-library plugin API exposes the canonical library and content but no revn. Full content fingerprints are present; open the DS file directly to capture its revn before implementation. | Open the DS file directly before implementation. |
-| [7K Design System Read me](https://penpot.7kgroup.org/workspace/12a76929-1c9e-81ad-8008-ca822821d110) | `12a76929-1c9e-81ad-8008-ca822821d110#read-me` | The DS Read me page is not exposed through a connected library. Inari Read me guidance was read; the DS page must be inspected before changing shared components. | Inspect the DS Read me before shared-component changes. |
+All eight previous source-access/token limitations are resolved. `resolvedConflicts[]` preserves the original records and resolution evidence.
+
+- DS revn **331** and the direct Read me page are now captured.
+- The six shadow tokens return the same API resolution error in the direct file. They are **usable raw-token mappings**, not blockers: exact raw values and unchanged fingerprints are retained, and no resolved values were invented.
+
+| Token | Stable ID | Usable raw value |
+|---|---|---|
+| `shadow.sm` | `44f22036-9290-802a-8008-caf525eda768` | `0 1px 2px rgba(0,0,0,0.4)` |
+| `shadow.md` | `44f22036-9290-802a-8008-caf525f15724` | `0 4px 12px rgba(0,0,0,0.5)` |
+| `shadow.lg` | `44f22036-9290-802a-8008-caf525f41e28` | `0 12px 32px rgba(0,0,0,0.6)` |
+| `shadow.xl` | `44f22036-9290-802a-8008-caf525f6f910` | `0 24px 64px rgba(0,0,0,0.7)` |
+| `shadow.inset` | `44f22036-9290-802a-8008-caf525f95c89` | `inset 0 1px 0 rgba(255,255,255,0.04)` |
+| `shadow.glow` | `b0728381-e638-8056-8008-cb08668ef3a3` | `0 0 24px rgba(255,0,255,0.25)` |
+
+The historical addenda inventory caveat is a review DS-gap, not a newly inferred implementation delta.
 
 ## 1795 → 1796 revision audit
 
@@ -275,5 +312,6 @@ The Inari revn moved during export. Final re-extraction found 44 changed nested-
 - Canonical manifest: `docs/design/sync/manifest.json`.
 - Human report: `docs/design/m1w1-penpot-code-sync/index.md`.
 - Screenshots: 20 uncommitted PNGs under `docs/design/m1w1-penpot-code-sync/screenshots/`.
-- Parent task must keep implementation paused until the source-access conflicts are resolved and the extraction is reviewed.
-- No production code or Penpot content was changed by this extraction.
+- Direct DS source-access prerequisites are closed. Parent may proceed with W2 planning after Design Review; this task remains implementation-free.
+- Direct DS stability check at revn 331: 0/229 component changes, 0/322 token changes, and 0 variant-axis changes.
+- No production code or Penpot content was changed by this extraction or the direct-file follow-up.
