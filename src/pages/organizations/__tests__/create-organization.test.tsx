@@ -81,15 +81,31 @@ describe("CreateOrganizationPage", () => {
     expect(screen.queryByText(/^overview /)).not.toBeInTheDocument();
   });
 
-  it("creates the organization and navigates to its overview", async () => {
+  it("creates the organization with approved composition and an unchanged two-field request", async () => {
     allowOrgCreation(true);
     updateToken.mockClear();
+    let submitted: unknown;
+    mockServer.use(
+      http.post("*/api/v1/tenants", async ({ request }) => {
+        submitted = await request.clone().json();
+      }),
+    );
     const user = userEvent.setup();
     renderPage();
-    await user.type(await screen.findByLabelText("Display name"), "Initech");
+    const nameInput = await screen.findByLabelText("Display name");
+    expect(screen.getByText("Organizations / Create")).toBeInTheDocument();
+    expect(screen.getByLabelText("Identity provider")).toBeDisabled();
+    expect(screen.getByLabelText("Identity provider")).toHaveValue("keycloak");
+    expect(screen.getByRole("button", { name: "Cancel" })).toHaveClass("btn-secondary");
+
+    await user.type(nameInput, "Initech");
     await user.type(screen.getByLabelText("Slug"), "initech");
-    await user.click(screen.getByRole("button", { name: /create organization/i }));
+    expect(screen.getByText("org slug: initech")).toBeInTheDocument();
+    const create = screen.getByRole("button", { name: /create organization/i });
+    expect(create).toHaveClass("btn-accent");
+    await user.click(create);
     expect(await screen.findByText("overview initech")).toBeInTheDocument();
+    expect(submitted).toEqual({ displayName: "Initech", slug: "initech" });
     await waitFor(() => expect(updateToken).toHaveBeenCalled());
   });
 
