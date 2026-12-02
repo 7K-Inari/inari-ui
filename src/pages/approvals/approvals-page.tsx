@@ -37,6 +37,7 @@ export function ApprovalsPage() {
   } | null>(null);
   const [reason, setReason] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
+  const decisionSubmitting = React.useRef(false);
   const [decisionError, setDecisionError] = React.useState<string | null>(null);
 
   function startDecision(id: string, decision: "approve" | "reject") {
@@ -46,10 +47,12 @@ export function ApprovalsPage() {
   }
 
   async function confirmDecision(decision: "approve" | "reject") {
+    if (decisionSubmitting.current) return;
     if (!deciding || !reason.trim()) {
       setDecisionError("A decision reason is required.");
       return;
     }
+    decisionSubmitting.current = true;
     setSubmitting(true);
     setDecisionError(null);
     try {
@@ -60,6 +63,7 @@ export function ApprovalsPage() {
     } catch (err) {
       setDecisionError(err instanceof Error ? err.message : "Decision failed");
     } finally {
+      decisionSubmitting.current = false;
       setSubmitting(false);
     }
   }
@@ -147,7 +151,7 @@ export function ApprovalsPage() {
             <h2 className="mono-label">
               {deciding.decision === "approve" ? "Approve" : "Reject"} deployment
             </h2>
-            <p className="mono-caption">{decidingApproval?.title ?? deciding.id}</p>
+            <p className="mono-caption">{decidingApproval?.title.trim() || deciding.id}</p>
             <div>
               <label className="form-label" htmlFor="decision-reason">
                 Reason (required)

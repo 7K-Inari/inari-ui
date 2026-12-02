@@ -106,6 +106,31 @@ describe("TemplateListPage", () => {
     expect(screen.queryByText("Personal Site")).not.toBeInTheDocument();
   });
 
+  it("counts each template once when its wire tags contain duplicates", async () => {
+    mockServer.use(
+      http.get("*/api/v1/tenants/acme/templates", () =>
+        HttpResponse.json({
+          templates: [{
+            id: "core/repeated-tags",
+            name: "repeated-tags",
+            displayName: "Repeated tags",
+            description: "Schema-valid duplicate tag values",
+            version: "1.0.0",
+            tags: ["repeat", "repeat"],
+          }],
+        }),
+      ),
+    );
+
+    renderList();
+
+    expect(await screen.findByRole("button", { name: "repeat (1)" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    expect(screen.getAllByText("repeat")).toHaveLength(1);
+  });
+
   it("derives tag filters and counts and combines them with search", async () => {
     const user = userEvent.setup();
     renderList();

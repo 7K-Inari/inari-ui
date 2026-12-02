@@ -48,6 +48,12 @@ export function ResourceListPage() {
   const { token } = useAuth();
   const resourcesRoute = useMatch("/:tenant/resources/*");
   const [searchParams, setSearchParams] = useSearchParams();
+  const pendingSearchParams = React.useRef<string | null>(null);
+  React.useLayoutEffect(() => {
+    if (pendingSearchParams.current === searchParams.toString()) {
+      pendingSearchParams.current = null;
+    }
+  }, [searchParams]);
   const [actionError, setActionError] = React.useState<string | null>(null);
   const {
     data: resources,
@@ -67,13 +73,15 @@ export function ResourceListPage() {
     : "all";
 
   const updateFilter = React.useCallback((key: string, value: string) => {
-    setSearchParams((current) => {
-      const next = new URLSearchParams(current);
-      if (!value || (key !== "q" && value === "all")) next.delete(key);
-      else next.set(key, value);
-      return next;
-    }, { replace: true });
-  }, [setSearchParams]);
+    // React Router's functional updater still receives render-captured params.
+    // Keep pending updates until the matching URL commits so stale renders
+    // cannot erase back-to-back control events.
+    const next = new URLSearchParams(pendingSearchParams.current ?? searchParams);
+    if (!value || (key !== "q" && value === "all")) next.delete(key);
+    else next.set(key, value);
+    pendingSearchParams.current = next.toString();
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   const undeploy = async (id: string, name: string) => {
     if (

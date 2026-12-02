@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -132,6 +132,27 @@ describe("ResourceListPage", () => {
     expect(location.searchParams.get("q")).toBe("orders");
     expect(location.searchParams.get("cluster")).toBe("cl-kind-dev");
     expect(location.searchParams.get("health")).toBe("progressing");
+  });
+
+  it("preserves each filter when controls update in the same render batch", async () => {
+    renderPage("/acme/resources?keep=yes");
+    await screen.findByText("orders-db");
+
+    act(() => {
+      fireEvent.change(screen.getByRole("textbox", { name: "Search resources" }), {
+        target: { value: "orders" },
+      });
+      fireEvent.change(screen.getByLabelText("Filter by cluster"), {
+        target: { value: "cl-eks-prod" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Healthy (1)" }));
+    });
+
+    const location = new URL(`https://example.test${screen.getByTestId("route-location").textContent}`);
+    expect(location.searchParams.get("keep")).toBe("yes");
+    expect(location.searchParams.get("q")).toBe("orders");
+    expect(location.searchParams.get("cluster")).toBe("cl-eks-prod");
+    expect(location.searchParams.get("health")).toBe("healthy");
   });
 
   it("keeps all as literal resource search text", async () => {

@@ -21,7 +21,7 @@ export function TemplateListPage() {
   const tagFilters = React.useMemo(() => {
     const counts = new Map<string, number>();
     for (const template of items) {
-      for (const tag of template.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+      for (const tag of new Set(template.tags)) counts.set(tag, (counts.get(tag) ?? 0) + 1);
     }
     return [...counts.entries()].sort(([a], [b]) => a.localeCompare(b));
   }, [items]);
@@ -117,7 +117,7 @@ export function TemplateListPage() {
               <div className="flex flex-wrap gap-1">
                 <SourceBadge sourceId={template.sourceId} trustTier={template.trustTier} unsigned={template.unsigned} sourceState={template.sourceState} />
                 <TemplateScopeBadge scope={template.scope} />
-                {template.tags.map((tag) => (
+                {[...new Set(template.tags)].map((tag) => (
                   <Badge key={tag} variant="neutral">
                     {tag}
                   </Badge>

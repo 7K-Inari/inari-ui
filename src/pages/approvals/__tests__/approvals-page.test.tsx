@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -86,6 +86,30 @@ describe("ApprovalsPage", () => {
     expect(await screen.findByText(/Nothing waiting for your decision/)).toBeInTheDocument();
   });
 
+  it("falls back to the approval ID when the optional request name is empty", async () => {
+    const { http, HttpResponse } = await import("msw");
+    mockServer.use(
+      http.get("*/api/v1/tenants/acme/approvals", () =>
+        HttpResponse.json({
+          approvals: [{
+            id: "ap-empty-name",
+            orgId: "acme",
+            action: "deploy",
+            requester: "jane@acme.example",
+            createdAt: new Date().toISOString(),
+            state: "pending",
+          }],
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "Approve" }));
+
+    const dialog = screen.getByRole("dialog", { name: "Approval decision" });
+    expect(within(dialog).getByText("ap-empty-name")).toBeInTheDocument();
+  });
+
   it("cancels a decision without submitting", async () => {
     const user = userEvent.setup();
     renderPage();
@@ -113,6 +137,44 @@ describe("ApprovalsPage", () => {
     await user.click(within(dialog).getByRole("button", { name: "Approve" }));
     expect(await within(dialog).findByText(/decision boom/)).toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "Approval decision" })).toBeInTheDocument();
+  });
+
+  it("submits only once for back-to-back decision clicks", async () => {
+    const { http, HttpResponse } = await import("msw");
+    const bodies: unknown[] = [];
+    mockServer.use(
+      http.post("*/api/v1/tenants/acme/approvals/:id/decide", async ({ request }) => {
+        const body = await request.json() as { approve: boolean; reason: string };
+        bodies.push(body);
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        return HttpResponse.json({
+          approval: {
+            id: "ap-1",
+            orgId: "acme",
+            action: "deploy",
+            name: "Deploy postgresql-aws 16.3 to eks-prod-eu",
+            requester: "jane@acme.example",
+            createdAt: new Date().toISOString(),
+            state: body.approve ? "approved" : "rejected",
+          },
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Deploy postgresql-aws 16.3 to eks-prod-eu");
+    await user.click(screen.getByRole("button", { name: "Approve" }));
+    const dialog = screen.getByRole("dialog", { name: "Approval decision" });
+    await user.type(within(dialog).getByLabelText("Reason (required)"), "Concurrent QA");
+
+    act(() => {
+      fireEvent.click(within(dialog).getByRole("button", { name: "Approve" }));
+      fireEvent.click(within(dialog).getByRole("button", { name: "Reject" }));
+    });
+
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toEqual({ approve: true, reason: "Concurrent QA" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
   it("requested tab shows own requests including rejected with reason", async () => {
