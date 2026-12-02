@@ -111,6 +111,11 @@ describe("ClusterAddonsPage", () => {
     expect(
       within(row).getByRole("button", { name: /adopt into gitops/i }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Reported by the agent scanner (helm release secrets). Adoption registers an ArgoCD app over the existing release — prune stays off until explicitly enabled.",
+      ),
+    ).toHaveClass("font-mono", "text-xs", "u-muted");
   });
 
   it("shows empty states when there are no addons", async () => {

@@ -180,39 +180,45 @@ function DiscoveredTable({
     );
   }
   return (
-    <Card>
-      <div className="card-header">
-        <h2 className="mono-label">Discovered addons ({addons.length})</h2>
-      </div>
-      <div className="card-body">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Addon</th>
-              <th>Release</th>
-              <th>Namespace</th>
-              <th>Detected version</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {addons.map((a) => (
-              <tr key={a.id}>
-                <td className="font-semibold">{a.catalogItem}</td>
-                <td className="mono">{a.discovered?.releaseName ?? "—"}</td>
-                <td className="mono">{a.discovered?.namespace ?? "—"}</td>
-                <td className="mono">{a.discovered?.detectedVersion ?? "—"}</td>
-                <td>
-                  <Button variant="accent" size="sm" onClick={() => onAdopt(a)}>
-                    Adopt into GitOps
-                  </Button>
-                </td>
+    <>
+      <Card>
+        <div className="card-header">
+          <h2 className="mono-label">Discovered addons ({addons.length})</h2>
+        </div>
+        <div className="card-body">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Addon</th>
+                <th>Release</th>
+                <th>Namespace</th>
+                <th>Detected version</th>
+                <th>Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </Card>
+            </thead>
+            <tbody>
+              {addons.map((a) => (
+                <tr key={a.id}>
+                  <td className="font-semibold">{a.catalogItem}</td>
+                  <td className="mono">{a.discovered?.releaseName ?? "—"}</td>
+                  <td className="mono">{a.discovered?.namespace ?? "—"}</td>
+                  <td className="mono">{a.discovered?.detectedVersion ?? "—"}</td>
+                  <td>
+                    <Button variant="accent" size="sm" onClick={() => onAdopt(a)}>
+                      Adopt into GitOps
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+      <p className="font-mono text-xs u-muted">
+        Reported by the agent scanner (helm release secrets). Adoption registers an ArgoCD app over
+        the existing release — prune stays off until explicitly enabled.
+      </p>
+    </>
   );
 }
 
