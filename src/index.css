@@ -33,64 +33,12 @@ body {
   color: var(--text-primary);
 }
 
-.page-header {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: 24px;
-}
-.page-header-breadcrumb {
-  color: var(--text-tertiary);
-}
-.page-header-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-.page-header-title {
-  font-size: var(--text-h3, 2rem);
-  font-weight: 600;
-  line-height: 1.1;
-}
-.page-header-lede {
-  font-size: 0.875rem;
-  color: var(--text-secondary);
-}
-.page-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
+/* Generic page-header/filter composition lives in the design system.
+   Inari owns only the filter's shell-specific sticky context. */
 .filter-bar {
   position: sticky;
   top: 56px;
   z-index: 20;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 0;
-  background: var(--bg-base);
-  border-bottom: 2px solid var(--border-subtle);
-  margin-bottom: 24px;
-}
-.filter-bar .tag-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.filter-bar .tag {
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.filter-bar-search {
-  min-width: 220px;
-  flex: 1 1 220px;
-  max-width: 360px;
 }
 
 .status-cell {
@@ -333,7 +281,7 @@ body {
   gap: 24px;
 }
 .settings-nav {
-  width: 240px;
+  width: 279px;
   flex-shrink: 0;
   border-right: 2px solid var(--border-subtle);
   padding-right: 16px;
