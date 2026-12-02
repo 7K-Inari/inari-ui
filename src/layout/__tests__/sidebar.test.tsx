@@ -14,6 +14,31 @@ vi.mock("@/api/hooks", () => ({
 }));
 
 describe("Sidebar", () => {
+  it("adds Resources after Tenant Zones without aliasing Deploys", () => {
+    const operate = NAV_SECTIONS.find((section) => section.title === "Operate");
+    expect(operate?.items.map((item) => item.label)).toEqual([
+      "Clusters",
+      "Fleet",
+      "Cloud Accounts",
+      "Tenant Zones",
+      "Resources",
+    ]);
+
+    render(
+      <MemoryRouter>
+        <Sidebar />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("link", { name: "Resources" })).toHaveAttribute(
+      "href",
+      "/acme/resources",
+    );
+    expect(screen.getByRole("link", { name: "Deploys" })).toHaveAttribute(
+      "href",
+      "/acme/deploys",
+    );
+  });
+
   it("renders every IA section with tenant-prefixed links", () => {
     render(
       <MemoryRouter>

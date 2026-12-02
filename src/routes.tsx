@@ -223,6 +223,8 @@ export function AppRoutes() {
           <Route path="catalog/:source/:name/deploy" element={<DeployWizardPage />} />
           <Route path="deploys" element={<ResourceListPage />} />
           <Route path="deploys/:instanceId" element={<ResourceDetailPage />} />
+          <Route path="resources" element={<ResourceListPage />} />
+          <Route path="resources/:instanceId" element={<ResourceDetailPage />} />
           <Route path="clusters" element={<ClusterListPage />} />
           <Route path="clusters/new" element={<RegisterWizardPage />} />
           <Route path="clusters/:clusterId" element={<ClusterDetailPage />} />
