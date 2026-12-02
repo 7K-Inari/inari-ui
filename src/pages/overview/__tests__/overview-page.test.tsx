@@ -77,6 +77,38 @@ describe("OverviewPage", () => {
     ).toHaveAttribute("href", "/acme/approvals");
   });
 
+  it("aligns header actions, stats and responsive card composition", async () => {
+    renderPage();
+    expect(await screen.findByTestId("card-cluster-health")).toBeInTheDocument();
+
+    const register = screen.getAllByRole("link", { name: "Register cluster" })[0];
+    const browse = screen.getAllByRole("link", { name: "Browse catalog" })[0];
+    expect(register).toHaveClass("btn-accent");
+    expect(browse).toHaveClass("btn-secondary");
+    expect(Array.from(register.parentElement?.children ?? []).map((element) => element.textContent)).toEqual([
+      "Register cluster",
+      "Browse catalog",
+    ]);
+
+    const stats = screen.getByTestId("overview-stat-row");
+    expect(within(stats).getByText("Resources drifting")).toBeInTheDocument();
+    expect(await within(stats).findAllByText("1 / 2")).toHaveLength(2);
+    expect(within(stats).getByText("Pending approvals").parentElement).toHaveClass("stat-accent");
+    expect(within(stats).getByText("Resources drifting").parentElement).not.toHaveClass("stat-warning");
+
+    expect(screen.getByTestId("card-cluster-health").parentElement).toHaveClass("lg:col-span-7");
+    expect(screen.getByTestId("card-activity").parentElement).toHaveClass("lg:col-span-5");
+    expect(screen.getByTestId("card-pending-approvals").parentElement).toHaveClass("lg:col-span-6");
+    expect(screen.getByTestId("card-resource-health").parentElement).toHaveClass("lg:col-span-6");
+    expect(screen.getByTestId("card-drift").parentElement).toHaveClass("lg:col-span-6");
+    expect(screen.getByTestId("card-quick-actions").parentElement).toHaveClass("lg:col-span-6");
+    expect(screen.getByTestId("card-cluster-health").parentElement?.parentElement).toHaveClass(
+      "grid",
+      "gap-6",
+      "lg:grid-cols-12",
+    );
+  });
+
   it("shows only the top 5 approvals plus the total pending count", async () => {
     const items = Array.from({ length: 7 }, (_, i) =>
       serverApproval(`ap-x${i}`, `Pending request ${i + 1}`),
@@ -163,10 +195,10 @@ describe("OverviewPage", () => {
     expect(within(card).getByText("healthy")).toBeInTheDocument();
     expect(within(card).getByText("progressing")).toBeInTheDocument();
     const upgrades = within(card).getByRole("link", { name: "1 upgrade available" });
-    expect(upgrades).toHaveAttribute("href", "/acme/deploys");
+    expect(upgrades).toHaveAttribute("href", "/acme/resources");
     expect(within(card).getByRole("link", { name: /view all/i })).toHaveAttribute(
       "href",
-      "/acme/deploys",
+      "/acme/resources",
     );
   });
 

@@ -26,7 +26,7 @@ export function ResourceHealthCard({
     <OverviewCard
       title="Resource health"
       testId="card-resource-health"
-      href={tenantLink(tenant, "deploys")}
+      href={tenantLink(tenant, "resources")}
       state={state}
       isEmpty={(instances) => instances.length === 0}
       empty={
@@ -57,7 +57,7 @@ export function ResourceHealthCard({
               ))}
             </ul>
             {upgrades > 0 && (
-              <Link to={tenantLink(tenant, "deploys")} className="overview-card-link">
+              <Link to={tenantLink(tenant, "resources")} className="overview-card-link">
                 {upgrades} upgrade{upgrades === 1 ? "" : "s"} available
               </Link>
             )}

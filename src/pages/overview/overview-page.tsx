@@ -44,11 +44,11 @@ export function OverviewPage() {
         title={<span className="mono-title">{tenant}</span>}
         actions={
           <>
+            <Link to={tenantLink(tenant, "clusters/new")} className="btn btn-accent">
+              Register cluster
+            </Link>
             <Link to={tenantLink(tenant, "catalog")} className="btn btn-secondary">
               Browse catalog
-            </Link>
-            <Link to={tenantLink(tenant, "clusters/new")} className="btn btn-glow-accent">
-              Register cluster
             </Link>
           </>
         }
@@ -59,13 +59,13 @@ export function OverviewPage() {
         drift={driftState}
         resources={resourcesState}
       />
-      <div className="overview-grid">
-        <ClusterHealthCard state={clustersState} />
-        <ActivityCard />
-        <PendingApprovalsCard state={approvalsState} />
-        <ResourceHealthCard state={resourcesState} />
-        <DriftCard state={driftState} />
-        <QuickActionsCard />
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-7"><ClusterHealthCard state={clustersState} /></div>
+        <div className="lg:col-span-5"><ActivityCard /></div>
+        <div className="lg:col-span-6"><PendingApprovalsCard state={approvalsState} /></div>
+        <div className="lg:col-span-6"><ResourceHealthCard state={resourcesState} /></div>
+        <div className="lg:col-span-6"><DriftCard state={driftState} /></div>
+        <div className="lg:col-span-6"><QuickActionsCard /></div>
       </div>
     </div>
   );
