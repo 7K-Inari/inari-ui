@@ -8,6 +8,7 @@ import { useTenant } from "@/tenant/tenant-context";
 import { tenantLink } from "@/tenant/tenant-link";
 import { CloudAccountStatusBadge } from "@/pages/cloud-accounts/status-badge";
 import { LoadingState } from "@/components/loading";
+import { PageHeader } from "@/components/page-header";
 
 export function CloudAccountListPage() {
   const { tenant } = useTenant();
@@ -21,16 +22,17 @@ export function CloudAccountListPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="page-header-title">Cloud Accounts</h1>
-          <p className="text-sm u-muted">
-            AWS accounts connected via trust roles — no tenant credentials are stored on the
-            platform.
-          </p>
-        </div>
-        <Link to={tenantLink(tenant, "cloud-accounts/new")} className="btn btn-primary">Connect AWS account</Link>
-      </div>
+      <PageHeader
+        breadcrumb="Operate / Cloud Accounts"
+        title="Cloud Accounts"
+        lede="AWS accounts connected via trust roles — no tenant credentials are stored on the platform."
+        stackActionsOnMobile
+        actions={
+          <Link to={tenantLink(tenant, "cloud-accounts/new")} className="btn btn-accent">
+            Connect AWS account
+          </Link>
+        }
+      />
 
       {error && (
         <Card>
