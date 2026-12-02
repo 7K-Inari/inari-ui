@@ -1,8 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
-import { Sidebar } from "@/layout/sidebar";
+import { Sidebar, SidebarNav } from "@/layout/sidebar";
 import { NAV_SECTIONS } from "@/layout/nav";
 
 vi.mock("@/tenant/tenant-context", () => ({
@@ -55,5 +55,32 @@ describe("Sidebar", () => {
         }
       }
     }
+  });
+
+  it.each([
+    ["/acme/resources/ri-new", "Resources", "Deploys"],
+    ["/acme/deploys/ri-legacy", "Deploys", "Resources"],
+  ])("marks only %s's owning route active on detail pages", (path, active, inactive) => {
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <Sidebar />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("link", { name: active })).toHaveClass("active");
+    expect(screen.getByRole("link", { name: inactive })).not.toHaveClass("active");
+  });
+
+  it("preserves warning and danger badges from injected navigation counts", () => {
+    render(
+      <MemoryRouter>
+        <SidebarNav counts={{ pendingApprovals: 3, degradedClusters: 2 }} />
+      </MemoryRouter>,
+    );
+
+    const approvals = screen.getByRole("link", { name: "Approvals" });
+    const clusters = screen.getByRole("link", { name: "Clusters" });
+    expect(within(approvals).getByText("3")).toHaveClass("badge-warning");
+    expect(within(clusters).getByText("2")).toHaveClass("badge-danger");
   });
 });

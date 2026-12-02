@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { useConfirm } from "@/components/confirm";
 import { Dropdown } from "@/components/dropdown";
@@ -120,6 +120,62 @@ describe("FilterBar", () => {
     expect(select.closest(".select-shell")).not.toBeNull();
     await user.selectOptions(select, "degraded");
     expect(screen.getByTestId("search")).toHaveTextContent("health=degraded");
+    await user.selectOptions(select, "all");
+    expect(new URLSearchParams(screen.getByTestId("search").textContent ?? "").has("health")).toBe(false);
+  });
+
+  it("syncs pasted Unicode search, resets pagination, preserves unrelated params, and clears", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/?page=4&keep=1"]}>
+        <FilterBar resetParams={["page"]} />
+        <LocationSpy />
+      </MemoryRouter>,
+    );
+    const input = screen.getByRole("textbox", { name: "Search…" });
+    const value = "a & 長".repeat(20);
+    const currentParams = () =>
+      new URLSearchParams(screen.getByTestId("search").textContent ?? "");
+
+    await user.click(input);
+    await user.paste(value);
+    await waitFor(() => expect(currentParams().get("q")).toBe(value));
+    expect(currentParams().get("keep")).toBe("1");
+    expect(currentParams().has("page")).toBe(false);
+
+    await user.clear(input);
+    await waitFor(() => expect(currentParams().has("q")).toBe(false));
+    expect(currentParams().get("keep")).toBe("1");
+  });
+
+  it("debounces only the latest search value and applies resetParams once committed", () => {
+    vi.useFakeTimers();
+    try {
+      render(
+        <MemoryRouter initialEntries={["/?page=3&keep=1"]}>
+          <FilterBar debounceMs={200} resetParams={["page"]} />
+          <LocationSpy />
+        </MemoryRouter>,
+      );
+      const input = screen.getByRole("textbox", { name: "Search…" });
+      const currentParams = () =>
+        new URLSearchParams(screen.getByTestId("search").textContent ?? "");
+
+      fireEvent.change(input, { target: { value: "first" } });
+      act(() => vi.advanceTimersByTime(199));
+      expect(currentParams().has("q")).toBe(false);
+      expect(currentParams().get("page")).toBe("3");
+
+      fireEvent.change(input, { target: { value: "latest" } });
+      act(() => vi.advanceTimersByTime(199));
+      expect(currentParams().has("q")).toBe(false);
+      act(() => vi.advanceTimersByTime(1));
+      expect(currentParams().get("q")).toBe("latest");
+      expect(currentParams().get("keep")).toBe("1");
+      expect(currentParams().has("page")).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

@@ -74,4 +74,22 @@ describe("Header", () => {
       expect(screen.queryByRole("dialog", { name: "Navigation" })).not.toBeInTheDocument();
     });
   });
+
+  it("closes on Escape and restores trigger focus and body scrolling", async () => {
+    const user = userEvent.setup();
+    renderHeader();
+    const trigger = screen.getByRole("button", { name: "Open navigation" });
+
+    await user.click(trigger);
+    const drawer = await screen.findByRole("dialog", { name: "Navigation" });
+    await waitFor(() => expect(drawer).toHaveFocus());
+    expect(document.body.style.overflow).toBe("hidden");
+
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Navigation" })).not.toBeInTheDocument();
+    });
+    expect(trigger).toHaveFocus();
+    expect(document.body.style.overflow).toBe("");
+  });
 });
