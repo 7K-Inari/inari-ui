@@ -69,7 +69,7 @@ export function ResourceListPage() {
   const updateFilter = React.useCallback((key: string, value: string) => {
     setSearchParams((current) => {
       const next = new URLSearchParams(current);
-      if (!value || value === "all") next.delete(key);
+      if (!value || (key !== "q" && value === "all")) next.delete(key);
       else next.set(key, value);
       return next;
     }, { replace: true });

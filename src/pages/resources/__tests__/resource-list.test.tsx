@@ -134,6 +134,20 @@ describe("ResourceListPage", () => {
     expect(location.searchParams.get("health")).toBe("progressing");
   });
 
+  it("keeps all as literal resource search text", async () => {
+    const user = userEvent.setup();
+    renderPage("/acme/resources");
+    await screen.findByText("orders-db");
+    const search = screen.getByRole("textbox", { name: "Search resources" });
+
+    await user.type(search, "all");
+
+    expect(search).toHaveValue("all");
+    expect(await screen.findByText("No resources match this filter.")).toBeInTheDocument();
+    const location = new URL(`https://example.test${screen.getByTestId("route-location").textContent}`);
+    expect(location.searchParams.get("q")).toBe("all");
+  });
+
   it("restores resource filters from the URL", async () => {
     renderPage("/acme/resources?q=payments&cluster=cl-kind-dev&health=progressing");
     expect(await screen.findByText("payments-db")).toBeInTheDocument();
