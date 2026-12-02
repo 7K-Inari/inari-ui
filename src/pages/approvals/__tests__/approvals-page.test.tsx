@@ -46,29 +46,73 @@ describe("ApprovalsPage", () => {
     expect(screen.getByText("jane@acme.example")).toBeInTheDocument();
   });
 
-  it("requires a reason before confirming a decision", async () => {
+  it("offers both decisions in the designed modal and requires a reason", async () => {
     const user = userEvent.setup();
     renderPage();
     await screen.findByText("Deploy postgresql-aws 16.3 to eks-prod-eu");
     await user.click(screen.getByRole("button", { name: "Approve" }));
-    expect(screen.getByRole("button", { name: "Confirm approve" })).toBeDisabled();
-    await user.type(screen.getByLabelText("Decision reason"), "Looks good");
-    const confirm = screen.getByRole("button", { name: "Confirm approve" });
-    expect(confirm).toBeEnabled();
-    await user.click(confirm);
+
+    const dialog = screen.getByRole("dialog", { name: "Approval decision" });
+    expect(within(dialog).getByRole("heading", { name: "Approve deployment" })).toBeInTheDocument();
+    expect(within(dialog).getByText("Deploy postgresql-aws 16.3 to eks-prod-eu")).toBeInTheDocument();
+    const approve = within(dialog).getByRole("button", { name: "Approve" });
+    const reject = within(dialog).getByRole("button", { name: "Reject" });
+    expect(approve).toBeDisabled();
+    expect(reject).toBeDisabled();
+    expect(within(dialog).getAllByRole("button").map((button) => button.textContent)).toEqual([
+      "Approve",
+      "Reject",
+      "Cancel",
+    ]);
+
+    await user.type(within(dialog).getByLabelText("Reason (required)"), "Looks good");
+    expect(approve).toBeEnabled();
+    expect(reject).toBeEnabled();
+    await user.click(approve);
     // The wire inbox is state=pending: the decided request leaves the inbox.
     expect(await screen.findByText(/Nothing waiting for your decision/)).toBeInTheDocument();
-    expect(screen.queryByLabelText("Decision reason")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Reason (required)")).not.toBeInTheDocument();
   });
 
-  it("rejects with a reason", async () => {
+  it("rejects with a reason from the decision modal", async () => {
     const user = userEvent.setup();
     renderPage();
     await screen.findByText("Deploy postgresql-aws 16.3 to eks-prod-eu");
     await user.click(screen.getByRole("button", { name: "Reject" }));
-    await user.type(screen.getByLabelText("Decision reason"), "Not compliant");
-    await user.click(screen.getByRole("button", { name: "Confirm reject" }));
+    const dialog = screen.getByRole("dialog", { name: "Approval decision" });
+    expect(within(dialog).getByRole("heading", { name: "Reject deployment" })).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText("Reason (required)"), "Not compliant");
+    await user.click(within(dialog).getByRole("button", { name: "Reject" }));
     expect(await screen.findByText(/Nothing waiting for your decision/)).toBeInTheDocument();
+  });
+
+  it("cancels a decision without submitting", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Deploy postgresql-aws 16.3 to eks-prod-eu");
+    await user.click(screen.getByRole("button", { name: "Approve" }));
+    const dialog = screen.getByRole("dialog", { name: "Approval decision" });
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog", { name: "Approval decision" })).not.toBeInTheDocument();
+    expect(screen.getByText("Deploy postgresql-aws 16.3 to eks-prod-eu")).toBeInTheDocument();
+  });
+
+  it("keeps decision API errors inline in the modal", async () => {
+    const { http, HttpResponse } = await import("msw");
+    mockServer.use(
+      http.post("*/api/v1/tenants/acme/approvals/:id/decide", () =>
+        HttpResponse.json({ title: "Error", status: 500, detail: "decision boom" }, { status: 500 }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Deploy postgresql-aws 16.3 to eks-prod-eu");
+    await user.click(screen.getByRole("button", { name: "Approve" }));
+    const dialog = screen.getByRole("dialog", { name: "Approval decision" });
+    await user.type(within(dialog).getByLabelText("Reason (required)"), "Looks good");
+    await user.click(within(dialog).getByRole("button", { name: "Approve" }));
+    expect(await within(dialog).findByText(/decision boom/)).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Approval decision" })).toBeInTheDocument();
   });
 
   it("requested tab shows own requests including rejected with reason", async () => {
