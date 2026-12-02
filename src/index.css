@@ -385,17 +385,12 @@ body {
     width: 240px;
   }
 }
-/* Rail mode: single tree, labels/badges/wordmark/extensions hidden via CSS;
+/* Rail mode: single tree, labels/badges/extensions hidden via CSS;
    icon tooltips provide labels. */
 @media (min-width: 1024px) and (max-width: 1279px) {
   .sidebar {
     width: 64px;
   }
-  .sidebar .sidebar-logo {
-    justify-content: center;
-    padding: 0;
-  }
-  .sidebar .sidebar-wordmark,
   .sidebar .sidebar-item-label,
   .sidebar .sidebar-item-badge,
   .sidebar .sidebar-group-label,
