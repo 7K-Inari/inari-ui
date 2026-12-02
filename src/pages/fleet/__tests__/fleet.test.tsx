@@ -169,6 +169,81 @@ describe("FleetOverviewPage", () => {
 });
 
 describe("RolloutDetailPage", () => {
+  it("shows fleet navigation and health-only rollout progress", async () => {
+    const { http, HttpResponse } = await import("msw");
+    const now = new Date().toISOString();
+    mockServer.use(
+      http.get("*/api/v1/tenants/acme/rollouts/ro-1", () =>
+        HttpResponse.json({
+          rollout: {
+            id: "ro-1",
+            orgId: "acme",
+            name: "cert-manager 1.16 rollout",
+            kind: "capability",
+            targetRef: "cert-manager",
+            desiredVersion: "1.16.2",
+            state: "running",
+            stages: [
+              {
+                name: "canary",
+                clusterSetIds: ["cs-canary"],
+                maxConcurrency: "1",
+                afterGate: { type: "auto" },
+              },
+            ],
+            currentStage: 0,
+            createdAt: now,
+          },
+        }),
+      ),
+      http.get("*/api/v1/tenants/acme/rollouts/ro-1/targets", () =>
+        HttpResponse.json({
+          targets: [
+            {
+              rolloutId: "ro-1",
+              clusterId: "c-edge-1",
+              stage: 0,
+              status: "healthy",
+              observedHealth: "healthy",
+              updatedAt: now,
+            },
+            {
+              rolloutId: "ro-1",
+              clusterId: "c-eu-1",
+              stage: 0,
+              status: "deploying",
+              observedHealth: "progressing",
+              updatedAt: now,
+            },
+            {
+              rolloutId: "ro-1",
+              clusterId: "c-eu-2",
+              stage: 0,
+              status: "pending",
+              updatedAt: now,
+            },
+          ],
+        }),
+      ),
+    );
+
+    renderFleet("/acme/fleet/rollouts/ro-1");
+    expect(
+      await screen.findByRole("heading", { name: "cert-manager 1.16 rollout" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Operate / Fleet / Rollouts")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to fleet" })).toHaveAttribute(
+      "href",
+      "/acme/fleet",
+    );
+
+    const progress = screen.getByRole("progressbar");
+    expect(progress).toHaveAttribute("aria-valuenow", "1");
+    expect(progress).toHaveAttribute("aria-valuemax", "3");
+    expect(progress).toHaveClass("progress-accent");
+    expect(screen.getByText("1/3 clusters healthy")).toBeInTheDocument();
+  });
+
   it("shows live per-cluster stage status from targets and completes", async () => {
     renderFleet("/acme/fleet/rollouts/ro-1");
 
