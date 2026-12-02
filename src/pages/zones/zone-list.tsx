@@ -9,6 +9,7 @@ import { formatRelative } from "@/lib/time";
 import { useTenant } from "@/tenant/tenant-context";
 import { tenantLink } from "@/tenant/tenant-link";
 import { LoadingState } from "@/components/loading";
+import { PageHeader } from "@/components/page-header";
 
 const STATUS_CONFIG: Record<
   ZoneStatus,
@@ -50,16 +51,17 @@ export function ZoneListPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="page-header-title">Tenant Zones</h1>
-          <p className="text-sm u-muted">
-            Isolation zones carved out for tenants — cloud account, EKS cluster, and wiring per
-            zone.
-          </p>
-        </div>
-        <Link to={tenantLink(tenant, "tenant-zones/new")} className="btn btn-primary">Vend new zone</Link>
-      </div>
+      <PageHeader
+        breadcrumb="Operate / Tenant Zones"
+        title="Tenant Zones"
+        lede="Isolation zones carved out for tenants — cloud account, EKS cluster, and wiring per zone."
+        stackActionsOnMobile
+        actions={
+          <Link to={tenantLink(tenant, "tenant-zones/new")} className="btn btn-accent">
+            Vend new zone
+          </Link>
+        }
+      />
 
       {error && (
         <Card>
