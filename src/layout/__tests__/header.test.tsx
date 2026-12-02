@@ -1,9 +1,12 @@
+import { readFileSync } from "node:fs";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ProjectProvider, ThemeProvider } from "7k-design-system/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { Header } from "@/layout/header";
+
+const appCss = readFileSync("src/index.css", "utf8");
 
 vi.mock("@/auth/auth-context", () => ({
   useAuth: () => ({
@@ -91,5 +94,15 @@ describe("Header", () => {
     });
     expect(trigger).toHaveFocus();
     expect(document.body.style.overflow).toBe("");
+  });
+
+  it("lets long tenant context shrink and truncate instead of expanding the topbar", () => {
+    const tenantShell = appCss.match(/^\.topbar \.tenant-switcher\s*\{([^}]*)\}/m)?.[1];
+    const tenantTrigger = appCss.match(
+      /^\.topbar \.tenant-switcher-trigger\s*\{([^}]*)\}/m,
+    )?.[1];
+
+    expect(tenantShell).toContain("min-width: 0");
+    expect(tenantTrigger).toContain("max-width: 100%");
   });
 });

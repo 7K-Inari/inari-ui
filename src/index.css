@@ -362,6 +362,12 @@ body {
 .topbar-spacer {
   flex: 1;
 }
+.topbar .tenant-switcher {
+  min-width: 0;
+}
+.topbar .tenant-switcher-trigger {
+  max-width: 100%;
+}
 .topbar-hamburger {
   display: none;
 }
