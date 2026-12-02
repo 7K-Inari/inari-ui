@@ -123,6 +123,8 @@ describe("DeployWizardPage", () => {
 
     renderWizard();
     await fillConfigure(user);
+    expect(screen.getByRole("link", { name: "Cancel" })).toHaveClass("btn-secondary");
+    expect(screen.getByRole("button", { name: "Next" })).toHaveClass("btn-accent");
     await user.click(screen.getByRole("button", { name: "Next" }));
 
     expect(await screen.findByRole("heading", { name: "Review" })).toBeInTheDocument();
@@ -130,7 +132,10 @@ describe("DeployWizardPage", () => {
     expect(screen.getByText(/eks-prod-eu/)).toBeInTheDocument();
     expect(screen.getAllByText(/1\.4\.0/).length).toBeGreaterThan(0);
 
-    await user.click(screen.getByRole("button", { name: "Deploy application" }));
+    expect(screen.getByRole("button", { name: "Back" })).toHaveClass("btn-secondary");
+    const submit = screen.getByRole("button", { name: "Deploy application" });
+    expect(submit).toHaveClass("btn-accent");
+    await user.click(submit);
 
     await waitFor(() => expect(submittedBody).not.toBeNull());
     const body = submittedBody as {
@@ -151,7 +156,7 @@ describe("DeployWizardPage", () => {
     ).toHaveAttribute("href", "https://github.com/acme/acme-inari-state/pull/101");
     expect(screen.getByRole("link", { name: "View resource instance" })).toHaveAttribute(
       "href",
-      "/acme/deploys/ri-orders-db-2",
+      "/acme/resources/ri-orders-db-2",
     );
   }, 15000);
 

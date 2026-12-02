@@ -56,7 +56,7 @@ function PlanStatusView({ plan, appDeploy }: { plan: DeploymentPlan; appDeploy?:
       <div className="wizard-status-badges"><Badge variant={appDeploy?.phase === "healthy" ? "success" : "warning"}>{appDeploy?.phase ?? plan.state}</Badge><Badge variant="neutral">{plan.app.version}</Badge></div>
       {appDeploy?.prUrl && <a href={appDeploy.prUrl} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm">Open pull request</a>}
       <div className="text-left">{plan.companion && <CompanionCard status={{ mode: plan.observability.mode, available: !!plan.capability, companion: plan.companion }} />}</div>
-      {(appDeploy?.instanceId ?? plan.appInstanceId) && <Link className="btn btn-accent btn-sm" to={tenantLink(tenant, `deploys/${appDeploy?.instanceId ?? plan.appInstanceId}`)}>View resource instance</Link>}
+      {(appDeploy?.instanceId ?? plan.appInstanceId) && <Link className="btn btn-accent btn-sm" to={tenantLink(tenant, `resources/${appDeploy?.instanceId ?? plan.appInstanceId}`)}>View resource instance</Link>}
     </div>
   );
 }
@@ -174,7 +174,7 @@ export function DeployWizardPage() {
         <SchemaForm ref={formRef} schema={schema} uiSchema={uiSchema} formData={formData} onChange={setFormData} />
         {initialPreflight.data && <ObservabilityPlanSection preflight={initialPreflight.data} value={observability} onChange={setObservability} loading={initialPreflight.loading} error={initialPreflight.error?.message} />}
         {submitError != null && <ActionErrorNotice error={submitError} fallback="Observability preflight unavailable" />}
-        <div className="wizard-actions"><Link to={tenantLink(tenant, `catalog/${itemData.id}`)} className="btn btn-ghost">Cancel</Link><Button variant="accent" onClick={next} disabled={submitting}>{submitting ? "Checking exact app metadata…" : "Next"}</Button></div>
+        <div className="wizard-actions"><Link to={tenantLink(tenant, `catalog/${itemData.id}`)} className="btn btn-secondary">Cancel</Link><Button variant="accent" onClick={next} disabled={submitting}>{submitting ? "Checking exact app metadata…" : "Next"}</Button></div>
       </div></Card>}
 
       {step === 1 && reviewPreflight && <Card><div className="card-header"><h2 className="mono-label">Review</h2></div><div className="card-body wizard-body">
@@ -184,7 +184,7 @@ export function DeployWizardPage() {
         <pre className="code-block">{JSON.stringify(formData, null, 2)}</pre>
         {policyDenial && <PolicyDenialNotice reason={policyDenial.reason} remediation={policyDenial.remediation} />}
         {submitError != null && <ActionErrorNotice error={submitError} fallback="Failed to create deploy" />}
-        <div className="wizard-actions"><Button variant="ghost" onClick={() => setStep(0)}>Back</Button><Button variant="glow-accent" onClick={submit} disabled={submitting}>{submitting ? "Submitting…" : reviewPreflight.plan.observability.mode === "provision" ? "Deploy with observability" : "Deploy application"}</Button></div>
+        <div className="wizard-actions"><Button variant="secondary" onClick={() => setStep(0)}>Back</Button><Button variant="accent" onClick={submit} disabled={submitting}>{submitting ? "Submitting…" : reviewPreflight.plan.observability.mode === "provision" ? "Deploy with observability" : "Deploy application"}</Button></div>
       </div></Card>}
       {step === 2 && planId && <Card><div className="card-header"><h2 className="mono-label">Deploy status</h2></div><div className="card-body"><PlanStatus planId={planId} /></div></Card>}
     </div>
