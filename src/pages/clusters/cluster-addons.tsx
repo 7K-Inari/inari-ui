@@ -345,7 +345,12 @@ export function ClusterAddonsPage() {
 
       <EditAddonDrawer addon={editing} onClose={() => setEditing(null)} onSaved={onMutated} />
       <AdoptAddonModal addon={adopting} onClose={() => setAdopting(null)} onAdopted={onMutated} />
-      <EnablePruneModal addon={pruning} onClose={() => setPruning(null)} onEnabled={onMutated} />
+      <EnablePruneModal
+        addon={pruning}
+        repoName={repos.data?.find((repo) => repo.id === pruning?.repoId)?.name ?? null}
+        onClose={() => setPruning(null)}
+        onEnabled={onMutated}
+      />
     </div>
   );
 }

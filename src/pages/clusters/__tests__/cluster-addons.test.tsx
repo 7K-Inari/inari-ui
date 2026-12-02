@@ -445,6 +445,31 @@ describe("ClusterAddonsPage", () => {
     });
   });
 
+  it("shows prune repository context and cancels without enabling prune", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const row = (await screen.findByText("cat-cert-manager")).closest("tr")!;
+    await user.click(within(row).getByRole("button", { name: /enable prune/i }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Enable prune" });
+    expect(within(dialog).getByText(/rendered manifests at/)).toHaveTextContent(
+      "rendered manifests at addons/cert-manager in baseline",
+    );
+    const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+    expect(cancel).toHaveClass("btn-secondary");
+    expect(cancel).toHaveAttribute("type", "button");
+    expect(cancel.parentElement).toHaveClass("flex", "flex-wrap", "gap-2");
+    await user.click(cancel);
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Enable prune" })).not.toBeInTheDocument(),
+    );
+    expect(
+      addonsMockControl.getState().addons.acme.find((a) => a.id === "addon-cert-manager")
+        ?.pruneEnabled,
+    ).toBe(false);
+  });
+
   it("enables prune after a confirmation listing what prune would delete", async () => {
     // Real mock handler (mutates fixture state so the refetch reflects it).
     const pruneRow = () =>
