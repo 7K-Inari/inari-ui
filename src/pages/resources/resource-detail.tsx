@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { getCatalogItem } from "@/api/catalog";
 import { listGitRepos } from "@/api/git-repos";
@@ -21,7 +21,7 @@ import { applyHintsToSchema, hintsToUiSchema } from "@/components/schema-form/ui
 import { InstanceActionButtons } from "@/ext/slots";
 import { useTenant } from "@/tenant/tenant-context";
 import { tenantLink } from "@/tenant/tenant-link";
-import { HealthBadge } from "@/pages/resources/resource-list";
+import { HealthBadge, resourceRouteBase } from "@/pages/resources/resource-list";
 import { GitOpsRepoCard } from "@/pages/resources/gitops-repo-card";
 import { UpgradeCard } from "@/pages/resources/upgrade-flow";
 import { VerificationCard } from "@/components/verification/verification-card";
@@ -217,6 +217,7 @@ function DeleteCard({ resource }: { resource: ResourceInstanceDetail }) {
   const { token } = useAuth();
   const { tenant } = useTenant();
   const navigate = useNavigate();
+  const location = useLocation();
   const [submitting, setSubmitting] = React.useState(false);
   const [pendingApproval, setPendingApproval] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -230,7 +231,7 @@ function DeleteCard({ resource }: { resource: ResourceInstanceDetail }) {
       if (res.phase === "pending") {
         setPendingApproval(true);
       } else {
-        navigate(tenantLink(tenant, "deploys"));
+        navigate(tenantLink(tenant, resourceRouteBase(location.pathname)));
       }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to delete resource");

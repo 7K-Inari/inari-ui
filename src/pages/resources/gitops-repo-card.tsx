@@ -32,7 +32,7 @@ export function GitOpsRepoCard({ repo, commitSha, prUrl }: GitOpsRepoCardProps) 
           >
             {repo.name}
           </Link>
-          <Badge variant={repo.commitPolicy === "pull_request" ? "warning" : "neutral"}>
+          <Badge variant={repo.commitPolicy === "pull_request" ? "info" : "neutral"}>
             {repo.commitPolicy === "pull_request" ? "Pull Request" : "Direct"}
           </Badge>
         </div>
