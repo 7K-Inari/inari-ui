@@ -197,6 +197,38 @@ describe("ClusterAddonsPage", () => {
     expect(screen.getByRole("button", { name: /save changes/i })).toBeDisabled();
   });
 
+  it("cancels the edit drawer without submitting changes", async () => {
+    let patchRequests = 0;
+    const { http, HttpResponse } = await import("msw");
+    mockServer.use(
+      http.patch("*/api/v1/tenants/acme/addons/addon-cert-manager", () => {
+        patchRequests += 1;
+        return HttpResponse.json(
+          { title: "Unexpected save", status: 500, detail: "unexpected" },
+          { status: 500 },
+        );
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderPage();
+    const row = (await screen.findByText("cat-cert-manager")).closest("tr")!;
+    await user.click(within(row).getByRole("button", { name: /^edit$/i }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Edit addon" });
+    const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+    expect(cancel).toHaveClass("btn-secondary");
+    expect(cancel).toHaveAttribute("type", "button");
+    expect(cancel.parentElement).toHaveClass("flex", "flex-wrap", "gap-2", "border-t");
+    await user.click(cancel);
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Edit addon" })).not.toBeInTheDocument(),
+    );
+    expect(patchRequests).toBe(0);
+    expect(screen.getByText("cat-cert-manager")).toBeInTheDocument();
+  });
+
   // Operator-sunset Phase 1: the three first-class supported addons
   // (cert-manager, ExternalDNS, ArgoCD) all wire version + values editing
   // through the same drawer, validated against each version's vendored
