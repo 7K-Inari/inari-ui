@@ -59,7 +59,7 @@ describe("ClusterAddonsPage", () => {
 
     // PR-policy repo shows the opened PR link instead of a commit SHA.
     const esoRow = screen.getByText("cat-external-secrets").closest("tr")!;
-    const prLink = within(esoRow).getByRole("link", { name: /pull request/i });
+    const prLink = within(esoRow).getByRole("link", { name: "PR #42" });
     expect(prLink).toHaveAttribute(
       "href",
       "https://github.com/acme/team-alpha-gitops/pull/42",
@@ -73,6 +73,29 @@ describe("ClusterAddonsPage", () => {
     // Failed updates surface their state.
     const istioRow = screen.getByText("cat-istio").closest("tr")!;
     expect(within(istioRow).getByText("update failed")).toBeInTheDocument();
+  });
+
+  it("shows the canonical addon breadcrumb, back link, PR label and prune action", async () => {
+    renderPage();
+    expect(
+      await screen.findByText("Operate / Clusters / kind-dev / Addons"),
+    ).toBeInTheDocument();
+
+    const back = screen.getByRole("link", { name: "Back to cluster" });
+    expect(back).toHaveTextContent("Back");
+    expect(back).toHaveAttribute("href", "/acme/clusters/cl-kind-dev");
+
+    const esoRow = screen.getByText("cat-external-secrets").closest("tr")!;
+    const prLink = within(esoRow).getByRole("link", { name: "PR #42" });
+    expect(prLink).toHaveAttribute(
+      "href",
+      "https://github.com/acme/team-alpha-gitops/pull/42",
+    );
+
+    const certRow = screen.getByText("cat-cert-manager").closest("tr")!;
+    expect(within(certRow).getByRole("button", { name: "Enable prune" })).toHaveClass(
+      "btn-secondary",
+    );
   });
 
   it("switches to the Discovered tab and shows scanner details", async () => {
