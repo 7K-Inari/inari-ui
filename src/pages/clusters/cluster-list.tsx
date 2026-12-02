@@ -12,7 +12,7 @@ import { PageHeader } from "@/components/page-header";
 import { formatRelative } from "@/lib/time";
 import { useTenant } from "@/tenant/tenant-context";
 import { ALL_TENANTS, tenantLink } from "@/tenant/tenant-link";
-import { ClusterStatusBadge } from "@/pages/clusters/status-badge";
+import { ClusterStatusDot } from "@/pages/clusters/status-badge";
 
 const STATUS_OPTIONS: Array<{ value: ClusterStatus; label: string }> = [
   { value: "connected", label: "Connected" },
@@ -77,7 +77,7 @@ export function ClusterListPage() {
     {
       key: "status",
       label: "Status",
-      render: (c) => <ClusterStatusBadge status={c.status} />,
+      render: (c) => <ClusterStatusDot status={c.status} />,
     },
     ...(tenant === ALL_TENANTS ? [{ key: "tenant", label: "Tenant", mono: true } as const] : []),
     {
@@ -132,7 +132,7 @@ export function ClusterListPage() {
         breadcrumb="Operate / Clusters"
         title="Clusters"
         actions={
-          <Link to={tenantLink(tenant, "clusters/new")} className="btn btn-glow-accent">
+          <Link to={tenantLink(tenant, "clusters/new")} className="btn btn-accent">
             Register cluster
           </Link>
         }

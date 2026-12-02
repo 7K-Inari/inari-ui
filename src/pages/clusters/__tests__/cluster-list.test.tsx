@@ -48,6 +48,45 @@ describe("ClusterListPage", () => {
     expect(screen.queryByRole("columnheader", { name: "Tenant" })).not.toBeInTheDocument();
   });
 
+  it("renders status as dot plus text and uses an accent register action", async () => {
+    renderList();
+    const connectedRow = (await screen.findByText("kind-dev")).closest("tr")!;
+    expect(within(connectedRow).getByText("Connected")).toBeInTheDocument();
+    expect(connectedRow.querySelector(".status-dot.status-dot-live")).not.toBeNull();
+    expect(connectedRow.cells[1]).toHaveAttribute("data-label", "Status");
+
+    const degradedRow = screen.getByText("eks-prod-eu").closest("tr")!;
+    expect(within(degradedRow).getByText("Degraded")).toBeInTheDocument();
+    expect(degradedRow.querySelector(".status-dot.status-dot-busy")).not.toBeNull();
+
+    const register = screen.getByRole("link", { name: "Register cluster" });
+    expect(register).toHaveClass("btn-accent");
+    expect(register).not.toHaveClass("btn-glow-accent");
+  });
+
+  it("shows six skeleton rows during initial loading", async () => {
+    const { http, HttpResponse } = await import("msw");
+    let releaseRequest!: () => void;
+    const requestGate = new Promise<void>((resolve) => {
+      releaseRequest = resolve;
+    });
+    mockServer.use(
+      http.get("*/api/v1/tenants/acme/clusters", async () => {
+        await requestGate;
+        return HttpResponse.json({ clusters: [] });
+      }),
+    );
+
+    const { container } = renderList();
+    await vi.waitFor(() => {
+      expect(container.querySelector("[aria-busy='true']")).not.toBeNull();
+    });
+    const skeletonCount = container.querySelectorAll("[aria-busy='true'] .skeleton").length;
+    releaseRequest();
+    expect(skeletonCount).toBe(6);
+    expect(await screen.findByText(/No clusters registered yet/)).toBeInTheDocument();
+  });
+
   it("asks for a tenant selection in the all-tenants view (server endpoints are tenant-scoped)", async () => {
     mockTenant = "all";
     renderList();
