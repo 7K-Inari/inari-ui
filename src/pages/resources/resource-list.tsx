@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useConfirm } from "@/components/confirm";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { Link, useMatch, useSearchParams } from "react-router-dom";
 
 import { useAsyncResource } from "@/api/hooks";
 import { deleteResource, listResources } from "@/api/resources";
@@ -42,15 +42,11 @@ const HEALTH_FILTERS: Array<{ value: ResourceHealth | "all"; label: string }> = 
   { value: "degraded", label: "Degraded" },
 ];
 
-export function resourceRouteBase(pathname: string): "resources" | "deploys" {
-  return /\/resources(?:\/|$)/.test(pathname) ? "resources" : "deploys";
-}
-
 export function ResourceListPage() {
   const [confirm, confirmDialog] = useConfirm();
   const { tenant } = useTenant();
   const { token } = useAuth();
-  const location = useLocation();
+  const resourcesRoute = useMatch("/:tenant/resources/*");
   const [searchParams, setSearchParams] = useSearchParams();
   const [actionError, setActionError] = React.useState<string | null>(null);
   const {
@@ -62,7 +58,7 @@ export function ResourceListPage() {
     refetchIntervalMs: 15_000,
   });
 
-  const routeBase = resourceRouteBase(location.pathname);
+  const routeBase = resourcesRoute ? "resources" : "deploys";
   const query = searchParams.get("q") ?? "";
   const clusterFilter = searchParams.get("cluster") ?? "all";
   const requestedHealth = searchParams.get("health");

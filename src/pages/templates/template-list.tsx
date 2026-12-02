@@ -17,7 +17,7 @@ export function TemplateListPage() {
   const [query, setQuery] = React.useState("");
   const [activeTag, setActiveTag] = React.useState<string | null>(null);
 
-  const items = templates.data ?? [];
+  const items = React.useMemo(() => templates.data ?? [], [templates.data]);
   const tagFilters = React.useMemo(() => {
     const counts = new Map<string, number>();
     for (const template of items) {
