@@ -42,6 +42,28 @@ function renderPage() {
 }
 
 describe("AllTenantsHome", () => {
+  it("adds organization creation while retaining the truthful two stats and existing sections", async () => {
+    renderPage();
+    expect(screen.getByRole("link", { name: "Create organization" })).toHaveAttribute(
+      "href",
+      "/create-organization",
+    );
+    expect(screen.getByRole("link", { name: "Create organization" })).toHaveClass("btn-accent");
+
+    const stats = screen.getByTestId("all-tenants-stat-row");
+    expect(stats.children).toHaveLength(2);
+    expect(within(stats).getByText("Tenants")).toBeInTheDocument();
+    expect(within(stats).getByText("Pending approvals")).toBeInTheDocument();
+    expect(within(stats).queryByText("Clusters healthy")).not.toBeInTheDocument();
+    expect(within(stats).queryByText("Resources degraded")).not.toBeInTheDocument();
+
+    const strip = await screen.findByTestId("tenant-strip");
+    await within(strip).findByRole("link", { name: /acme corp/i });
+    expect(screen.getByTestId("all-approvals")).toBeInTheDocument();
+    expect(screen.getByTestId("all-clusters")).toBeInTheDocument();
+    expect(screen.getByTestId("all-activity")).toBeInTheDocument();
+  });
+
   it("renders org cards from GET /tenants with links to each org overview", async () => {
     renderPage();
 

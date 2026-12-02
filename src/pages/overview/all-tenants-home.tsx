@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { Stat } from "7k-design-system/react";
 
 import { listApprovalsInbox } from "@/api/approvals";
@@ -31,7 +32,11 @@ export function AllTenantsHome() {
 
   return (
     <div>
-      <PageHeader breadcrumb="Overview / All tenants" title="All tenants" />
+      <PageHeader
+        breadcrumb="Overview / All tenants"
+        title="All tenants"
+        actions={<Link to="/create-organization" className="btn btn-accent">Create organization</Link>}
+      />
       <div className="stat-row" data-testid="all-tenants-stat-row">
         <Stat value={tenants.length} label="Tenants" />
         <Stat value={pending} label="Pending approvals" accent={pending > 0} />
