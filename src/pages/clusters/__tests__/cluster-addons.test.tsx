@@ -279,6 +279,49 @@ describe("ClusterAddonsPage", () => {
     },
   );
 
+  it("uses responsive version and namespace fields and cancels adoption without submitting", async () => {
+    let adoptRequests = 0;
+    const { http, HttpResponse } = await import("msw");
+    mockServer.use(
+      http.post(
+        "*/api/v1/tenants/acme/clusters/cl-kind-dev/addons/cat-metrics-server/adopt",
+        () => {
+          adoptRequests += 1;
+          return HttpResponse.json(
+            { title: "Unexpected submit", status: 500, detail: "unexpected" },
+            { status: 500 },
+          );
+        },
+      ),
+    );
+
+    const user = userEvent.setup();
+    renderPage("/acme/clusters/cl-kind-dev/addons?tab=discovered");
+    const row = (await screen.findByText("cat-metrics-server")).closest("tr")!;
+    await user.click(within(row).getByRole("button", { name: /adopt into gitops/i }));
+
+    const dialog = await screen.findByRole("dialog", { name: /adopt addon into gitops/i });
+    const version = within(dialog).getByLabelText(/^version$/i);
+    const namespace = within(dialog).getByLabelText(/^namespace$/i);
+    const fieldGrid = version.closest('[data-testid="adopt-version-namespace-grid"]');
+    expect(fieldGrid).not.toBeNull();
+    expect(fieldGrid).toHaveClass("grid", "sm:grid-cols-2");
+    expect(fieldGrid?.contains(namespace)).toBe(true);
+
+    const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+    expect(cancel).toHaveClass("btn-secondary");
+    expect(cancel.parentElement).toHaveClass("flex", "flex-wrap", "gap-2");
+    await user.click(cancel);
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: /adopt addon into gitops/i }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(adoptRequests).toBe(0);
+    expect(screen.getByText("cat-metrics-server")).toBeInTheDocument();
+  });
+
   it("adopts a discovered addon (this cluster via Application)", async () => {
     let adoptBody: unknown = null;
     const { http, HttpResponse } = await import("msw");
