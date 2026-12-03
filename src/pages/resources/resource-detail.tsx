@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useMatch, useNavigate, useParams } from "react-router-dom";
 
 import { getCatalogItem } from "@/api/catalog";
 import { listGitRepos } from "@/api/git-repos";
@@ -217,6 +217,7 @@ function DeleteCard({ resource }: { resource: ResourceInstanceDetail }) {
   const { token } = useAuth();
   const { tenant } = useTenant();
   const navigate = useNavigate();
+  const resourcesRoute = useMatch("/:tenant/resources/*");
   const [submitting, setSubmitting] = React.useState(false);
   const [pendingApproval, setPendingApproval] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -230,7 +231,7 @@ function DeleteCard({ resource }: { resource: ResourceInstanceDetail }) {
       if (res.phase === "pending") {
         setPendingApproval(true);
       } else {
-        navigate(tenantLink(tenant, "deploys"));
+        navigate(tenantLink(tenant, resourcesRoute ? "resources" : "deploys"));
       }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to delete resource");

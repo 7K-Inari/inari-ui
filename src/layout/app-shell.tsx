@@ -6,9 +6,9 @@ import { Sidebar } from "@/layout/sidebar";
 export function AppShell() {
   return (
     <div className="app-shell">
-      <Sidebar />
+      <Header />
       <div className="app-shell-main">
-        <Header />
+        <Sidebar />
         {/* tabIndex: the content pane scrolls independently — keyboard users
             must be able to focus it to scroll (axe scrollable-region-focusable). */}
         <main className="app-content" tabIndex={0}>

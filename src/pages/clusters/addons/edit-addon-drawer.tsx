@@ -158,9 +158,14 @@ export function EditAddonDrawer({ addon, onClose, onSaved }: EditAddonDrawerProp
             ) : (
               <Alert variant="danger">{error.message}</Alert>
             ))}
-          <Button type="submit" variant="accent" disabled={!canSave}>
-            {saving ? "Saving…" : "Save Changes"}
-          </Button>
+          <div className="flex flex-wrap gap-2 border-t pt-4">
+            <Button type="button" variant="secondary" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="accent" disabled={!canSave}>
+              {saving ? "Saving…" : "Save Changes"}
+            </Button>
+          </div>
         </form>
       </div>
     </Drawer>

@@ -8,6 +8,7 @@ import { useTenant } from "@/tenant/tenant-context";
 
 export interface EnablePruneModalProps {
   addon: AddonViewModel | null;
+  repoName?: string | null;
   onClose: () => void;
   onEnabled: (result: AddonMutationResult) => void;
 }
@@ -16,7 +17,7 @@ export interface EnablePruneModalProps {
 // the confirmation spells out what prune would delete. There is no server
 // dry-run endpoint, so the list is derived from the addon row: the ArgoCD
 // app, repo path, namespace, and source that bound the managed resources.
-export function EnablePruneModal({ addon, onClose, onEnabled }: EnablePruneModalProps) {
+export function EnablePruneModal({ addon, repoName, onClose, onEnabled }: EnablePruneModalProps) {
   const { token } = useAuth();
   const { tenant } = useTenant();
   const [submitting, setSubmitting] = React.useState(false);
@@ -67,8 +68,8 @@ export function EnablePruneModal({ addon, onClose, onEnabled }: EnablePruneModal
           )}
           {addon.repoPath && (
             <li>
-              rendered manifests at <span className="font-mono">{addon.repoPath}</span> in the
-              addon&apos;s GitOps repo
+              rendered manifests at <span className="font-mono">{addon.repoPath}</span> in{" "}
+              {repoName ?? "the addon's GitOps repo"}
             </li>
           )}
           {addon.namespace && (
@@ -88,8 +89,8 @@ export function EnablePruneModal({ addon, onClose, onEnabled }: EnablePruneModal
           be deleted from the cluster on the next sync. This cannot be undone by ArgoCD.
         </Alert>
         {error && <Alert variant="danger">{error}</Alert>}
-        <div className="wizard-actions">
-          <Button variant="ghost" onClick={onClose}>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button variant="danger" onClick={() => void submit()} disabled={submitting}>

@@ -1,6 +1,6 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { mockControl } from "@/mocks/fixtures";
@@ -30,12 +30,19 @@ beforeEach(() => {
 });
 afterAll(() => mockServer.close());
 
-function renderPage() {
+function RouteLocation() {
+  const location = useLocation();
+  return <span data-testid="route-location">{`${location.pathname}${location.search}`}</span>;
+}
+
+function renderPage(path?: string) {
   return render(
-    <MemoryRouter initialEntries={[`/${mockTenant}/deploys`]}>
+    <MemoryRouter initialEntries={[path ?? `/${mockTenant}/deploys`]}>
       <Routes>
         <Route path="/:tenant/deploys" element={<ResourceListPage />} />
+        <Route path="/:tenant/resources" element={<ResourceListPage />} />
       </Routes>
+      <RouteLocation />
     </MemoryRouter>,
   );
 }
@@ -47,7 +54,7 @@ describe("ResourceListPage", () => {
     expect(screen.getByText("payments-db")).toBeInTheDocument();
     expect(screen.queryByText("globex-apps")).not.toBeInTheDocument();
     // The server contract exposes the cluster ID, not a display name.
-    expect(screen.getByText("cl-eks-prod")).toBeInTheDocument();
+    expect(screen.getAllByText("cl-eks-prod").length).toBeGreaterThan(0);
     expect(screen.getByText("orders-team")).toBeInTheDocument();
     expect(screen.getByText("Synced")).toBeInTheDocument();
     expect(screen.getAllByText(/healthy|progressing/i).length).toBeGreaterThan(0);
@@ -59,24 +66,160 @@ describe("ResourceListPage", () => {
     expect(await screen.findByText(/select a specific tenant/i)).toBeInTheDocument();
   });
 
-  it("shows an update-available badge", async () => {
+  it("shows an update-available badge and same-family upgrade link", async () => {
     renderPage();
     expect(await screen.findByText(/1\.4\.0 available/)).toBeInTheDocument();
+    const row = screen.getByText("orders-db").closest("tr")!;
+    const upgrade = within(row).getByRole("link", { name: "Upgrade" });
+    expect(upgrade).toHaveAttribute("href", "/acme/deploys/ri-orders-db");
+    expect(upgrade).toHaveClass("btn-accent", "btn-sm");
   });
 
   it("filters by health", async () => {
     const user = userEvent.setup();
     renderPage();
     await screen.findByText("orders-db");
-    await user.click(screen.getByRole("button", { name: "Progressing" }));
+    await user.click(screen.getByRole("button", { name: "Progressing (1)" }));
     expect(screen.queryByText("orders-db")).not.toBeInTheDocument();
     expect(screen.getByText("payments-db")).toBeInTheDocument();
   });
 
-  it("links instances to detail pages", async () => {
+  it("links instances to detail pages in either route family", async () => {
+    const legacy = renderPage();
+    const legacyLink = await screen.findByRole("link", { name: "orders-db" });
+    expect(legacyLink).toHaveAttribute("href", "/acme/deploys/ri-orders-db");
+    legacy.unmount();
+
+    renderPage("/acme/resources");
+    const canonicalLink = await screen.findByRole("link", { name: "orders-db" });
+    expect(canonicalLink).toHaveAttribute("href", "/acme/resources/ri-orders-db");
+    const row = canonicalLink.closest("tr")!;
+    expect(within(row).getByRole("link", { name: "Upgrade" })).toHaveAttribute(
+      "href",
+      "/acme/resources/ri-orders-db",
+    );
+  });
+
+  it("renders deployed health as a status dot plus text", async () => {
     renderPage();
-    const link = await screen.findByRole("link", { name: "orders-db" });
-    expect(link).toHaveAttribute("href", "/acme/deploys/ri-orders-db");
+    const health = await screen.findByText("healthy");
+    expect(health.parentElement?.querySelector(".status-dot-live")).not.toBeNull();
+    expect(health).toHaveTextContent("healthy");
+  });
+
+  it("filters by search, cluster and health with counts and functional URL updates", async () => {
+    const user = userEvent.setup();
+    renderPage("/acme/resources?keep=yes");
+    await screen.findByText("orders-db");
+    expect(screen.getByRole("button", { name: "All (2)" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Healthy (1)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Progressing (1)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Degraded (0)" })).toBeInTheDocument();
+
+    await user.type(screen.getByRole("textbox", { name: "Search resources" }), "payments");
+    expect(screen.getByText("payments-db")).toBeInTheDocument();
+    expect(screen.queryByText("orders-db")).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText("Filter by cluster"), "cl-kind-dev");
+    await user.click(screen.getByRole("button", { name: "Progressing (1)" }));
+    expect(screen.getByText("payments-db")).toBeInTheDocument();
+
+    await user.clear(screen.getByRole("textbox", { name: "Search resources" }));
+    await user.type(screen.getByRole("textbox", { name: "Search resources" }), "orders");
+    expect(await screen.findByText("No resources match this filter.")).toBeInTheDocument();
+    const location = new URL(`https://example.test${screen.getByTestId("route-location").textContent}`);
+    expect(location.pathname).toBe("/acme/resources");
+    expect(location.searchParams.get("keep")).toBe("yes");
+    expect(location.searchParams.get("q")).toBe("orders");
+    expect(location.searchParams.get("cluster")).toBe("cl-kind-dev");
+    expect(location.searchParams.get("health")).toBe("progressing");
+  });
+
+  it("preserves each filter when controls update in the same render batch", async () => {
+    renderPage("/acme/resources?keep=yes");
+    await screen.findByText("orders-db");
+
+    act(() => {
+      fireEvent.change(screen.getByRole("textbox", { name: "Search resources" }), {
+        target: { value: "orders" },
+      });
+      fireEvent.change(screen.getByLabelText("Filter by cluster"), {
+        target: { value: "cl-eks-prod" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Healthy (1)" }));
+    });
+
+    const location = new URL(`https://example.test${screen.getByTestId("route-location").textContent}`);
+    expect(location.searchParams.get("keep")).toBe("yes");
+    expect(location.searchParams.get("q")).toBe("orders");
+    expect(location.searchParams.get("cluster")).toBe("cl-eks-prod");
+    expect(location.searchParams.get("health")).toBe("healthy");
+  });
+
+  it("keeps all as literal resource search text", async () => {
+    const user = userEvent.setup();
+    renderPage("/acme/resources");
+    await screen.findByText("orders-db");
+    const search = screen.getByRole("textbox", { name: "Search resources" });
+
+    await user.type(search, "all");
+
+    expect(search).toHaveValue("all");
+    expect(await screen.findByText("No resources match this filter.")).toBeInTheDocument();
+    const location = new URL(`https://example.test${screen.getByTestId("route-location").textContent}`);
+    expect(location.searchParams.get("q")).toBe("all");
+  });
+
+  it("restores resource filters from the URL", async () => {
+    renderPage("/acme/resources?q=payments&cluster=cl-kind-dev&health=progressing");
+    expect(await screen.findByText("payments-db")).toBeInTheDocument();
+    expect(screen.queryByText("orders-db")).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Search resources" })).toHaveValue("payments");
+    expect(screen.getByLabelText("Filter by cluster")).toHaveValue("cl-kind-dev");
+    expect(screen.getByRole("button", { name: "Progressing (1)" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  it("keeps the populated platform section during deployed loading", async () => {
+    const { http, HttpResponse } = await import("msw");
+    mockServer.use(
+      http.get("*/api/v1/tenants/acme/instances", async () => {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        return HttpResponse.json({ instances: [] });
+      }),
+    );
+    renderPage();
+    expect(screen.getByLabelText("Loading resources…")).toBeInTheDocument();
+    const platform = await screen.findByRole("region", { name: "Platform resources" });
+    expect(await within(platform).findByText("DNSEndpoint")).toBeInTheDocument();
+  });
+
+  it("keeps the populated platform section during deployed empty and error states", async () => {
+    const { http, HttpResponse } = await import("msw");
+    let failing = false;
+    mockServer.use(
+      http.get("*/api/v1/tenants/acme/instances", () =>
+        failing
+          ? HttpResponse.json({ title: "Error", status: 500, detail: "timeout" }, { status: 500 })
+          : HttpResponse.json({ instances: [] }),
+      ),
+    );
+    const first = renderPage();
+    expect(await screen.findByText(/No resources yet/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Browse catalog" })).toHaveAttribute(
+      "href",
+      "/acme/catalog",
+    );
+    const platform = screen.getByRole("region", { name: "Platform resources" });
+    expect(await within(platform).findByText("DNSEndpoint")).toBeInTheDocument();
+    first.unmount();
+
+    failing = true;
+    renderPage();
+    expect(await screen.findByText(/Failed to load resources: timeout/)).toBeInTheDocument();
+    const errorPlatform = screen.getByRole("region", { name: "Platform resources" });
+    expect(await within(errorPlatform).findByText("DNSEndpoint")).toBeInTheDocument();
   });
 
   it("surfaces platform resources from the tenant state repos", async () => {

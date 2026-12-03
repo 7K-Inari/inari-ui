@@ -59,7 +59,7 @@ describe("ClusterAddonsPage", () => {
 
     // PR-policy repo shows the opened PR link instead of a commit SHA.
     const esoRow = screen.getByText("cat-external-secrets").closest("tr")!;
-    const prLink = within(esoRow).getByRole("link", { name: /pull request/i });
+    const prLink = within(esoRow).getByRole("link", { name: "PR #42" });
     expect(prLink).toHaveAttribute(
       "href",
       "https://github.com/acme/team-alpha-gitops/pull/42",
@@ -75,6 +75,29 @@ describe("ClusterAddonsPage", () => {
     expect(within(istioRow).getByText("update failed")).toBeInTheDocument();
   });
 
+  it("shows the canonical addon breadcrumb, back link, PR label and prune action", async () => {
+    renderPage();
+    expect(
+      await screen.findByText("Operate / Clusters / kind-dev / Addons"),
+    ).toBeInTheDocument();
+
+    const back = screen.getByRole("link", { name: "Back to cluster" });
+    expect(back).toHaveTextContent("Back");
+    expect(back).toHaveAttribute("href", "/acme/clusters/cl-kind-dev");
+
+    const esoRow = screen.getByText("cat-external-secrets").closest("tr")!;
+    const prLink = within(esoRow).getByRole("link", { name: "PR #42" });
+    expect(prLink).toHaveAttribute(
+      "href",
+      "https://github.com/acme/team-alpha-gitops/pull/42",
+    );
+
+    const certRow = screen.getByText("cat-cert-manager").closest("tr")!;
+    expect(within(certRow).getByRole("button", { name: "Enable prune" })).toHaveClass(
+      "btn-secondary",
+    );
+  });
+
   it("switches to the Discovered tab and shows scanner details", async () => {
     const user = userEvent.setup();
     renderPage();
@@ -88,6 +111,11 @@ describe("ClusterAddonsPage", () => {
     expect(
       within(row).getByRole("button", { name: /adopt into gitops/i }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Reported by the agent scanner (helm release secrets). Adoption registers an ArgoCD app over the existing release — prune stays off until explicitly enabled.",
+      ),
+    ).toHaveClass("font-mono", "text-xs", "u-muted");
   });
 
   it("shows empty states when there are no addons", async () => {
@@ -167,6 +195,38 @@ describe("ClusterAddonsPage", () => {
 
     expect(await screen.findByText(/must be boolean/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /save changes/i })).toBeDisabled();
+  });
+
+  it("cancels the edit drawer without submitting changes", async () => {
+    let patchRequests = 0;
+    const { http, HttpResponse } = await import("msw");
+    mockServer.use(
+      http.patch("*/api/v1/tenants/acme/addons/addon-cert-manager", () => {
+        patchRequests += 1;
+        return HttpResponse.json(
+          { title: "Unexpected save", status: 500, detail: "unexpected" },
+          { status: 500 },
+        );
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderPage();
+    const row = (await screen.findByText("cat-cert-manager")).closest("tr")!;
+    await user.click(within(row).getByRole("button", { name: /^edit$/i }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Edit addon" });
+    const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+    expect(cancel).toHaveClass("btn-secondary");
+    expect(cancel).toHaveAttribute("type", "button");
+    expect(cancel.parentElement).toHaveClass("flex", "flex-wrap", "gap-2", "border-t");
+    await user.click(cancel);
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Edit addon" })).not.toBeInTheDocument(),
+    );
+    expect(patchRequests).toBe(0);
+    expect(screen.getByText("cat-cert-manager")).toBeInTheDocument();
   });
 
   // Operator-sunset Phase 1: the three first-class supported addons
@@ -250,6 +310,49 @@ describe("ClusterAddonsPage", () => {
       expect(screen.getByRole("button", { name: /save changes/i })).toBeDisabled();
     },
   );
+
+  it("uses responsive version and namespace fields and cancels adoption without submitting", async () => {
+    let adoptRequests = 0;
+    const { http, HttpResponse } = await import("msw");
+    mockServer.use(
+      http.post(
+        "*/api/v1/tenants/acme/clusters/cl-kind-dev/addons/cat-metrics-server/adopt",
+        () => {
+          adoptRequests += 1;
+          return HttpResponse.json(
+            { title: "Unexpected submit", status: 500, detail: "unexpected" },
+            { status: 500 },
+          );
+        },
+      ),
+    );
+
+    const user = userEvent.setup();
+    renderPage("/acme/clusters/cl-kind-dev/addons?tab=discovered");
+    const row = (await screen.findByText("cat-metrics-server")).closest("tr")!;
+    await user.click(within(row).getByRole("button", { name: /adopt into gitops/i }));
+
+    const dialog = await screen.findByRole("dialog", { name: /adopt addon into gitops/i });
+    const version = within(dialog).getByLabelText(/^version$/i);
+    const namespace = within(dialog).getByLabelText(/^namespace$/i);
+    const fieldGrid = version.closest('[data-testid="adopt-version-namespace-grid"]');
+    expect(fieldGrid).not.toBeNull();
+    expect(fieldGrid).toHaveClass("grid", "sm:grid-cols-2");
+    expect(fieldGrid?.contains(namespace)).toBe(true);
+
+    const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+    expect(cancel).toHaveClass("btn-secondary");
+    expect(cancel.parentElement).toHaveClass("flex", "flex-wrap", "gap-2");
+    await user.click(cancel);
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: /adopt addon into gitops/i }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(adoptRequests).toBe(0);
+    expect(screen.getByText("cat-metrics-server")).toBeInTheDocument();
+  });
 
   it("adopts a discovered addon (this cluster via Application)", async () => {
     let adoptBody: unknown = null;
@@ -340,6 +443,31 @@ describe("ClusterAddonsPage", () => {
       deployMode: "applicationset",
       clusterSelector: { env: "dev" },
     });
+  });
+
+  it("shows prune repository context and cancels without enabling prune", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const row = (await screen.findByText("cat-cert-manager")).closest("tr")!;
+    await user.click(within(row).getByRole("button", { name: /enable prune/i }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Enable prune" });
+    expect(within(dialog).getByText(/rendered manifests at/)).toHaveTextContent(
+      "rendered manifests at addons/cert-manager in baseline",
+    );
+    const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+    expect(cancel).toHaveClass("btn-secondary");
+    expect(cancel).toHaveAttribute("type", "button");
+    expect(cancel.parentElement).toHaveClass("flex", "flex-wrap", "gap-2");
+    await user.click(cancel);
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Enable prune" })).not.toBeInTheDocument(),
+    );
+    expect(
+      addonsMockControl.getState().addons.acme.find((a) => a.id === "addon-cert-manager")
+        ?.pruneEnabled,
+    ).toBe(false);
   });
 
   it("enables prune after a confirmation listing what prune would delete", async () => {

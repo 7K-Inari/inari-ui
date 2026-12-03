@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { m4MockControl } from "@/mocks/fixtures/m4";
+import { listClusterSetMocks, m4MockControl } from "@/mocks/fixtures/m4";
 import { mockServer } from "@/mocks/server";
 import { FleetOverviewPage } from "@/pages/fleet/fleet-overview";
 import { RolloutDetailPage } from "@/pages/fleet/rollout-detail";
@@ -34,7 +34,61 @@ function renderFleet(initialEntry = "/acme/fleet") {
   );
 }
 
+function fleetStat(label: string): HTMLElement {
+  return screen.getByText(label, { selector: ".stat-label" }).closest(".stat")!;
+}
+
 describe("FleetOverviewPage", () => {
+  it("shows truthful fleet stats with the standard header and tabs", async () => {
+    renderFleet();
+    expect(screen.getByText("Operate / Fleet")).toBeInTheDocument();
+    expect(await screen.findByTestId("fleet-stat-row")).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(fleetStat("Clusters")).toHaveTextContent("2");
+      expect(fleetStat("Cluster Sets")).toHaveTextContent("2");
+      expect(fleetStat("Rolling updates")).toHaveTextContent("1");
+      expect(fleetStat("Drifted")).toHaveTextContent("2");
+    });
+    expect(fleetStat("Rolling updates")).toHaveClass("stat-accent");
+    expect(screen.getByRole("tab", { name: "ClusterSets" })).toHaveClass(
+      "tab",
+      "tab-accent",
+      "active",
+    );
+  });
+
+  it("uses em dashes for loading and failed stats rather than false zeroes", async () => {
+    const { http, HttpResponse } = await import("msw");
+    let releaseClusters!: () => void;
+    const clustersGate = new Promise<void>((resolve) => {
+      releaseClusters = resolve;
+    });
+    const failure = () =>
+      HttpResponse.json({ title: "Error", status: 500, detail: "boom" }, { status: 500 });
+    mockServer.use(
+      http.get("*/api/v1/tenants/acme/clusters", async () => {
+        await clustersGate;
+        return failure();
+      }),
+      http.get("*/api/v1/tenants/acme/cluster-sets", failure),
+      http.get("*/api/v1/tenants/acme/rollouts", failure),
+      http.get("*/api/v1/tenants/acme/drift", failure),
+    );
+
+    try {
+      renderFleet();
+      expect(await screen.findByTestId("fleet-stat-row")).toBeInTheDocument();
+      await screen.findByText("No ClusterSets defined yet.");
+      expect(fleetStat("Clusters").querySelector(".stat-value")).toHaveTextContent("—");
+      expect(fleetStat("Cluster Sets").querySelector(".stat-value")).toHaveTextContent("—");
+      expect(fleetStat("Rolling updates").querySelector(".stat-value")).toHaveTextContent("—");
+      expect(fleetStat("Drifted").querySelector(".stat-value")).toHaveTextContent("—");
+    } finally {
+      releaseClusters();
+    }
+  });
+
   it("lists ClusterSets with their label selectors", async () => {
     renderFleet();
     expect(await screen.findByText("prod-eu")).toBeInTheDocument();
@@ -44,14 +98,28 @@ describe("FleetOverviewPage", () => {
   });
 
   it("creates a ClusterSet via the form", async () => {
+    let clusterSetReads = 0;
+    const { http, HttpResponse } = await import("msw");
+    mockServer.use(
+      http.get("*/api/v1/tenants/acme/cluster-sets", () => {
+        clusterSetReads += 1;
+        return HttpResponse.json({ clusterSets: listClusterSetMocks("acme") });
+      }),
+    );
+
     const user = userEvent.setup();
     renderFleet();
     await screen.findByText("prod-eu");
+    await waitFor(() => expect(fleetStat("Cluster Sets")).toHaveTextContent("2"));
+    expect(clusterSetReads).toBe(1);
+
     await user.type(screen.getByLabelText("Name"), "prod-us");
     await user.type(screen.getByLabelText("Targeting labels"), "region=us, env=prod");
     await user.click(screen.getByRole("button", { name: "Create ClusterSet" }));
     expect(await screen.findByText("prod-us")).toBeInTheDocument();
     expect(screen.getByText("region=us")).toBeInTheDocument();
+    await waitFor(() => expect(fleetStat("Cluster Sets")).toHaveTextContent("3"));
+    expect(clusterSetReads).toBe(2);
   });
 
   it("deletes a ClusterSet", async () => {
@@ -66,6 +134,7 @@ describe("FleetOverviewPage", () => {
       expect(screen.queryByText("canary")).not.toBeInTheDocument(),
     );
     expect(screen.getByText("prod-eu")).toBeInTheDocument();
+    await waitFor(() => expect(fleetStat("Cluster Sets")).toHaveTextContent("1"));
   });
 
   it("shows active rollouts with state badges", async () => {
@@ -100,6 +169,81 @@ describe("FleetOverviewPage", () => {
 });
 
 describe("RolloutDetailPage", () => {
+  it("shows fleet navigation and health-only rollout progress", async () => {
+    const { http, HttpResponse } = await import("msw");
+    const now = new Date().toISOString();
+    mockServer.use(
+      http.get("*/api/v1/tenants/acme/rollouts/ro-1", () =>
+        HttpResponse.json({
+          rollout: {
+            id: "ro-1",
+            orgId: "acme",
+            name: "cert-manager 1.16 rollout",
+            kind: "capability",
+            targetRef: "cert-manager",
+            desiredVersion: "1.16.2",
+            state: "running",
+            stages: [
+              {
+                name: "canary",
+                clusterSetIds: ["cs-canary"],
+                maxConcurrency: "1",
+                afterGate: { type: "auto" },
+              },
+            ],
+            currentStage: 0,
+            createdAt: now,
+          },
+        }),
+      ),
+      http.get("*/api/v1/tenants/acme/rollouts/ro-1/targets", () =>
+        HttpResponse.json({
+          targets: [
+            {
+              rolloutId: "ro-1",
+              clusterId: "c-edge-1",
+              stage: 0,
+              status: "healthy",
+              observedHealth: "healthy",
+              updatedAt: now,
+            },
+            {
+              rolloutId: "ro-1",
+              clusterId: "c-eu-1",
+              stage: 0,
+              status: "deploying",
+              observedHealth: "progressing",
+              updatedAt: now,
+            },
+            {
+              rolloutId: "ro-1",
+              clusterId: "c-eu-2",
+              stage: 0,
+              status: "pending",
+              updatedAt: now,
+            },
+          ],
+        }),
+      ),
+    );
+
+    renderFleet("/acme/fleet/rollouts/ro-1");
+    expect(
+      await screen.findByRole("heading", { name: "cert-manager 1.16 rollout" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Operate / Fleet / Rollouts")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to fleet" })).toHaveAttribute(
+      "href",
+      "/acme/fleet",
+    );
+
+    const progress = screen.getByRole("progressbar");
+    expect(progress).toHaveAttribute("aria-valuenow", "1");
+    expect(progress).toHaveAttribute("aria-valuemax", "3");
+    expect(progress).toHaveClass("progress-accent");
+    expect(screen.getByText("1/3 clusters healthy")).toBeInTheDocument();
+  });
+
   it("shows live per-cluster stage status from targets and completes", async () => {
     renderFleet("/acme/fleet/rollouts/ro-1");
 

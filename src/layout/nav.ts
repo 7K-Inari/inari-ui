@@ -3,6 +3,7 @@ import {
   BookOpen,
   Boxes,
   CheckCircle2,
+  Circle,
   Cloud,
   FileClock,
   Grid2X2,
@@ -47,6 +48,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: "Fleet", path: "fleet", icon: Grid2X2 },
       { label: "Cloud Accounts", path: "cloud-accounts", icon: Cloud },
       { label: "Tenant Zones", path: "tenant-zones", icon: Boxes },
+      { label: "Resources", path: "resources", icon: Circle },
     ],
   },
   {

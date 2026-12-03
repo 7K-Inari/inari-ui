@@ -1,7 +1,8 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { useConfirm } from "@/components/confirm";
 import { Dropdown } from "@/components/dropdown";
@@ -9,6 +10,30 @@ import { FilterBar } from "@/components/filter-bar";
 import { LoadingState } from "@/components/loading";
 import { PageHeader } from "@/components/page-header";
 import { healthToBadge, statusToBadge, statusToDot } from "@/lib/status-badges";
+
+const appCss = readFileSync("src/index.css", "utf8");
+
+describe("global DS CSS adoption", () => {
+  it("leaves generic page-header and filter layout to the design system", () => {
+    expect(appCss).not.toMatch(/^\.page-header(?:-[\w]+)?\s*\{/m);
+    expect(appCss).not.toMatch(/^\.filter-bar-search\s*\{/m);
+    expect(appCss).not.toMatch(/^\.filter-bar \.tag(?:-group)?\s*\{/m);
+
+    const filterBar = appCss.match(/^\.filter-bar\s*\{([^}]*)\}/m)?.[1];
+    expect(filterBar).toContain("position: sticky");
+    expect(filterBar).toContain("top: 56px");
+    expect(filterBar).toContain("z-index: 20");
+    expect(filterBar).not.toMatch(/display:|flex-wrap:|align-items:|gap:|padding:|background:|border-bottom:|margin-bottom:/);
+  });
+
+  it("uses the mapped Settings Sidebar width without changing mobile", () => {
+    const settingsNav = appCss.match(/^\.settings-nav\s*\{([^}]*)\}/m)?.[1];
+    expect(settingsNav).toContain("width: 279px");
+    expect(appCss).toMatch(
+      /@media \(max-width: 1023px\)\s*\{[\s\S]*?\.settings-nav\s*\{[^}]*width:\s*100%/,
+    );
+  });
+});
 
 describe("statusToBadge", () => {
   it("maps machine states to badge variants", () => {
@@ -71,6 +96,86 @@ describe("FilterBar", () => {
     expect(screen.getByTestId("search")).toHaveTextContent("status=degraded");
     await user.click(screen.getByRole("button", { name: /Clear/ }));
     expect(screen.getByTestId("search")).not.toHaveTextContent("status=degraded");
+  });
+
+  it("keeps the native DS Select accessible while syncing filters to the URL", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <FilterBar
+          selects={[
+            {
+              param: "health",
+              label: "Health",
+              allLabel: "All health",
+              options: [{ value: "degraded", label: "Degraded" }],
+            },
+          ]}
+        />
+        <LocationSpy />
+      </MemoryRouter>,
+    );
+
+    const select = screen.getByRole("combobox", { name: "Health" });
+    expect(select.closest(".select-shell")).not.toBeNull();
+    await user.selectOptions(select, "degraded");
+    expect(screen.getByTestId("search")).toHaveTextContent("health=degraded");
+    await user.selectOptions(select, "all");
+    expect(new URLSearchParams(screen.getByTestId("search").textContent ?? "").has("health")).toBe(false);
+  });
+
+  it("syncs pasted Unicode search, resets pagination, preserves unrelated params, and clears", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/?page=4&keep=1"]}>
+        <FilterBar resetParams={["page"]} />
+        <LocationSpy />
+      </MemoryRouter>,
+    );
+    const input = screen.getByRole("textbox", { name: "Search…" });
+    const value = "a & 長".repeat(20);
+    const currentParams = () =>
+      new URLSearchParams(screen.getByTestId("search").textContent ?? "");
+
+    await user.click(input);
+    await user.paste(value);
+    await waitFor(() => expect(currentParams().get("q")).toBe(value));
+    expect(currentParams().get("keep")).toBe("1");
+    expect(currentParams().has("page")).toBe(false);
+
+    await user.clear(input);
+    await waitFor(() => expect(currentParams().has("q")).toBe(false));
+    expect(currentParams().get("keep")).toBe("1");
+  });
+
+  it("debounces only the latest search value and applies resetParams once committed", () => {
+    vi.useFakeTimers();
+    try {
+      render(
+        <MemoryRouter initialEntries={["/?page=3&keep=1"]}>
+          <FilterBar debounceMs={200} resetParams={["page"]} />
+          <LocationSpy />
+        </MemoryRouter>,
+      );
+      const input = screen.getByRole("textbox", { name: "Search…" });
+      const currentParams = () =>
+        new URLSearchParams(screen.getByTestId("search").textContent ?? "");
+
+      fireEvent.change(input, { target: { value: "first" } });
+      act(() => vi.advanceTimersByTime(199));
+      expect(currentParams().has("q")).toBe(false);
+      expect(currentParams().get("page")).toBe("3");
+
+      fireEvent.change(input, { target: { value: "latest" } });
+      act(() => vi.advanceTimersByTime(199));
+      expect(currentParams().has("q")).toBe(false);
+      act(() => vi.advanceTimersByTime(1));
+      expect(currentParams().get("q")).toBe("latest");
+      expect(currentParams().get("keep")).toBe("1");
+      expect(currentParams().has("page")).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

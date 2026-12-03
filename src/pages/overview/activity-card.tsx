@@ -49,7 +49,7 @@ export function ActivityCard() {
     <OverviewCard
       title="Recent activity"
       testId="card-activity"
-      href={tenantLink(tenant, "deploys")}
+      href={tenantLink(tenant, "resources")}
       state={state}
       isEmpty={(items) => items.length === 0}
       empty={<p>No recent activity. Deploys and updates will appear here.</p>}

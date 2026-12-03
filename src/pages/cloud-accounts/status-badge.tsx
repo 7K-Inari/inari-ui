@@ -7,7 +7,7 @@ const STATUS_CONFIG: Record<
 > = {
   connected: { label: "Connected", variant: "success" },
   validating: { label: "Validating", variant: "warning" },
-  pending_trust: { label: "Pending trust", variant: "neutral" },
+  pending_trust: { label: "Pending trust", variant: "warning" },
   failed: { label: "Failed", variant: "danger" },
 };
 

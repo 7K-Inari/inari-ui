@@ -30,10 +30,10 @@ export function OverviewStatRow(props: OverviewStatRowProps) {
 
   return (
     <div className="stat-row" data-testid="overview-stat-row">
-      <Stat value={`${healthyClusters}/${totalClusters}`} label="Clusters healthy" />
+      <Stat value={`${healthyClusters} / ${totalClusters}`} label="Clusters healthy" />
       <Stat value={pendingApprovals} label="Pending approvals" accent={pendingApprovals > 0} />
-      <Stat value={openDrift} label="Drift" status={openDrift > 0 ? "warning" : undefined} />
-      <Stat value={`${healthyResources}/${totalResources}`} label="Resources healthy" />
+      <Stat value={openDrift} label="Resources drifting" />
+      <Stat value={`${healthyResources} / ${totalResources}`} label="Resources healthy" />
     </div>
   );
 }

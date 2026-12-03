@@ -37,6 +37,15 @@ function shortSha(sha: string): string {
   return sha.slice(0, 7);
 }
 
+function pullRequestLabel(url: string): string {
+  try {
+    const match = /\/pull\/(\d+)\/?$/.exec(new URL(url).pathname);
+    return match ? `PR #${match[1]}` : "Pull request";
+  } catch {
+    return "Pull request";
+  }
+}
+
 function ManagedTable({
   addons,
   repos,
@@ -114,7 +123,7 @@ function ManagedTable({
                       rel="noreferrer"
                       className="inline-flex items-center gap-1 u-accent"
                     >
-                      Pull request <ExternalLink className="h-3 w-3" aria-hidden />
+                      {pullRequestLabel(a.prUrl)} <ExternalLink className="h-3 w-3" aria-hidden />
                     </a>
                   ) : a.commitSha ? (
                     <span className="mono" title={a.commitSha}>
@@ -137,7 +146,7 @@ function ManagedTable({
                       Edit
                     </Button>
                     {!a.pruneEnabled && (
-                      <Button variant="ghost" size="sm" onClick={() => onEnablePrune(a)}>
+                      <Button variant="secondary" size="sm" onClick={() => onEnablePrune(a)}>
                         Enable prune
                       </Button>
                     )}
@@ -171,39 +180,45 @@ function DiscoveredTable({
     );
   }
   return (
-    <Card>
-      <div className="card-header">
-        <h2 className="mono-label">Discovered addons ({addons.length})</h2>
-      </div>
-      <div className="card-body">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Addon</th>
-              <th>Release</th>
-              <th>Namespace</th>
-              <th>Detected version</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {addons.map((a) => (
-              <tr key={a.id}>
-                <td className="font-semibold">{a.catalogItem}</td>
-                <td className="mono">{a.discovered?.releaseName ?? "—"}</td>
-                <td className="mono">{a.discovered?.namespace ?? "—"}</td>
-                <td className="mono">{a.discovered?.detectedVersion ?? "—"}</td>
-                <td>
-                  <Button variant="accent" size="sm" onClick={() => onAdopt(a)}>
-                    Adopt into GitOps
-                  </Button>
-                </td>
+    <>
+      <Card>
+        <div className="card-header">
+          <h2 className="mono-label">Discovered addons ({addons.length})</h2>
+        </div>
+        <div className="card-body">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Addon</th>
+                <th>Release</th>
+                <th>Namespace</th>
+                <th>Detected version</th>
+                <th>Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </Card>
+            </thead>
+            <tbody>
+              {addons.map((a) => (
+                <tr key={a.id}>
+                  <td className="font-semibold">{a.catalogItem}</td>
+                  <td className="mono">{a.discovered?.releaseName ?? "—"}</td>
+                  <td className="mono">{a.discovered?.namespace ?? "—"}</td>
+                  <td className="mono">{a.discovered?.detectedVersion ?? "—"}</td>
+                  <td>
+                    <Button variant="accent" size="sm" onClick={() => onAdopt(a)}>
+                      Adopt into GitOps
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+      <p className="font-mono text-xs u-muted">
+        Reported by the agent scanner (helm release secrets). Adoption registers an ArgoCD app over
+        the existing release — prune stays off until explicitly enabled.
+      </p>
+    </>
   );
 }
 
@@ -267,14 +282,15 @@ export function ClusterAddonsPage() {
   return (
     <div className="stack">
       <PageHeader
-        breadcrumb="Operate / Clusters"
+        breadcrumb={`Operate / Clusters / ${cluster.data?.name ?? clusterId} / Addons`}
         title={`Addons — ${cluster.data?.name ?? clusterId}`}
         actions={
           <Link
             to={tenantLink(tenant, `clusters/${clusterId}`)}
             className="btn btn-secondary btn-sm"
+            aria-label="Back to cluster"
           >
-            Back to cluster
+            Back
           </Link>
         }
       />
@@ -329,7 +345,12 @@ export function ClusterAddonsPage() {
 
       <EditAddonDrawer addon={editing} onClose={() => setEditing(null)} onSaved={onMutated} />
       <AdoptAddonModal addon={adopting} onClose={() => setAdopting(null)} onAdopted={onMutated} />
-      <EnablePruneModal addon={pruning} onClose={() => setPruning(null)} onEnabled={onMutated} />
+      <EnablePruneModal
+        addon={pruning}
+        repoName={repos.data?.find((repo) => repo.id === pruning?.repoId)?.name ?? null}
+        onClose={() => setPruning(null)}
+        onEnabled={onMutated}
+      />
     </div>
   );
 }

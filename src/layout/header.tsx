@@ -1,11 +1,20 @@
 import * as React from "react";
-import { LogOut, Menu } from "lucide-react";
-import { Avatar, Drawer, ThemeToggle } from "7k-design-system/react";
+import { LogOut } from "lucide-react";
+import { Avatar, Drawer, Icon, ProjectIcon, ThemeToggle } from "7k-design-system/react";
 
 import { useAuth } from "@/auth/auth-context";
 import { Dropdown } from "@/components/dropdown";
 import { SidebarNav } from "@/layout/sidebar";
 import { TenantSwitcher } from "@/layout/tenant-switcher";
+
+function InariBrand({ className = "" }: { className?: string }) {
+  return (
+    <div className={`sidebar-logo${className ? ` ${className}` : ""}`}>
+      <ProjectIcon size={24} />
+      <span className="sidebar-wordmark">INARI</span>
+    </div>
+  );
+}
 
 export function Header() {
   const { parsedToken, logout } = useAuth();
@@ -30,7 +39,7 @@ export function Header() {
         aria-label="Open navigation"
         onClick={() => setNavOpen(true)}
       >
-        <Menu size={18} />
+        <Icon name="menu" size={18} />
       </button>
       <Drawer
         open={navOpen}
@@ -38,8 +47,10 @@ export function Header() {
         side="left"
         aria-label="Navigation"
       >
+        <InariBrand />
         <SidebarNav onNavigate={() => setNavOpen(false)} />
       </Drawer>
+      <InariBrand className="topbar-brand" />
       <TenantSwitcher />
       <div className="topbar-spacer" />
       <ThemeToggle />

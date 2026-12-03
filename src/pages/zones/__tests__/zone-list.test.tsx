@@ -48,13 +48,14 @@ describe("ZoneListPage", () => {
     expect(screen.getAllByText("eu-west-1").length).toBeGreaterThan(0);
   });
 
-  it("has a vend wizard link in the header", async () => {
+  it("has an accent vend wizard link in the standard header", async () => {
     renderList();
     await screen.findByRole("link", { name: "acme-core" });
-    expect(screen.getByRole("link", { name: "Vend new zone" })).toHaveAttribute(
-      "href",
-      "/acme/tenant-zones/new",
-    );
+    expect(screen.getByText("Operate / Tenant Zones")).toBeInTheDocument();
+    const vend = screen.getByRole("link", { name: "Vend new zone" });
+    expect(vend).toHaveAttribute("href", "/acme/tenant-zones/new");
+    expect(vend).toHaveClass("btn-accent");
+    expect(vend).not.toHaveClass("btn-primary");
   });
 
   it("links zone names to detail pages", async () => {

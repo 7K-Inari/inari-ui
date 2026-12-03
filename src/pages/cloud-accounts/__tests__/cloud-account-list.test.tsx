@@ -43,7 +43,7 @@ describe("CloudAccountListPage", () => {
     expect(screen.getByText("arn:aws:iam::123456789012:role/inari-platform-access"))
       .toBeInTheDocument();
     expect(screen.getByTestId("status-connected")).toBeInTheDocument();
-    expect(screen.getByTestId("status-pending_trust")).toBeInTheDocument();
+    expect(screen.getByTestId("status-pending_trust")).toHaveClass("badge-warning");
   });
 
   it("links account IDs to detail pages", async () => {
@@ -52,12 +52,14 @@ describe("CloudAccountListPage", () => {
     expect(link).toHaveAttribute("href", "/acme/cloud-accounts/ca-acme-prod");
   });
 
-  it("has a connect wizard link in the header", async () => {
+  it("has an accent connect wizard link in the standard header", async () => {
     renderList();
     await screen.findByText("123456789012");
-    expect(
-      screen.getByRole("link", { name: "Connect AWS account" }),
-    ).toHaveAttribute("href", "/acme/cloud-accounts/new");
+    expect(screen.getByText("Operate / Cloud Accounts")).toBeInTheDocument();
+    const connect = screen.getByRole("link", { name: "Connect AWS account" });
+    expect(connect).toHaveAttribute("href", "/acme/cloud-accounts/new");
+    expect(connect).toHaveClass("btn-accent");
+    expect(connect).not.toHaveClass("btn-primary");
   });
 
   it("shows an empty state with CTA when no accounts exist", async () => {

@@ -37,6 +37,7 @@ export function ApprovalsPage() {
   } | null>(null);
   const [reason, setReason] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
+  const decisionSubmitting = React.useRef(false);
   const [decisionError, setDecisionError] = React.useState<string | null>(null);
 
   function startDecision(id: string, decision: "approve" | "reject") {
@@ -45,27 +46,31 @@ export function ApprovalsPage() {
     setDecisionError(null);
   }
 
-  async function confirmDecision() {
+  async function confirmDecision(decision: "approve" | "reject") {
+    if (decisionSubmitting.current) return;
     if (!deciding || !reason.trim()) {
       setDecisionError("A decision reason is required.");
       return;
     }
+    decisionSubmitting.current = true;
     setSubmitting(true);
     setDecisionError(null);
     try {
-      await decideApproval(token, tenant, deciding.id, deciding.decision, reason.trim());
+      await decideApproval(token, tenant, deciding.id, decision, reason.trim());
       setDeciding(null);
       setReason("");
       refetch();
     } catch (err) {
       setDecisionError(err instanceof Error ? err.message : "Decision failed");
     } finally {
+      decisionSubmitting.current = false;
       setSubmitting(false);
     }
   }
 
   const items = approvals ?? [];
   const pendingCount = view === "inbox" ? items.filter((a) => a.status === "pending").length : 0;
+  const decidingApproval = deciding ? items.find((approval) => approval.id === deciding.id) : undefined;
 
   return (
     <div>
@@ -144,25 +149,43 @@ export function ApprovalsPage() {
         {deciding && (
           <div className="decision-modal">
             <h2 className="mono-label">
-              Reason for {deciding.decision === "approve" ? "approval" : "rejection"}
+              {deciding.decision === "approve" ? "Approve" : "Reject"} deployment
             </h2>
-            <Textarea
-              aria-label="Decision reason"
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Required"
-            />
+            <p className="mono-caption">{decidingApproval?.title.trim() || deciding.id}</p>
+            <div>
+              <label className="form-label" htmlFor="decision-reason">
+                Reason (required)
+              </label>
+              <Textarea
+                id="decision-reason"
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder={`Reason for ${deciding.decision === "approve" ? "approval" : "rejection"}…`}
+              />
+            </div>
             {decisionError && <p className="field-error">{decisionError}</p>}
-            <div className="wizard-actions">
-              <Button variant="ghost" disabled={submitting} onClick={() => setDeciding(null)}>
-                Cancel
+            <div className="flex w-full items-center gap-2">
+              <Button
+                variant="accent"
+                disabled={submitting || !reason.trim()}
+                onClick={() => void confirmDecision("approve")}
+              >
+                Approve
               </Button>
               <Button
-                variant={deciding.decision === "approve" ? "accent" : "danger"}
+                variant="danger"
                 disabled={submitting || !reason.trim()}
-                onClick={() => void confirmDecision()}
+                onClick={() => void confirmDecision("reject")}
               >
-                Confirm {deciding.decision}
+                Reject
+              </Button>
+              <Button
+                variant="ghost"
+                className="ml-auto"
+                disabled={submitting}
+                onClick={() => setDeciding(null)}
+              >
+                Cancel
               </Button>
             </div>
           </div>

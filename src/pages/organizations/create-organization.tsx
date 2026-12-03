@@ -6,6 +6,7 @@ import { createTenant } from "@/api/tenants";
 import { useAuth } from "@/auth/auth-context";
 import { keycloak } from "@/auth/keycloak";
 import { usePermissions } from "@/auth/permissions-context";
+import { PageHeader } from "@/components/page-header";
 import { Button } from "7k-design-system/react";
 import { Card } from "7k-design-system/react";
 import { Input } from "7k-design-system/react";
@@ -74,14 +75,12 @@ export function CreateOrganizationPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center p-6">
-      <div className="w-full max-w-xl space-y-6">
-        <div>
-          <h1 className="page-header-title">Create organization</h1>
-          <p className="text-sm u-muted">
-            A new organization provisions a Keycloak realm, DNS zone, and tenant
-            namespaces on the platform cluster.
-          </p>
-        </div>
+      <div className="w-full max-w-[640px] space-y-6">
+        <PageHeader
+          breadcrumb="Organizations / Create"
+          title="Create organization"
+          lede="A new organization provisions a Keycloak realm, DNS zone, and tenant namespaces on the platform cluster."
+        />
 
         <Card>
           <div className="card-header">
@@ -112,14 +111,27 @@ export function CreateOrganizationPage() {
                   placeholder="acme-analytics"
                   required
                 />
+                <p className="mono-caption">org slug: {slug || "—"}</p>
                 {slugError && <p className="text-xs u-danger">{slugError}</p>}
+              </div>
+              <div className="space-y-1.5">
+                <label className="form-label" htmlFor="org-idp">Identity provider</label>
+                <select
+                  id="org-idp"
+                  className="select-native"
+                  value="keycloak"
+                  disabled
+                  onChange={() => undefined}
+                >
+                  <option value="keycloak">Keycloak (default)</option>
+                </select>
               </div>
               {submitError && <p className="text-sm u-danger">{submitError}</p>}
               <div className="flex justify-end gap-2">
-                <Button variant="ghost" type="button" onClick={() => navigate(-1)}>
+                <Button variant="secondary" type="button" onClick={() => navigate(-1)}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={submitting || !name.trim() || !slug}>
+                <Button variant="accent" type="submit" disabled={submitting || !name.trim() || !slug}>
                   {submitting ? "Creating…" : "Create organization"}
                 </Button>
               </div>
