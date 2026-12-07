@@ -162,7 +162,7 @@ export function OrgDefaultsCard({ canWrite }: OrgDefaultsCardProps) {
                   </Button>
                 )}
                 {loaded && (
-                  <Button type="button" variant="secondary" onClick={cancel}>
+                  <Button type="button" variant="secondary" onClick={cancel} disabled={saving}>
                     Cancel
                   </Button>
                 )}

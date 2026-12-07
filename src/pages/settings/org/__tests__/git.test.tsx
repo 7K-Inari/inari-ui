@@ -112,6 +112,33 @@ describe("GitSettingsPage (repo registry)", () => {
     expect(bodies).toEqual([{ repo: "acme/new-state", commitPolicy: "direct" }]);
   });
 
+  it("keeps a pending org defaults save open and surfaces its failure", async () => {
+    const { http, HttpResponse } = await import("msw");
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    mockServer.use(http.put("*/api/v1/tenants/acme/git-config", async () => {
+      await gate;
+      return HttpResponse.json({ message: "save boom" }, { status: 500 });
+    }));
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "Edit Defaults" }));
+    await user.clear(screen.getByLabelText("Scaffold git org"));
+    await user.type(screen.getByLabelText("Scaffold git org"), "acme/new-state");
+    await user.click(screen.getByRole("button", { name: "Save Defaults" }));
+    await screen.findByRole("button", { name: "Saving…" });
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    try {
+      expect(cancel).toBeDisabled();
+      await user.click(cancel);
+    } finally {
+      release();
+    }
+    expect(await screen.findByText("save boom")).toBeInTheDocument();
+    expect(screen.getByLabelText("Scaffold git org")).toHaveValue("acme/new-state");
+    expect(screen.getByRole("button", { name: "Save Defaults" })).toBeEnabled();
+  });
+
   it("keeps org defaults read-only for an org viewer", async () => {
     mockParsedToken = {};
     renderPage();
