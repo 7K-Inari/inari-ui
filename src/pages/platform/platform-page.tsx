@@ -6,6 +6,7 @@ import { Card } from "7k-design-system/react";
 import { useTenant } from "@/tenant/tenant-context";
 import { tenantLink } from "@/tenant/tenant-link";
 import { LoadingState } from "@/components/loading";
+import { PageHeader } from "@/components/page-header";
 
 export function PlatformPage() {
   const { tenant } = useTenant();
@@ -17,13 +18,11 @@ export function PlatformPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="page-header-title">Platform</h1>
-        <p className="text-sm u-muted">
-          Apps running on the platform cluster and the platform resources rendered for this
-          tenant.
-        </p>
-      </div>
+      <PageHeader
+        breadcrumb="Govern / Platform"
+        title="Platform"
+        lede="Apps running on the platform cluster and the platform resources rendered for this tenant."
+      />
 
       <section className="space-y-3" aria-label="Platform cluster apps">
         <h2 className="mono-label">Platform cluster apps</h2>
