@@ -76,6 +76,16 @@ test("switching targets resets folder and datasource to the new provider selecti
   expect(screen.getByLabelText("Datasource")).toHaveValue("metrics-team");
 });
 
+test("preflight errors expose the designed retry action", async () => {
+  const user = userEvent.setup();
+  const onRetry = vi.fn();
+  render(<ObservabilityPlanSection preflight={null} value={{ mode: "skip" }} onChange={() => {}} error="network unavailable" onRetry={onRetry} />);
+  screen.getByText("Observability preflight unavailable");
+  screen.getByText("network unavailable");
+  await user.click(screen.getByRole("button", { name: "Retry" }));
+  expect(onRetry).toHaveBeenCalledTimes(1);
+});
+
 test("no capability and no eligible target use exact non-link states", () => {
   const noCapability = fixture();
   noCapability.plan.capability = undefined;

@@ -28,6 +28,7 @@ import { PolicyDenialNotice } from "@/components/policy-denial";
 import { ActionErrorNotice } from "@/components/limit-exceeded";
 import { CompanionCard } from "@/components/observability/companion-card";
 import { ObservabilityPlanSection } from "@/components/observability/plan-section";
+import { ObservabilityReviewSection } from "@/components/observability/review-section";
 import { SchemaForm, type SchemaFormHandle } from "@/components/schema-form/schema-form";
 import { applyHintsToSchema, hintsToUiSchema } from "@/components/schema-form/ui-hints";
 import { RepoPicker } from "@/pages/settings/org/git/repo-picker";
@@ -119,6 +120,7 @@ export function DeployWizardPage() {
     if (!name) { setNameError("Instance name is required."); return; }
     if (!NAME_PATTERN.test(name)) { setNameError("Use lowercase letters, numbers, and dashes (e.g. orders-db)."); return; }
     if (!targetId) { setSubmitError("Select a target cluster."); return; }
+    if (!initialPreflight.data) { setSubmitError("Observability preflight unavailable. Retry before continuing."); return; }
     if (!formRef.current?.validate()) return;
     setNameError(null);
     setSubmitError(null);
@@ -161,7 +163,7 @@ export function DeployWizardPage() {
 
   const targetName = initialPreflight.data?.deploymentTargets?.find((target) => target.resourceRef.id === targetId)?.name ?? targetId;
   return (
-    <div className="wizard">
+    <div className={`wizard${initialPreflight.data?.plan.capability ? " wizard-observability" : ""}`}>
       <PageHeader breadcrumb="Deliver / Catalog / Deploy" title={`Deploy ${itemData.displayName}`} lede={`Version ${pinned}`} />
       <Stepper steps={STEPS} current={step} />
       <div className="mb-4"><SourceBadge source={itemData.source} sourceId={itemData.sourceId} trustTier={itemData.trustTier} unsigned={itemData.unsigned} />{selectedVersion?.artifactDigest && <p className="mono-caption mt-1 break-all">Digest: {selectedVersion.artifactDigest}</p>}</div>
@@ -172,13 +174,14 @@ export function DeployWizardPage() {
         {observability.mode === "provision" && <><Input id="instance-namespace" label="Namespace" value={namespace} onChange={setNamespace} /><div className="form-group"><label htmlFor="owner-team" className="form-label">Owning team for folder access</label><select id="owner-team" className="select-native" value={ownerTeam} onChange={(event) => setOwnerTeam(event.target.value)}><option value="">Select a team…</option>{teams.data?.map((team) => <option key={team.id} value={team.name}>{team.displayName}</option>)}</select></div></>}
         {repos.data && repos.data.length > 0 && <RepoPicker repos={repos.data} teams={(teams.data ?? []).map((t) => ({ id: t.id, displayName: t.displayName }))} selectedId={repoId} onSelect={setRepoId} />}
         <SchemaForm ref={formRef} schema={schema} uiSchema={uiSchema} formData={formData} onChange={setFormData} />
-        {initialPreflight.data && <ObservabilityPlanSection preflight={initialPreflight.data} value={observability} onChange={setObservability} loading={initialPreflight.loading} error={initialPreflight.error?.message} />}
+        <ObservabilityPlanSection preflight={initialPreflight.data} value={observability} onChange={setObservability} loading={initialPreflight.loading} error={initialPreflight.error?.message} onRetry={() => { setSubmitError(null); initialPreflight.refetch(); }} />
         {submitError != null && <ActionErrorNotice error={submitError} fallback="Observability preflight unavailable" />}
-        <div className="wizard-actions"><Link to={tenantLink(tenant, `catalog/${itemData.id}`)} className="btn btn-secondary">Cancel</Link><Button variant="accent" onClick={next} disabled={submitting}>{submitting ? "Checking exact app metadata…" : "Next"}</Button></div>
+        <div className="wizard-actions"><Link to={tenantLink(tenant, `catalog/${itemData.id}`)} className="btn btn-secondary">Cancel</Link><Button variant="accent" onClick={next} disabled={submitting || initialPreflight.loading}>{submitting ? "Checking exact app metadata…" : "Next"}</Button></div>
       </div></Card>}
 
       {step === 1 && reviewPreflight && <Card><div className="card-header"><h2 className="mono-label">Review</h2></div><div className="card-body wizard-body">
-        <dl className="wizard-review"><dt>Name</dt><dd>{name}</dd><dt>Catalog item</dt><dd>{itemData.displayName}</dd><dt>Version</dt><dd>{reviewPreflight.plan.app.version}</dd>{selectedVersion?.packageVersion && <><dt>Package version</dt><dd>{selectedVersion.packageVersion}</dd></>}{itemData.sourceState && <><dt>Source health</dt><dd>{itemData.sourceState === "stale" ? "Stale source" : itemData.sourceState}</dd></>}<dt>Target cluster</dt><dd>{targetName}</dd><dt>Target revision</dt><dd>{reviewPreflight.plan.deployment.targetRevision}</dd><dt>Plan fingerprint</dt><dd className="break-all">{reviewPreflight.plan.planFingerprint}</dd></dl>
+        <dl className="wizard-review"><dt>Name</dt><dd>{name}</dd><dt>Catalog item</dt><dd>{itemData.displayName}</dd><dt>Version</dt><dd>{reviewPreflight.plan.app.version}</dd>{selectedVersion?.packageVersion && <><dt>Package version</dt><dd>{selectedVersion.packageVersion}</dd></>}{itemData.sourceState && <><dt>Source health</dt><dd>{itemData.sourceState === "stale" ? "Stale source" : itemData.sourceState}</dd></>}<dt>Target cluster</dt><dd>{targetName}</dd>{repoId && reviewPreflight.plan.capability && <><dt>Repository</dt><dd>{repos.data?.find((repo) => repo.id === repoId)?.name ?? repoId}</dd></>}<dt>Target revision</dt><dd>{reviewPreflight.plan.deployment.targetRevision}</dd><dt>Plan fingerprint</dt><dd className="break-all">{reviewPreflight.plan.planFingerprint}</dd></dl>
+        <ObservabilityReviewSection preflight={reviewPreflight} />
         {itemData.approvalPolicy !== "auto" && <Alert variant="info">This application deploy requires approval before it is applied.</Alert>}
         {reviewPreflight.plan.observability.mode === "provision" && <Alert variant="info">Companion approval is independent of application approval.</Alert>}
         <pre className="code-block">{JSON.stringify(formData, null, 2)}</pre>

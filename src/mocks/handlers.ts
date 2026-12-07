@@ -566,11 +566,33 @@ export const handlers = [
     if (id.startsWith("ri-observability-")) {
       const state = id.slice("ri-observability-".length);
       const ready = state === "ready";
+      const appDigest = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+      const packDigest = "sha256:fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210";
+      const targetSelection = { folder: "acme-inc/payments-api", datasource: "metrics-central", evaluation: "central" };
+      const verification = ready ? {
+        apiVersion: "inari.dev/v1alpha1", kind: "VerificationResult", result: "passed", capabilityDigest: "sha256:cap", expiresAt: "2026-11-16T21:42:00Z",
+        app: { instanceId: id, planId: "dp-1", revision: "1.4.0", sourceDigest: appDigest },
+        companion: { id: "oc-1", generation: 3 },
+        pack: { itemId: "hiroba/observability-pack", version: "0.2.0", digest: packDigest },
+        target: { id: "rt-mon", clusterId: "cluster-mon", revision: 7 },
+        run: { id: "vr-184", attempt: 1, finishedAt: "2026-11-15T21:42:00Z" },
+        suite: { digest: "sha256:suite", profile: "default" },
+        checks: {
+          folder: { name: targetSelection.folder, uid: "folder-1", state: "passed" },
+          dashboards: [{ title: "Service overview", uid: "payments-api-overview", slug: "overview", state: "passed" }],
+          datasources: [{ logical: "prometheus", name: targetSelection.datasource, type: "prometheus", state: "passed" }],
+          access: { team: "payments-api-maintainers", state: "passed" },
+          rules: [{ file: "rules/availability.yaml", evaluation: "central", state: "passed" }],
+        },
+      } : undefined;
       return HttpResponse.json({ observability: { mode: "provision", available: true, companion: {
-        id: "oc-1", planId: "dp-1", appInstanceId: id, appRevision: "1.4.0@sha256:abc", appSourceDigest: "sha256:abc", capabilityDigest: "sha256:cap",
-        generation: 3, targetId: "rt-mon", targetRevision: 7, targetClusterId: "cluster-mon", targetSelection: {},
-        pack: { itemId: "hiroba/observability-pack", version: "0.2.0", digest: "sha256:pack", renderContract: "inari.observability-pack/v2" },
-        state, links: ready ? [{ title: "Service overview", uid: "payments-api-overview", url: "https://grafana.team.example/d/payments-api-overview/overview?var-namespace=payments" }] : [],
+        id: "oc-1", planId: "dp-1", appInstanceId: id, appRevision: `1.4.0@${appDigest}`, appSourceDigest: appDigest, capabilityDigest: "sha256:cap",
+        generation: 3, targetId: "rt-mon", targetRevision: 7, targetClusterId: "cluster-mon", targetSelection,
+        pack: { itemId: "hiroba/observability-pack", version: "0.2.0", digest: packDigest, renderContract: "inari.observability-pack/v2" },
+        state, links: ready ? [
+          { title: "Service overview", uid: "payments-api-overview", url: "https://grafana.team.example/d/payments-api-overview/overview?var-namespace=payments" },
+          { title: "Request performance", uid: "payments-api-requests", url: "https://grafana.team.example/d/payments-api-requests/requests?var-namespace=payments" },
+        ] : [], verification,
         createdAt: "2026-11-15T21:42:00Z", updatedAt: "2026-11-15T21:42:00Z",
       } } });
     }

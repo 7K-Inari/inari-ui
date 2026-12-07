@@ -225,6 +225,24 @@ describe("ScaffoldWizardPage", () => {
     expect(body.planFingerprint).toBe("sha256:template-review");
   });
 
+  it("continues a pure scaffold when deployment-plan preflight is unavailable", async () => {
+    mockServer.use(
+      http.post("*/api/v1/tenants/acme/deployment-plans/preflight", () => HttpResponse.json(
+        { title: "Service unavailable", status: 503, detail: "deployment plans unavailable" },
+        { status: 503 },
+      )),
+    );
+    const user = userEvent.setup();
+    renderWizard();
+    expect(await screen.findByText("Observability preflight unavailable")).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Service name"), "payments-api");
+    await user.type(screen.getByLabelText(/Description/), "Payments API service");
+    await user.type(screen.getByLabelText(/Port/), "8080");
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(await screen.findByRole("heading", { name: "Review" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Scaffold" })).toBeEnabled();
+  });
+
   it("completes the scaffold flow end-to-end: repo + pipeline + catalog entry", async () => {
     const user = userEvent.setup();
     renderWizard();

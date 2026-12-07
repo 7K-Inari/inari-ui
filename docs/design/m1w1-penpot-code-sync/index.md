@@ -328,3 +328,11 @@ The Inari revn moved during export. Final re-extraction found 44 changed nested-
 - Direct DS stability check at revn 331: 0/229 component changes, 0/322 token changes, and 0 variant-axis changes.
 - Inari stability check at revn 1800: 0/85 further screen changes; only the approved 29 records were re-baselined, with 56 other board fingerprints unchanged.
 - No production code or Penpot content was changed by this extraction, the direct-file follow-up, or the scoped re-baseline.
+
+## 2026-12-07 REVIEW-board promotion and transcription addendum
+
+- The user explicitly requested promotion of the 13 REVIEW boards listed above and their transcription into the existing cumulative `inari-ui` PR #242.
+- Before any marker mutation, a responsive live read confirmed Inari Console `58349be9-a075-8103-8008-ccc4498f00ba` at revn 1800 and verified all 13 supplied board/label/pill IDs as `REVIEW` with amber `#FFB300` markers.
+- The subsequent REVIEW→FINAL/green marker-update call timed out. Follow-up reads in both the parent and Designer sessions also timed out, so the live post-call marker state and revision are **UNKNOWN**. No successful approval, export, or final Penpot revision is claimed. The canonical manifest intentionally remains at revn 1800 with the original exclusions until a responsive read can reconcile any partial update.
+- The code transcription uses the historical implementation handoff at commit `9185e61` plus a current-code audit. It preserves the existing deployment-plan contracts and adds normalized observability review details, complete companion/verification evidence, visible preflight loading/error/Retry states, direct-chart validation and canonical resource links, and narrowly scoped observability desktop/mobile layout rules.
+- Thirteen manifest-mapped browser scenarios cover all 13 boards. Nonvisual desktop/mobile Playwright, axe WCAG A/AA, horizontal-overflow and mobile-target checks pass; focused and full unit suites, typecheck, lint and build also pass. No new visual baselines or Penpot-derived visual acceptance are claimed by this addendum.

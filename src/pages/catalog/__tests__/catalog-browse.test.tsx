@@ -49,6 +49,14 @@ describe("CatalogBrowsePage", () => {
     expect(screen.getAllByText("Platform").length).toBeGreaterThan(0);
   });
 
+  it("keeps direct OCI deployment as a secondary tenant-scoped action", async () => {
+    renderPage();
+    await screen.findAllByText("PostgreSQL on AWS");
+    const action = screen.getByRole("link", { name: "Deploy OCI chart" });
+    expect(action).toHaveAttribute("href", "/acme/catalog/deploy-chart");
+    expect(action).toHaveClass("btn-secondary", "btn-accent-outline");
+  });
+
   it("filters by source", async () => {
     const user = userEvent.setup();
     renderPage();

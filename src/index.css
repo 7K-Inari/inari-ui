@@ -110,6 +110,9 @@ body {
   flex-direction: column;
   gap: 24px;
 }
+.wizard-observability {
+  max-width: 800px;
+}
 .wizard-body {
   display: flex;
   flex-direction: column;
@@ -156,6 +159,32 @@ body {
 }
 .wizard-review dt {
   color: var(--text-tertiary);
+}
+.wizard-review dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.observability-actions:empty {
+  display: none;
+}
+@media (max-width: 639px) {
+  .wizard-observability .wizard-actions,
+  .observability-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .wizard-observability .wizard-actions .btn,
+  .observability-actions .btn {
+    width: 100%;
+  }
+  .wizard-observability .wizard-review,
+  .observability-companion .wizard-review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wizard-observability .wizard-review dd,
+  .observability-companion .wizard-review dd {
+    margin-bottom: 8px;
+  }
 }
 .field-required {
   color: var(--status-danger);

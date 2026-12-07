@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Alert, Button, Card } from "7k-design-system/react";
+import { Alert, Button, Card, Spinner } from "7k-design-system/react";
 import { getInstanceObservability, preflightDeploymentPlan, submitDeploymentPlan, type DeploymentPreflight } from "@/api/deployment-plans";
 import { useAsyncResource } from "@/api/hooks";
 import { useTenant } from "@/tenant/tenant-context";
@@ -14,11 +14,12 @@ export function ObservabilityResource({ instanceId }: { instanceId: string }) {
   const { tenant } = useTenant();
   const { token } = useAuth();
   const [idempotencyKey] = React.useState(() => crypto.randomUUID());
-  const status = useAsyncResource((token) => getInstanceObservability(token, tenant, instanceId), [tenant, instanceId]);
+  const status = useAsyncResource((token) => getInstanceObservability(token, tenant, instanceId), [tenant, instanceId], { refetchIntervalMs: 5_000 });
   const [preflight, setPreflight] = React.useState<DeploymentPreflight | null>(null);
   const [observability, setObservability] = React.useState<ObservabilityInput>({ mode: "provision" });
   const [error, setError] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
+  const editorActive = preflight !== null && !status.data?.companion;
 
   const provision = async () => {
     setError(null);
@@ -32,7 +33,7 @@ export function ObservabilityResource({ instanceId }: { instanceId: string }) {
     } catch (err) { setError(err instanceof Error ? err.message : "Observability preflight unavailable"); }
   };
   const submit = async () => {
-    if (!preflight) return;
+    if (!preflight || status.data?.companion) return;
     setSubmitting(true);
     setError(null);
     try {
@@ -51,9 +52,10 @@ export function ObservabilityResource({ instanceId }: { instanceId: string }) {
   };
 
   return <Card><div className="card-header"><h2 className="mono-label">Observability</h2><p className="card-lede">Target-side verification gates Grafana links; application health alone is insufficient.</p></div><div className="card-body space-y-4">
-    {status.error && <Alert variant="danger">{status.error.message}</Alert>}
-    {status.data && <CompanionCard status={status.data} onProvision={preflight ? undefined : provision} onRecheck={preflight ? undefined : provision} />}
-    {preflight && <><ObservabilityPlanSection preflight={preflight} value={observability} onChange={setObservability} /><div className="flex justify-end gap-2"><Button variant="ghost" onClick={() => setPreflight(null)}>Cancel</Button><Button variant="glow-accent" onClick={submit} disabled={submitting}>{submitting ? "Submitting…" : "Deploy with observability"}</Button></div></>}
+    {status.loading && !status.data && <div className="flex items-center gap-2" aria-busy="true"><Spinner size="sm" aria-hidden /><span>Checking exact app metadata…</span></div>}
+    {status.error && <Alert variant="danger"><div className="observability-actions flex flex-wrap items-center gap-3"><span>{status.error.message}</span><Button variant="secondary" size="sm" onClick={status.refetch}>Retry</Button></div></Alert>}
+    {status.data && <CompanionCard status={status.data} onProvision={editorActive ? undefined : provision} onRecheck={editorActive ? undefined : status.refetch} />}
+    {editorActive && <><ObservabilityPlanSection preflight={preflight} value={observability} onChange={setObservability} /><div className="observability-actions flex justify-end gap-2"><Button variant="ghost" onClick={() => setPreflight(null)}>Cancel</Button><Button variant="glow-accent" onClick={submit} disabled={submitting}>{submitting ? "Submitting…" : "Deploy with observability"}</Button></div></>}
     {error && <Alert variant="danger">{error}</Alert>}
   </div></Card>;
 }
