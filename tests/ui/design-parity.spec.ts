@@ -168,6 +168,36 @@ async function audit(page: Page): Promise<void> {
   }
 }
 
+async function captureScenarioScreenshot(page: Page, id: string, fullContent: boolean): Promise<void> {
+  // The shell normally owns an internal vertical scroller. Project-scoped
+  // observability boards represent full-scroll artboards, so expand that
+  // scroller only while capturing their references. Runtime audits above still
+  // exercise the unmodified shell, and the override is removed immediately.
+  const style = fullContent
+    ? await page.addStyleTag({
+        content: `
+          .app-shell { height: auto !important; min-height: 100vh !important; }
+          .app-shell-main { flex: none !important; align-items: stretch !important; }
+          .app-content, .sidebar { overflow: visible !important; }
+        `,
+      })
+    : null;
+  try {
+    if (style) {
+      await page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      );
+    }
+    await expect(page).toHaveScreenshot(`${id}.png`, {
+      fullPage: true,
+      animations: "disabled",
+      maxDiffPixelRatio: 0.01,
+    });
+  } finally {
+    await style?.evaluate((element) => element.remove());
+  }
+}
+
 function scenario(definition: Scenario): void {
   test(definition.id, async ({ page }) => {
     test.skip(
@@ -196,11 +226,7 @@ function scenario(definition: Scenario): void {
       projectName === "desktop" ||
       (definition.mobileSnapshot === true && projectName === "mobile");
     if (capturesProject && process.env.M1W5_NONVISUAL !== "1") {
-      await expect(page).toHaveScreenshot(`${definition.id}.png`, {
-        fullPage: true,
-        animations: "disabled",
-        maxDiffPixelRatio: 0.01,
-      });
+      await captureScenarioScreenshot(page, definition.id, definition.project !== undefined);
     }
 
     await definition.afterCapture?.(page);
