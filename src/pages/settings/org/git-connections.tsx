@@ -17,7 +17,7 @@ import { Badge } from "7k-design-system/react";
 import { Button } from "7k-design-system/react";
 import { Card } from "7k-design-system/react";
 import { formatRelative } from "@/lib/time";
-import { SettingsSectionHeader } from "@/pages/settings/components/section-header";
+import { PageHeader } from "@/components/page-header";
 import { useTenant } from "@/tenant/tenant-context";
 import { LoadingState } from "@/components/loading";
 
@@ -206,9 +206,10 @@ export function GitConnectionsPage() {
   return (
     <div className="space-y-4">
       {confirmDialog}
-      <SettingsSectionHeader
+      <PageHeader
+        breadcrumb="Govern / Settings / Org / Git Connections"
         title="Git connections"
-        description="Your personal Git provider accounts for this organization. Credentials are stored server-side — tokens are never shown here."
+        lede="Your personal Git provider accounts for this organization. Credentials are stored server-side — tokens are never shown here."
       />
 
       {error && (

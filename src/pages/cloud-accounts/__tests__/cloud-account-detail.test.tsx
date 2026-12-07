@@ -56,6 +56,22 @@ describe("CloudAccountDetailPage", () => {
     );
   });
 
+  it("keeps the Cloud Accounts breadcrumb target at least 24px", async () => {
+    renderDetail("ca-acme-prod");
+    const link = await screen.findByRole("link", { name: "Cloud Accounts" });
+    expect(link).toHaveAttribute("href", "/acme/cloud-accounts");
+    expect(link).toHaveClass("min-h-6", "inline-flex", "items-center");
+  });
+
+  it("makes the scrollable ProviderConfig manifest keyboard focusable", async () => {
+    const user = userEvent.setup();
+    renderDetail("ca-acme-prod");
+    const manifest = await screen.findByTestId("provider-config-manifest");
+    expect(manifest).toHaveAttribute("tabindex", "0");
+    await user.click(manifest);
+    expect(manifest).toHaveFocus();
+  });
+
   it("validates on demand: first attempt fails, retry connects the account", async () => {
     const user = userEvent.setup();
     renderDetail("ca-acme-sandbox");

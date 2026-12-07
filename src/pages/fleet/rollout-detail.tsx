@@ -12,12 +12,11 @@ import {
 } from "@/api/fleet";
 import { useAsyncResource } from "@/api/hooks";
 import { useAuth } from "@/auth/auth-context";
-import { Badge } from "7k-design-system/react";
-import { Button } from "7k-design-system/react";
-import { Card } from "7k-design-system/react";
+import { Badge, Button, Card, Progress } from "7k-design-system/react";
 import { useTenant } from "@/tenant/tenant-context";
 import { tenantLink } from "@/tenant/tenant-link";
 import { LoadingState } from "@/components/loading";
+import { PageHeader } from "@/components/page-header";
 
 const TARGET_STATUS_VARIANT: Record<string, "success" | "warning" | "danger" | "neutral"> = {
   healthy: "success",
@@ -157,40 +156,49 @@ export function RolloutDetailPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="page-header-title">{data.name}</h1>
-          <p className="text-sm u-muted">
-            {data.target.kind} <span className="font-mono text-xs">{data.target.name}@{data.target.version}</span>{" "}
-            · stage {Math.min(data.currentStage + 1, data.stages.length)}/{data.stages.length}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Badge variant={data.state === "completed" ? "success" : data.state === "failed" ? "danger" : "warning"}>
-            {data.state}
-          </Badge>
-          <span className="text-sm u-muted">
-            {healthy}/{targets.length} clusters healthy
-          </span>
-          {(data.state === "running" || data.state === "waiting-approval" || data.state === "failed") && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={async () => {
-                setActionError(null);
-                try {
-                  await rollbackRollout(token, tenant, data.id);
-                  resource.refetch();
-                } catch (err) {
-                  setActionError(err);
-                }
-              }}
+      <PageHeader
+        breadcrumb="Operate / Fleet / Rollouts"
+        title={data.name}
+        lede={`${data.target.kind} ${data.target.name}@${data.target.version} · stage ${Math.min(data.currentStage + 1, data.stages.length)}/${data.stages.length}`}
+        stackActionsOnMobile
+        actions={
+          <>
+            <Link to={tenantLink(tenant, "fleet")} className="btn btn-secondary btn-sm">
+              Back to fleet
+            </Link>
+            <Badge
+              variant={
+                data.state === "completed"
+                  ? "success"
+                  : data.state === "failed"
+                    ? "danger"
+                    : "warning"
+              }
             >
-              Roll back
-            </Button>
-          )}
-        </div>
-      </div>
+              {data.state}
+            </Badge>
+            {(data.state === "running" ||
+              data.state === "waiting-approval" ||
+              data.state === "failed") && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={async () => {
+                  setActionError(null);
+                  try {
+                    await rollbackRollout(token, tenant, data.id);
+                    resource.refetch();
+                  } catch (err) {
+                    setActionError(err);
+                  }
+                }}
+              >
+                Roll back
+              </Button>
+            )}
+          </>
+        }
+      />
       {actionError != null && <ActionErrorNotice error={actionError} fallback="Rollback failed" />}
 
       {data.state === "waiting-approval" && (
@@ -199,6 +207,23 @@ export function RolloutDetailPage() {
           the Approvals inbox to continue.
         </p>
       )}
+
+      <Card>
+        <div className="card-header">
+          <h2 className="mono-label">Progress</h2>
+        </div>
+        <div className="card-body space-y-2">
+          <Progress
+            value={healthy}
+            max={Math.max(targets.length, 1)}
+            variant="accent"
+            aria-label="Rollout health"
+          />
+          <p className="text-sm u-muted">
+            {healthy}/{targets.length} clusters healthy
+          </p>
+        </div>
+      </Card>
 
       <div className="space-y-3">
         {data.stages.map((stage, index) => (

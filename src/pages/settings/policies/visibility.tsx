@@ -13,7 +13,7 @@ import { Button } from "7k-design-system/react";
 import { Card } from "7k-design-system/react";
 import { formatRelative } from "@/lib/time";
 import { useOrgCapabilities } from "@/pages/settings/components/capability-gate";
-import { SettingsSectionHeader } from "@/pages/settings/components/section-header";
+import { PageHeader } from "@/components/page-header";
 import { useTenant } from "@/tenant/tenant-context";
 import { LoadingState } from "@/components/loading";
 
@@ -87,9 +87,10 @@ export function VisibilityPage() {
 
   return (
     <div className="space-y-4">
-      <SettingsSectionHeader
+      <PageHeader
+        breadcrumb="Govern / Settings / Policies / Visibility"
         title="Catalog visibility"
-        description="Tenant-scoped overrides for catalog items. Hidden items are not deployable by this organization."
+        lede="Tenant-scoped overrides for catalog items. Hidden items are not deployable by this organization."
         actions={
           !canWriteSettings ? (
             <span className="text-xs u-muted">Read-only (org viewer)</span>

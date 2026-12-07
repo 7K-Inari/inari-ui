@@ -144,7 +144,7 @@ export function RepoDrawer({
           </div>
           {error && <p className="text-sm u-danger">{error}</p>}
           {canWrite && (
-            <Button type="submit" variant="accent" disabled={saving}>
+            <Button type="submit" variant="glow-accent" disabled={saving}>
               {saving ? "Saving…" : "Save Changes"}
             </Button>
           )}
@@ -156,6 +156,7 @@ export function RepoDrawer({
           </p>
           <Button
             variant="danger"
+            size="sm"
             onClick={() => onDelete(repo)}
             disabled={!canWrite}
           >

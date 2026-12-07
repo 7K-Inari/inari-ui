@@ -4,7 +4,7 @@ import { Card } from "7k-design-system/react";
 import { MembersTab } from "@/pages/access/members-tab";
 import { RoleMatrix } from "@/pages/access/role-matrix";
 import { RolesTab } from "@/pages/access/roles-tab";
-import { SettingsSectionHeader } from "@/pages/settings/components/section-header";
+import { PageHeader } from "@/components/page-header";
 import { useTenant } from "@/tenant/tenant-context";
 import { tenantLink } from "@/tenant/tenant-link";
 
@@ -55,22 +55,19 @@ export function AccessPage() {
 
   return (
     <div className="space-y-6">
-      <SettingsSectionHeader
+      <PageHeader
+        breadcrumb="Govern / Access"
         title="Access"
-        description="Members, team roles, and identity for this organization."
+        lede="Members, team roles, and identity for this organization."
       />
 
-      <nav className="flex gap-4 border-b" aria-label="Access sections">
+      <nav className="tabs" aria-label="Access sections">
         {TABS.map((t) => (
           <Link
             key={t.id}
             to={tenantLink(tenant, `access/${t.id}`)}
             aria-current={active === t.id ? "page" : undefined}
-            className={
-              active === t.id
-                ? "border-b-2 u-brand-border px-1 pb-2 text-sm font-medium"
-                : "px-1 pb-2 text-sm u-muted hover:u-fg"
-            }
+            className={`tab${active === t.id ? " active" : ""}`}
           >
             {t.label}
           </Link>

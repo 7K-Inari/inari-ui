@@ -45,6 +45,7 @@ function renderPage() {
 describe("RegistrationTokensPage", () => {
   it("shows a cluster picker and empty token list", async () => {
     renderPage();
+    expect(screen.getByText("Govern / Settings / Tokens / Registration Tokens")).toHaveClass("page-header-breadcrumb");
     expect(await screen.findByLabelText("Cluster")).toBeInTheDocument();
     expect(
       await screen.findByText("No registration tokens issued for this cluster."),

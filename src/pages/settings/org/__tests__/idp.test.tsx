@@ -67,6 +67,7 @@ function seedProvider() {
 describe("IdpBrokeringPage", () => {
   it("shows an empty state with a configure CTA when no provider exists", async () => {
     renderPage();
+    expect(screen.getByText("Govern / Settings / Org / IdP Brokering")).toHaveClass("page-header-breadcrumb");
     expect(
       await screen.findByText(/no SSO provider configured/i),
     ).toBeInTheDocument();

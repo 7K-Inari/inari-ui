@@ -52,10 +52,15 @@ function renderPage(initialEntry: string) {
 describe("AccessPage", () => {
   it("renders the tabs and defaults to Members", async () => {
     renderPage("/acme/access");
-    expect(
-      screen.getByRole("link", { name: "Members" }),
-    ).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "Teams & Roles" })).toBeInTheDocument();
+    expect(screen.getByText("Govern / Access")).toHaveClass("page-header-breadcrumb");
+    const members = screen.getByRole("link", { name: "Members" });
+    expect(members).toHaveAttribute("aria-current", "page");
+    expect(members).toHaveClass("tab", "active");
+    expect(members.closest("nav")).toHaveClass("tabs");
+    expect(screen.getByRole("link", { name: "Teams & Roles" })).toHaveClass("tab");
+    expect(screen.getByRole("link", { name: "Teams & Roles" })).not.toHaveClass("active");
+    expect(screen.getByRole("link", { name: "Teams & Roles" })).toHaveAttribute("href", "/acme/access/teams");
+    expect(screen.getByRole("link", { name: "Teams & Roles" })).not.toHaveAttribute("role", "tab");
     expect(screen.getByRole("link", { name: "Roles" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Identity" })).toBeInTheDocument();
     // Members tab content loads

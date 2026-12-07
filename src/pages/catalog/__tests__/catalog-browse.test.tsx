@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -47,6 +47,14 @@ describe("CatalogBrowsePage", () => {
     expect(screen.getAllByText("community").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Discovered").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Platform").length).toBeGreaterThan(0);
+  });
+
+  it("keeps direct OCI deployment as a secondary tenant-scoped action", async () => {
+    renderPage();
+    await screen.findAllByText("PostgreSQL on AWS");
+    const action = screen.getByRole("link", { name: "Deploy OCI chart" });
+    expect(action).toHaveAttribute("href", "/acme/catalog/deploy-chart");
+    expect(action).toHaveClass("btn-secondary", "btn-accent-outline");
   });
 
   it("filters by source", async () => {
@@ -200,14 +208,44 @@ describe("CatalogBrowsePage", () => {
     expect(screen.getByLabelText("no version published")).toHaveTextContent("—");
   });
 
-  it("renders an error message when the API fails", async () => {
+  it("renders relative metadata and source-qualified deploy actions", async () => {
+    renderPage();
+    const titles = await screen.findAllByRole("link", { name: "PostgreSQL on AWS" });
+    const coreTitle = titles.find((link) => link.getAttribute("href") === "/acme/catalog/core/postgresql-aws")!;
+    const card = coreTitle.closest<HTMLElement>(".catalog-card")!;
+    expect(card).not.toBeNull();
+    expect(within(card).getByText(/ago$/)).toBeInTheDocument();
+    const deploy = within(card).getByRole("link", { name: "Deploy" });
+    expect(deploy).toHaveAttribute(
+      "href",
+      "/acme/catalog/core/postgresql-aws/deploy?version=1.4.0",
+    );
+    expect(deploy).toHaveClass("btn-accent", "btn-sm");
+  });
+
+  it("disables deploy for versionless cards", async () => {
+    renderPage();
+    const title = await screen.findByText("Crossplane EKS");
+    const card = title.closest<HTMLElement>(".catalog-card")!;
+    expect(within(card).getByLabelText("no version published")).toHaveTextContent("—");
+    expect(within(card).getByRole("button", { name: "Deploy" })).toBeDisabled();
+  });
+
+  it("retries a failed catalog request and recovers", async () => {
     const { http, HttpResponse } = await import("msw");
+    let failing = true;
     mockServer.use(
       http.get("*/api/v1/tenants/acme/catalog", () =>
-        HttpResponse.json({ message: "boom" }, { status: 500 }),
+        failing
+          ? HttpResponse.json({ message: "boom" }, { status: 500 })
+          : HttpResponse.json({ items: [], total: 0 }),
       ),
     );
+    const user = userEvent.setup();
     renderPage();
     expect(await screen.findByText(/Failed to load catalog: boom/)).toBeInTheDocument();
+    failing = false;
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("No items match")).toBeInTheDocument();
   });
 });

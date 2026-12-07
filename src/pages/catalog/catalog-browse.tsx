@@ -7,7 +7,7 @@ import type { CatalogFilters } from "@/api/catalog";
 import { listClusters } from "@/api/clusters";
 import { useAsyncResource } from "@/api/hooks";
 import type { CatalogItemSummary, CatalogSort } from "@/api/types";
-import { Alert, Card, Skeleton } from "7k-design-system/react";
+import { Alert, Button, Card, Skeleton } from "7k-design-system/react";
 
 import { FilterBar } from "@/components/filter-bar";
 import { SourceBadge } from "@/components/catalog/source-badge";
@@ -171,7 +171,14 @@ export function CatalogBrowsePage() {
         </div>
       </FilterBar>
 
-      {result.error && <Alert variant="danger">Failed to load catalog: {result.error.message}</Alert>}
+      {result.error && (
+        <Alert variant="danger">
+          <span>Failed to load catalog: {result.error.message}</span>
+          <Button variant="secondary" size="sm" onClick={result.refetch}>
+            Retry
+          </Button>
+        </Alert>
+      )}
 
       {!result.error && result.loading && !result.data && (
         <div className="catalog-grid" aria-busy="true">
@@ -284,7 +291,26 @@ function CatalogCard({ item, tenant }: { item: CatalogItemSummary; tenant: strin
           ) : (
             <span aria-label="no version published">—</span>
           )}
+        </div>
+        <div className="mt-auto space-y-3 pt-3">
           <CatalogCardSlots item={item} />
+          <div className="flex items-center justify-between gap-2">
+            <span className="mono-caption">
+              {item.createdAt ? `upd ${formatRelative(item.createdAt)}` : ""}
+            </span>
+            {item.latestVersion ? (
+              <Link
+                to={`${tenantLink(tenant, `catalog/${item.id}/deploy`)}?version=${encodeURIComponent(item.latestVersion)}`}
+                className="btn btn-accent btn-sm"
+              >
+                Deploy
+              </Link>
+            ) : (
+              <Button variant="accent" size="sm" disabled>
+                Deploy
+              </Button>
+            )}
+          </div>
         </div>
       </div>
     </Card>

@@ -10,18 +10,20 @@ import {
   listRollouts,
   setAgentChannel,
   type AgentChannel,
+  type ClusterSet,
+  type DriftEntry,
+  type Rollout,
 } from "@/api/fleet";
+import { listClusters } from "@/api/clusters";
 import { ApiError } from "@/api/client";
-import { useAsyncResource } from "@/api/hooks";
+import { useAsyncResource, type AsyncState } from "@/api/hooks";
 import { useAuth } from "@/auth/auth-context";
-import { Badge } from "7k-design-system/react";
-import { Button } from "7k-design-system/react";
-import { Card } from "7k-design-system/react";
-import { Input } from "7k-design-system/react";
+import { Badge, Button, Card, Input, Stat } from "7k-design-system/react";
 import { formatRelative } from "@/lib/time";
 import { useTenant } from "@/tenant/tenant-context";
 import { tenantLink } from "@/tenant/tenant-link";
 import { LoadingState } from "@/components/loading";
+import { PageHeader } from "@/components/page-header";
 
 const TABS = [
   { id: "clustersets", label: "ClusterSets" },
@@ -109,10 +111,10 @@ function CreateClusterSetForm({ onCreated }: { onCreated: () => void }) {
   );
 }
 
-function ClusterSetsTab() {
+function ClusterSetsTab({ resource }: { resource: AsyncState<ClusterSet[]> }) {
   const { tenant } = useTenant();
   const { token } = useAuth();
-  const sets = useAsyncResource((token) => listClusterSets(token, tenant), [tenant]);
+  const sets = resource;
   const [actionError, setActionError] = React.useState<string | null>(null);
 
   if (sets.loading && !sets.data) {
@@ -185,11 +187,9 @@ function ClusterSetsTab() {
   );
 }
 
-function RolloutsTab() {
+function RolloutsTab({ resource }: { resource: AsyncState<Rollout[]> }) {
   const { tenant } = useTenant();
-  const rollouts = useAsyncResource((token) => listRollouts(token, tenant), [tenant], {
-    refetchIntervalMs: 5_000,
-  });
+  const rollouts = resource;
 
   if (rollouts.loading && !rollouts.data) {
     return <LoadingState label="Loading rollouts…" />;
@@ -250,11 +250,8 @@ function RolloutsTab() {
   );
 }
 
-function DriftTab() {
-  const { tenant } = useTenant();
-  const drift = useAsyncResource((token) => listDrift(token, tenant), [tenant], {
-    refetchIntervalMs: 15_000,
-  });
+function DriftTab({ resource }: { resource: AsyncState<DriftEntry[]> }) {
+  const drift = resource;
 
   if (drift.loading && !drift.data) {
     return <p className="text-sm u-muted">Checking for drift…</p>;
@@ -313,11 +310,10 @@ function DriftTab() {
   );
 }
 
-function AgentChannelsTab() {
+function AgentChannelsTab({ clusterSets }: { clusterSets: AsyncState<ClusterSet[]> }) {
   const { tenant } = useTenant();
   const { token } = useAuth();
   const channels = useAsyncResource((token) => listAgentChannels(token, tenant), [tenant]);
-  const clusterSets = useAsyncResource((token) => listClusterSets(token, tenant), [tenant]);
   const [error, setError] = React.useState<string | null>(null);
 
   // Channel pins carry no ClusterSet name; resolve it from the ClusterSets
@@ -395,30 +391,63 @@ function AgentChannelsTab() {
 }
 
 export function FleetOverviewPage() {
+  const { tenant } = useTenant();
   const [searchParams, setSearchParams] = useSearchParams();
   const requested = searchParams.get("tab") ?? "clustersets";
   const tab: TabId = TABS.some((t) => t.id === requested) ? (requested as TabId) : "clustersets";
 
+  const clusters = useAsyncResource((token) => listClusters(token, tenant), [tenant], {
+    refetchIntervalMs: 15_000,
+  });
+  const clusterSets = useAsyncResource((token) => listClusterSets(token, tenant), [tenant]);
+  const rollouts = useAsyncResource((token) => listRollouts(token, tenant), [tenant], {
+    refetchIntervalMs: 5_000,
+  });
+  const drift = useAsyncResource((token) => listDrift(token, tenant), [tenant], {
+    refetchIntervalMs: 15_000,
+  });
+
+  const activeRollouts =
+    rollouts.data !== null && !rollouts.error
+      ? rollouts.data.filter((r) => r.state === "running" || r.state === "waiting-approval")
+      : null;
+  const unresolvedDrift =
+    drift.data !== null && !drift.error
+      ? drift.data.filter((entry) => entry.status !== "resolved")
+      : null;
+
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="page-header-title">Fleet</h1>
-        <p className="text-sm u-muted">
-          ClusterSets, staged rollouts, drift, and agent upgrade channels.
-        </p>
+      <PageHeader
+        breadcrumb="Operate / Fleet"
+        title="Fleet"
+        lede="ClusterSets, staged rollouts, drift, and agent upgrade channels."
+      />
+
+      <div className="stat-row" data-testid="fleet-stat-row">
+        <Stat
+          value={clusters.data !== null && !clusters.error ? clusters.data.length : "—"}
+          label="Clusters"
+        />
+        <Stat
+          value={clusterSets.data !== null && !clusterSets.error ? clusterSets.data.length : "—"}
+          label="Cluster Sets"
+        />
+        <Stat
+          value={activeRollouts?.length ?? "—"}
+          label="Rolling updates"
+          accent={activeRollouts !== null && activeRollouts.length > 0}
+        />
+        <Stat value={unresolvedDrift?.length ?? "—"} label="Drifted" />
       </div>
 
-      <div className="flex gap-1 border-b" role="tablist" aria-label="Fleet sections">
+      <div className="tabs" role="tablist" aria-label="Fleet sections">
         {TABS.map((t) => (
           <button
             key={t.id}
             role="tab"
             aria-selected={tab === t.id}
-            className={
-              tab === t.id
-                ? "border-b-2 u-brand-border px-3 py-2 text-sm font-medium"
-                : "px-3 py-2 text-sm u-muted hover:u-fg"
-            }
+            className={`tab tab-accent${tab === t.id ? " active" : ""}`}
             onClick={() => setSearchParams({ tab: t.id }, { replace: true })}
           >
             {t.label}
@@ -426,10 +455,10 @@ export function FleetOverviewPage() {
         ))}
       </div>
 
-      {tab === "clustersets" && <ClusterSetsTab />}
-      {tab === "rollouts" && <RolloutsTab />}
-      {tab === "drift" && <DriftTab />}
-      {tab === "channels" && <AgentChannelsTab />}
+      {tab === "clustersets" && <ClusterSetsTab resource={clusterSets} />}
+      {tab === "rollouts" && <RolloutsTab resource={rollouts} />}
+      {tab === "drift" && <DriftTab resource={drift} />}
+      {tab === "channels" && <AgentChannelsTab clusterSets={clusterSets} />}
     </div>
   );
 }

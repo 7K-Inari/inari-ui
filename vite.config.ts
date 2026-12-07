@@ -18,6 +18,9 @@ export default defineConfig({
   // build with base set to that prefix ("/console/"), never "./".
   base: "/",
   plugins: [react(), tailwindcss()],
+  // Prebundle the core MSW entry used by browser-test scenario handlers so
+  // cold dev/test servers have it ready alongside the app's msw/browser import.
+  optimizeDeps: { include: ["msw"] },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "src"),

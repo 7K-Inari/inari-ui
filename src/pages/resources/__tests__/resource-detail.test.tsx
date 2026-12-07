@@ -106,7 +106,15 @@ describe("ResourceDetailPage", () => {
     expect(await screen.findByText("GitOps Repository")).toBeInTheDocument();
     expect(screen.getByText("baseline")).toBeInTheDocument();
     expect(screen.getByText("acme/acme-inari-state")).toBeInTheDocument();
-    expect(screen.getByText(/Direct/)).toBeInTheDocument();
+    expect(screen.getByText(/Direct/)).toHaveClass("badge-neutral");
+  });
+
+  it("uses an info badge for the pull-request repository policy", async () => {
+    const repos = gitReposMockControl.getState().repos.acme;
+    for (const repo of repos) repo.isDefault = repo.id === "repo-team-alpha";
+    renderPage();
+    expect(await screen.findByText("team-alpha-gitops")).toBeInTheDocument();
+    expect(screen.getByText("Pull Request")).toHaveClass("badge-info");
   });
 
   it("shows an empty actions menu when no extensions contribute actions", async () => {
@@ -223,6 +231,21 @@ describe("delete (undeploy)", () => {
     await screen.findByRole("heading", { name: "orders-db" });
     await user.click(screen.getByRole("button", { name: "Delete resource" }));
     expect(await screen.findByText("deploys list")).toBeInTheDocument();
+  });
+
+  it("deletes from the canonical route and returns to the resources list", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/acme/resources/ri-orders-db"]}>
+        <Routes>
+          <Route path="/:tenant/resources/:instanceId" element={<ResourceDetailPage />} />
+          <Route path="/:tenant/resources" element={<p>resources list</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await screen.findByRole("heading", { name: "orders-db" });
+    await user.click(screen.getByRole("button", { name: "Delete resource" }));
+    expect(await screen.findByText("resources list")).toBeInTheDocument();
   });
 
   it("shows the approval notice when the delete is gated", async () => {

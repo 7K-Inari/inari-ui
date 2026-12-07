@@ -179,35 +179,40 @@ export function AdoptAddonModal({ addon, onClose, onAdopted }: AdoptAddonModalPr
               onSelect={setRepoId}
             />
           )}
-          <div className="space-y-1.5">
-            <label className="form-label" htmlFor="adopt-version">
-              Version
-            </label>
-            <Select
-              id="adopt-version"
-              value={version}
-              onChange={(e) => setVersion(e.target.value)}
-            >
-              {version && !versions.some((v) => v.version === version) && (
-                <option value={version}>{version}</option>
-              )}
-              {versions.map((v) => (
-                <option key={v.version} value={v.version}>
-                  {v.version} ({v.channel})
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <label className="form-label" htmlFor="adopt-namespace">
-              Namespace
-            </label>
-            <Input
-              id="adopt-namespace"
-              value={namespace}
-              onChange={(v) => setNamespace(v)}
-              placeholder="e.g. cert-manager"
-            />
+          <div
+            className="grid gap-4 sm:grid-cols-2"
+            data-testid="adopt-version-namespace-grid"
+          >
+            <div className="space-y-1.5">
+              <label className="form-label" htmlFor="adopt-version">
+                Version
+              </label>
+              <Select
+                id="adopt-version"
+                value={version}
+                onChange={(e) => setVersion(e.target.value)}
+              >
+                {version && !versions.some((v) => v.version === version) && (
+                  <option value={version}>{version}</option>
+                )}
+                {versions.map((v) => (
+                  <option key={v.version} value={v.version}>
+                    {v.version} ({v.channel})
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <label className="form-label" htmlFor="adopt-namespace">
+                Namespace
+              </label>
+              <Input
+                id="adopt-namespace"
+                value={namespace}
+                onChange={(v) => setNamespace(v)}
+                placeholder="e.g. cert-manager"
+              />
+            </div>
           </div>
           <div className="space-y-1.5">
             <label className="form-label" htmlFor="adopt-values">
@@ -297,8 +302,8 @@ export function AdoptAddonModal({ addon, onClose, onAdopted }: AdoptAddonModalPr
             ) : (
               <Alert variant="danger">{error.message}</Alert>
             ))}
-          <div className="wizard-actions">
-            <Button variant="ghost" onClick={onClose}>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="accent" disabled={!canSubmit}>

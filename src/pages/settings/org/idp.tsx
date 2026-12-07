@@ -24,7 +24,7 @@ import {
   CapabilityGate,
   useOrgCapabilities,
 } from "@/pages/settings/components/capability-gate";
-import { SettingsSectionHeader } from "@/pages/settings/components/section-header";
+import { PageHeader } from "@/components/page-header";
 import { useTenant } from "@/tenant/tenant-context";
 import { LoadingState } from "@/components/loading";
 import { ActionErrorNotice } from "@/components/limit-exceeded";
@@ -210,9 +210,10 @@ export function IdpBrokeringPage() {
   return (
     <div className="space-y-4">
       {confirmDialog}
-      <SettingsSectionHeader
+      <PageHeader
+        breadcrumb="Govern / Settings / Org / IdP Brokering"
         title="SSO provider"
-        description="Broker sign-in through your organization's OIDC identity provider. One provider per organization."
+        lede="Broker sign-in through your organization's OIDC identity provider. One provider per organization."
         actions={
           <CapabilityGate
             capability="admin"

@@ -1,17 +1,18 @@
 import * as React from "react";
 import { useConfirm } from "@/components/confirm";
-import { Link } from "react-router-dom";
+import { Link, useMatch, useSearchParams } from "react-router-dom";
 
 import { useAsyncResource } from "@/api/hooks";
 import { deleteResource, listResources } from "@/api/resources";
 import { ApiError } from "@/api/client";
 import { useAuth } from "@/auth/auth-context";
 import type { ResourceHealth, ResourceInstanceSummary } from "@/api/types";
-import { Badge, Button, Card, DataTable, type DataTableColumn } from "7k-design-system/react";
+import { Badge, Button, Card, DataTable, Input, type DataTableColumn } from "7k-design-system/react";
 import { PlatformResourcesSection } from "@/pages/resources/platform-resources-section";
 import { useTenant } from "@/tenant/tenant-context";
 import { ALL_TENANTS, tenantLink } from "@/tenant/tenant-link";
 import { LoadingState } from "@/components/loading";
+import { statusToDot } from "@/lib/status-badges";
 
 export function HealthBadge({ health }: { health: ResourceHealth }) {
   const variant =
@@ -25,6 +26,15 @@ export function HealthBadge({ health }: { health: ResourceHealth }) {
   return <Badge variant={variant}>{health}</Badge>;
 }
 
+function DeployedHealth({ health }: { health: ResourceHealth }) {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <span className={`status-dot ${statusToDot(health)}`} aria-hidden="true" />
+      <span>{health}</span>
+    </span>
+  );
+}
+
 const HEALTH_FILTERS: Array<{ value: ResourceHealth | "all"; label: string }> = [
   { value: "all", label: "All" },
   { value: "healthy", label: "Healthy" },
@@ -36,7 +46,14 @@ export function ResourceListPage() {
   const [confirm, confirmDialog] = useConfirm();
   const { tenant } = useTenant();
   const { token } = useAuth();
-  const [healthFilter, setHealthFilter] = React.useState<ResourceHealth | "all">("all");
+  const resourcesRoute = useMatch("/:tenant/resources/*");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const pendingSearchParams = React.useRef<string | null>(null);
+  React.useLayoutEffect(() => {
+    if (pendingSearchParams.current === searchParams.toString()) {
+      pendingSearchParams.current = null;
+    }
+  }, [searchParams]);
   const [actionError, setActionError] = React.useState<string | null>(null);
   const {
     data: resources,
@@ -46,6 +63,25 @@ export function ResourceListPage() {
   } = useAsyncResource((token) => listResources(token, tenant), [tenant], {
     refetchIntervalMs: 15_000,
   });
+
+  const routeBase = resourcesRoute ? "resources" : "deploys";
+  const query = searchParams.get("q") ?? "";
+  const clusterFilter = searchParams.get("cluster") ?? "all";
+  const requestedHealth = searchParams.get("health");
+  const healthFilter = HEALTH_FILTERS.some((filter) => filter.value === requestedHealth)
+    ? (requestedHealth as ResourceHealth | "all")
+    : "all";
+
+  const updateFilter = React.useCallback((key: string, value: string) => {
+    // React Router's functional updater still receives render-captured params.
+    // Keep pending updates until the matching URL commits so stale renders
+    // cannot erase back-to-back control events.
+    const next = new URLSearchParams(pendingSearchParams.current ?? searchParams);
+    if (!value || (key !== "q" && value === "all")) next.delete(key);
+    else next.set(key, value);
+    pendingSearchParams.current = next.toString();
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   const undeploy = async (id: string, name: string) => {
     if (
@@ -66,18 +102,30 @@ export function ResourceListPage() {
     }
   };
 
-  const visible = (resources ?? []).filter(
-    (r) => healthFilter === "all" || r.health === healthFilter,
-  );
+  const rows = resources ?? [];
+  const clusterOptions = [...new Set(rows.map((resource) => resource.clusterId))].sort();
+  const normalizedQuery = query.trim().toLowerCase();
+  const visible = rows.filter((resource) => {
+    const matchesQuery =
+      !normalizedQuery ||
+      [resource.name, resource.catalogItemName].some((value) =>
+        value.toLowerCase().includes(normalizedQuery),
+      );
+    return (
+      matchesQuery &&
+      (clusterFilter === "all" || resource.clusterId === clusterFilter) &&
+      (healthFilter === "all" || resource.health === healthFilter)
+    );
+  });
   const showTenant = tenant === ALL_TENANTS;
 
   const columns: DataTableColumn<ResourceInstanceSummary>[] = [
     {
       key: "name",
       label: "Name",
-      render: (r) => (
-        <Link to={tenantLink(tenant, `deploys/${r.id}`)} className="table-link">
-          {r.name}
+      render: (resource) => (
+        <Link to={tenantLink(tenant, `${routeBase}/${resource.id}`)} className="table-link">
+          {resource.name}
         </Link>
       ),
     },
@@ -87,19 +135,19 @@ export function ResourceListPage() {
     {
       key: "health",
       label: "Health",
-      render: (r) => <HealthBadge health={r.health} />,
+      render: (resource) => <DeployedHealth health={resource.health} />,
     },
     { key: "status", label: "Status", mono: true },
     { key: "ownerTeam", label: "Owner team", mono: true },
     {
       key: "version",
       label: "Version",
-      render: (r) => (
+      render: (resource) => (
         <span className="mono-data">
-          {r.version}
-          {r.updateAvailable && (
+          {resource.version}
+          {resource.updateAvailable && (
             <Badge variant="warning" className="ml-2">
-              {r.updateAvailable.to} available
+              {resource.updateAvailable.to} available
             </Badge>
           )}
         </span>
@@ -108,10 +156,20 @@ export function ResourceListPage() {
     {
       key: "actions",
       label: "",
-      render: (r) => (
-        <Button variant="secondary" size="sm" onClick={() => undeploy(r.id, r.name)}>
-          Delete
-        </Button>
+      render: (resource) => (
+        <div className="flex flex-wrap justify-end gap-2">
+          {resource.updateAvailable && (
+            <Link
+              to={tenantLink(tenant, `${routeBase}/${resource.id}`)}
+              className="btn btn-accent btn-sm"
+            >
+              Upgrade
+            </Link>
+          )}
+          <Button variant="secondary" size="sm" onClick={() => undeploy(resource.id, resource.name)}>
+            Delete
+          </Button>
+        </div>
       ),
     },
   ];
@@ -131,18 +189,47 @@ export function ResourceListPage() {
 
       <section className="space-y-3" aria-label="Deployed instances">
         <h2 className="mono-label">Deployed instances</h2>
-        <div className="flex gap-1" role="group" aria-label="Filter by health">
-          {HEALTH_FILTERS.map((f) => (
-            <Button
-              key={f.value}
-              variant={healthFilter === f.value ? "secondary" : "ghost"}
-              size="sm"
-              onClick={() => setHealthFilter(f.value)}
+        {resources && (
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <Input
+                aria-label="Search resources"
+                value={query}
+                onChange={(value) => updateFilter("q", value)}
+                placeholder="Search resources…"
+              />
+            </div>
+            <select
+              aria-label="Filter by cluster"
+              className="select-native"
+              value={clusterFilter}
+              onChange={(event) => updateFilter("cluster", event.target.value)}
             >
-              {f.label}
-            </Button>
-          ))}
-        </div>
+              <option value="all">All clusters</option>
+              {clusterOptions.map((cluster) => (
+                <option key={cluster} value={cluster}>{cluster}</option>
+              ))}
+            </select>
+            <div className="flex flex-wrap gap-1" role="group" aria-label="Filter by health">
+              {HEALTH_FILTERS.map((filter) => {
+                const count = filter.value === "all"
+                  ? rows.length
+                  : rows.filter((resource) => resource.health === filter.value).length;
+                return (
+                  <Button
+                    key={filter.value}
+                    variant={healthFilter === filter.value ? "secondary" : "ghost"}
+                    size="sm"
+                    aria-pressed={healthFilter === filter.value}
+                    onClick={() => updateFilter("health", filter.value)}
+                  >
+                    {filter.label} ({count})
+                  </Button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {error && (
           <Card>

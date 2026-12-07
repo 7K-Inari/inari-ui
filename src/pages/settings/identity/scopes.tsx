@@ -13,7 +13,7 @@ import { Badge } from "7k-design-system/react";
 import { Button } from "7k-design-system/react";
 import { Card } from "7k-design-system/react";
 import { CapabilityGate } from "@/pages/settings/components/capability-gate";
-import { SettingsSectionHeader } from "@/pages/settings/components/section-header";
+import { PageHeader } from "@/components/page-header";
 import { useTenant } from "@/tenant/tenant-context";
 import { LoadingState } from "@/components/loading";
 
@@ -65,9 +65,10 @@ export function OidcScopesPage() {
 
   return (
     <div className="space-y-4">
-      <SettingsSectionHeader
+      <PageHeader
+        breadcrumb="Govern / Settings / Identity / Scopes"
         title="Scopes"
-        description="Audience/scope catalog and per-client scope assignment."
+        lede="Audience/scope catalog and per-client scope assignment."
       />
 
       {error && (

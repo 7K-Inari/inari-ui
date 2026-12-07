@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { Badge, ProjectIcon, Tooltip } from "7k-design-system/react";
+import { Badge, Tooltip } from "7k-design-system/react";
 
 import { listApprovalsInbox } from "@/api/approvals";
 import { listClusters } from "@/api/clusters";
@@ -52,10 +52,6 @@ export function SidebarNav({
 
   return (
     <>
-      <div className="sidebar-logo">
-        <ProjectIcon size={24} />
-        <span className="sidebar-wordmark">INARI</span>
-      </div>
       <nav className="nav nav-vertical sidebar-nav" aria-label="Primary">
         {NAV_SECTIONS.map((section, i) => (
           <div key={section.title ?? `section-${i}`} className="sidebar-group">

@@ -45,6 +45,7 @@ function renderPage() {
 describe("EsoStoresPage", () => {
   it("lists secret stores with scope and status badges", async () => {
     renderPage();
+    expect(screen.getByText("Govern / Settings / Tokens / ESO Stores")).toHaveClass("page-header-breadcrumb");
     expect(await screen.findByText("inari-platform")).toBeInTheDocument();
     expect(screen.getByText("acme-vault")).toBeInTheDocument();
     expect(screen.getByText("Platform")).toBeInTheDocument();

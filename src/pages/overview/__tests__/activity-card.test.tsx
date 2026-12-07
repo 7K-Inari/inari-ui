@@ -61,7 +61,7 @@ function renderCard() {
 }
 
 describe("ActivityCard (per-tenant)", () => {
-  it("lists recent instances newest-first with a link to deploys", async () => {
+  it("lists recent instances newest-first with a link to resources", async () => {
     mockServer.use(
       http.get("*/api/v1/tenants/acme/instances", () =>
         HttpResponse.json({
@@ -87,7 +87,7 @@ describe("ActivityCard (per-tenant)", () => {
     expect(titles[2]).toContain("old-db");
     expect(within(card).getByRole("link", { name: /view all/i })).toHaveAttribute(
       "href",
-      "/acme/deploys",
+      "/acme/resources",
     );
   });
 

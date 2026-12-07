@@ -150,10 +150,10 @@ export function RegisterRepoModal({
           </div>
           {error && <p className="text-sm u-danger">{error}</p>}
           <div className="modal-actions">
-            <Button variant="ghost" onClick={onClose} type="button">
+            <Button variant="secondary" onClick={onClose} type="button">
               Cancel
             </Button>
-            <Button type="submit" variant="accent" disabled={saving}>
+            <Button type="submit" variant="glow-accent" disabled={saving}>
               {saving ? "Registering…" : "Register Repo"}
             </Button>
           </div>

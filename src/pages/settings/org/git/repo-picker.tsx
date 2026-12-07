@@ -36,7 +36,7 @@ export function RepoPicker({ repos, teams, selectedId, onSelect }: RepoPickerPro
                 <Radio
                   id={`repo-${r.id}`}
                   name="gitops-repo"
-                  label={r.name}
+                  aria-label={r.name}
                   checked={selected}
                   onChange={() => onSelect(r.id)}
                 />

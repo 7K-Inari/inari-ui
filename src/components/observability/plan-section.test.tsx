@@ -40,7 +40,7 @@ test("shows exact assets, pins, opt-in copy, and gate without links", () => {
   screen.getByText("Create a linked companion into an entitled Grafana target.");
   screen.getByText("Service overview");
   screen.getByText("payments-api-overview");
-  screen.getByText("inari.observability-pack/v2");
+  screen.getByText(/inari\.observability-pack\/v2/);
   screen.getByText(/blocked_external_gate|Rendering unavailable|renderer gate/i);
   expect(screen.queryByRole("link")).not.toBeInTheDocument();
 });
@@ -74,6 +74,16 @@ test("switching targets resets folder and datasource to the new provider selecti
   await user.selectOptions(screen.getByLabelText("Monitoring target"), "rt-mon-team");
   expect(screen.getByLabelText("Folder")).toHaveValue("acme-inc/payments-api");
   expect(screen.getByLabelText("Datasource")).toHaveValue("metrics-team");
+});
+
+test("preflight errors expose the designed retry action", async () => {
+  const user = userEvent.setup();
+  const onRetry = vi.fn();
+  render(<ObservabilityPlanSection preflight={null} value={{ mode: "skip" }} onChange={() => {}} error="network unavailable" onRetry={onRetry} />);
+  screen.getByText("Observability preflight unavailable");
+  screen.getByText("network unavailable");
+  await user.click(screen.getByRole("button", { name: "Retry" }));
+  expect(onRetry).toHaveBeenCalledTimes(1);
 });
 
 test("no capability and no eligible target use exact non-link states", () => {

@@ -5,8 +5,8 @@ import { useAsyncResource } from "@/api/hooks";
 import { listGitRepos, type GitRepoViewModel } from "@/api/git-repos";
 import { listTeams } from "@/api/tenants";
 import { Alert, Button, Card, Skeleton } from "7k-design-system/react";
+import { PageHeader } from "@/components/page-header";
 import { useOrgCapabilities } from "@/pages/settings/components/capability-gate";
-import { SettingsSectionHeader } from "@/pages/settings/components/section-header";
 import { useTenant } from "@/tenant/tenant-context";
 import { tenantLink } from "@/tenant/tenant-link";
 
@@ -46,9 +46,10 @@ export function GitSettingsPage() {
 
   return (
     <div className="space-y-4">
-      <SettingsSectionHeader
+      <PageHeader
+        breadcrumb="Govern / Settings / Org / Git"
         title="Git"
-        description="GitOps state repositories and commit policies for this organization."
+        lede="GitOps state repositories and commit policies for this organization."
         actions={
           <div className="flex items-center gap-2">
             {!canWriteSettings && (
@@ -67,7 +68,7 @@ export function GitSettingsPage() {
       {error && (
         <Alert variant="danger">
           <span>Failed to load repositories: {error.message}</span>
-          <Button variant="secondary" size="sm" onClick={refetch}>
+          <Button variant="primary" size="sm" onClick={refetch}>
             Retry
           </Button>
         </Alert>
@@ -75,6 +76,7 @@ export function GitSettingsPage() {
 
       {!error && loading && !repos && (
         <div className="space-y-2" aria-busy="true">
+          <span className="mono-label" role="status">Loading repositories…</span>
           {Array.from({ length: 4 }, (_, i) => (
             <Skeleton key={i} height={48} />
           ))}
@@ -89,12 +91,12 @@ export function GitSettingsPage() {
               Register an existing GitOps repo or create a new one from a template.
             </span>
             <div className="flex gap-2">
-              <Button variant="ghost" onClick={() => setRegisterOpen(true)}>
+              <Button variant="secondary" size="sm" onClick={() => setRegisterOpen(true)}>
                 Register Existing
               </Button>
               <Link
                 to={tenantLink(tenant, "settings/org/git/new")}
-                className="btn btn-accent"
+                className="btn btn-glow-accent btn-sm"
               >
                 New GitOps Repo
               </Link>
@@ -106,7 +108,7 @@ export function GitSettingsPage() {
       {!error && repos && repos.length > 0 && (
         <>
           <div className="flex justify-end">
-            <Button variant="ghost" onClick={() => setRegisterOpen(true)}>
+            <Button variant="ghost" size="sm" onClick={() => setRegisterOpen(true)}>
               + Register Existing
             </Button>
           </div>
@@ -118,7 +120,7 @@ export function GitSettingsPage() {
         </>
       )}
 
-      <OrgDefaultsCard canWrite={canWriteSettings} />
+      <OrgDefaultsCard key={tenant} canWrite={canWriteSettings} />
 
       <RegisterRepoModal
         open={registerOpen}
@@ -131,7 +133,9 @@ export function GitSettingsPage() {
         repo={drawerRepo}
         teams={teamList}
         canWrite={canWriteSettings}
-        onClose={() => setDrawerRepo(null)}
+        onClose={() => {
+          if (!deleteRepo) setDrawerRepo(null);
+        }}
         onSaved={handleSaved}
         onDelete={(r) => setDeleteRepo(r)}
       />

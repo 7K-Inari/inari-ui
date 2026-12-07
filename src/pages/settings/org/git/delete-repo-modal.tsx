@@ -77,9 +77,9 @@ export function DeleteRepoModal({ repo, onClose, onDeleted }: DeleteRepoModalPro
           <h2 className="text-xl font-semibold">Cannot Delete Repository</h2>
         </div>
         <div className="modal-body">
-          <Alert variant="warning">{blockedInfo}</Alert>
+          <Alert variant="neutral">{blockedInfo}</Alert>
           <div className="modal-actions">
-            <Button variant="primary" onClick={() => setBlockedInfo(null)}>
+            <Button variant="secondary" onClick={() => setBlockedInfo(null)}>
               Understood
             </Button>
           </div>
@@ -97,12 +97,12 @@ export function DeleteRepoModal({ repo, onClose, onDeleted }: DeleteRepoModalPro
       </div>
       <div className="modal-body">
         {variant === "orphan" ? (
-          <Alert variant="info">
+          <Alert variant="neutral">
             Orphan mode unregisters the repo from Inari. Running workloads keep
             operating but are no longer managed.
           </Alert>
         ) : (
-          <Alert variant="danger">
+          <Alert variant="neutral">
             Teardown deletes all workloads and ArgoCD apps managed by this repo.
             This action cannot be undone.
           </Alert>
@@ -139,7 +139,7 @@ export function DeleteRepoModal({ repo, onClose, onDeleted }: DeleteRepoModalPro
           )}
           {error && <p className="text-sm u-danger">{error}</p>}
           <div className="modal-actions">
-            <Button variant="ghost" onClick={onClose} type="button">
+            <Button variant="secondary" onClick={onClose} type="button">
               Cancel
             </Button>
             <Button

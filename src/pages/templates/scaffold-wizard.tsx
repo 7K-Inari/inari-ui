@@ -33,6 +33,7 @@ import { useTenant } from "@/tenant/tenant-context";
 import { tenantLink } from "@/tenant/tenant-link";
 import { LoadingState } from "@/components/loading";
 import { ObservabilityPlanSection } from "@/components/observability/plan-section";
+import { ObservabilityReviewSection } from "@/components/observability/review-section";
 import { CompanionCard } from "@/components/observability/companion-card";
 import type { components } from "@/api/__generated__/schema";
 
@@ -316,7 +317,7 @@ export function ScaffoldWizardPage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className={`wizard ${initialPreflight.data?.plan.capability ? "wizard-observability" : "max-w-2xl"}`}>
       <div>
         <h1 className="page-header-title">Scaffold {tpl.displayName}</h1>
         <p className="text-sm u-muted">
@@ -369,12 +370,13 @@ export function ScaffoldWizardPage() {
               formData={formData}
               onChange={setFormData}
             />
-            {initialPreflight.data?.plan.capability && <ObservabilityPlanSection preflight={initialPreflight.data} value={observability} onChange={setObservability} loading={initialPreflight.loading} error={initialPreflight.error?.message} />}
-            <div className="flex justify-end gap-2">
+            {(initialPreflight.loading || initialPreflight.error || initialPreflight.data?.plan.capability) && <ObservabilityPlanSection preflight={initialPreflight.data} value={observability} onChange={setObservability} loading={initialPreflight.loading} error={initialPreflight.error?.message} onRetry={() => { setSubmitError(null); initialPreflight.refetch(); }} variant="template" />}
+            {submitError != null && <ActionErrorNotice error={submitError} fallback="Observability preflight unavailable" />}
+            <div className="flex justify-end gap-2 wizard-actions">
               <Link to={tenantLink(tenant, "templates")} className="btn btn-ghost">
                 Cancel
               </Link>
-              <Button onClick={next}>Next</Button>
+              <Button variant={observability.mode === "provision" ? "glow-accent" : undefined} onClick={next}>Next</Button>
             </div>
           </div>
         </Card>
@@ -407,23 +409,24 @@ export function ScaffoldWizardPage() {
               <dt className="u-muted">Namespace</dt>
               <dd>{tenant}</dd>
             </dl>
+            {reviewPreflight && <ObservabilityReviewSection preflight={reviewPreflight} />}
             <RunIdentityNotice
               scope={tpl.scope}
               connections={gitConnections.data?.connections}
               tenant={tenant}
             />
-            <pre className="max-h-72 overflow-auto rounded-md u-raised p-3 font-mono text-xs">
+            {reviewPreflight?.plan.observability.mode !== "provision" && <pre className="max-h-72 overflow-auto rounded-md u-raised p-3 font-mono text-xs">
               {JSON.stringify(formData, null, 2)}
-            </pre>
+            </pre>}
             {fallbackBlock !== null && (
               <FallbackBlockedError tenant={tenant} detail={fallbackBlock} />
             )}
             {submitError != null && <ActionErrorNotice error={submitError} fallback="Failed to start the scaffold" />}
-            <div className="flex justify-end gap-2">
+            <div className="wizard-actions flex justify-end gap-2">
               <Button variant="ghost" onClick={() => setStep(0)}>
                 Back
               </Button>
-              <Button onClick={submit} disabled={submitting}>
+              <Button variant={reviewPreflight?.plan.observability.mode === "provision" ? "glow-accent" : undefined} onClick={submit} disabled={submitting}>
                 {submitting ? "Starting…" : reviewPreflight?.plan.observability.mode === "provision" ? "Deploy with observability" : reviewPreflight ? "Deploy application" : "Scaffold"}
               </Button>
             </div>

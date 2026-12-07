@@ -37,6 +37,8 @@ function renderPage() {
 describe("PlatformPage", () => {
   it("renders platform cluster apps from the catalog (source=platform)", async () => {
     renderPage();
+    expect(screen.getByText("Govern / Platform")).toHaveClass("page-header-breadcrumb");
+    expect(screen.getByRole("heading", { name: "Platform" })).toBeInTheDocument();
     expect(
       await screen.findByRole("heading", { name: "Platform cluster apps" }),
     ).toBeInTheDocument();

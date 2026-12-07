@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import type { components } from "@/api/__generated__/schema";
@@ -75,7 +75,7 @@ test("existing-instance edits are re-preflighted and submitted with the fresh fi
   await user.click(await screen.findByRole("button", { name: "Provision observability" }));
   const datasource = await screen.findByLabelText("Datasource");
   await user.selectOptions(datasource, "metrics-other");
-  await user.click(screen.getByRole("button", { name: "Deploy with observability" }));
+  await user.click(screen.getByRole("button", { name: "Provision observability" }));
 
   await waitFor(() => expect(api.submitDeploymentPlan).toHaveBeenCalledTimes(1));
   expect(api.preflightDeploymentPlan).toHaveBeenCalledTimes(2);
@@ -84,4 +84,58 @@ test("existing-instance edits are re-preflighted and submitted with the fresh fi
   expect(reviewed.observability.target?.selection).toMatchObject({ datasource: "metrics-other" });
   expect(submitted.observability).toEqual(reviewed.observability);
   expect(submitted.planFingerprint).toBe("sha256:fresh");
+});
+
+test("recheck gate refreshes status without opening or submitting a new plan", async () => {
+  const user = userEvent.setup();
+  const now = "2026-11-15T21:42:00Z";
+  api.getInstanceObservability.mockResolvedValue({
+    mode: "provision", available: true,
+    companion: {
+      id: "oc-1", planId: "dp-1", appInstanceId: "app-1", appRevision: "1.4.0", appSourceDigest: "sha256:app", capabilityDigest: "sha256:cap",
+      generation: 1, targetId: "rt-mon", targetRevision: 7, targetClusterId: "cluster-mon", targetSelection: {},
+      pack: { itemId: "hiroba/observability-pack", version: "0.2.0", digest: "sha256:pack", renderContract: "inari.observability-pack/v2" },
+      state: "blocked_external_gate", links: [], createdAt: now, updatedAt: now,
+    },
+  });
+  render(<ObservabilityResource instanceId="app-1" />);
+  await user.click(await screen.findByRole("button", { name: "Recheck gate" }));
+  await waitFor(() => expect(api.getInstanceObservability).toHaveBeenCalledTimes(2));
+  expect(api.preflightDeploymentPlan).not.toHaveBeenCalled();
+  expect(api.submitDeploymentPlan).not.toHaveBeenCalled();
+  expect(screen.queryByRole("button", { name: "Provision observability" })).not.toBeInTheDocument();
+});
+
+test("refreshed active companion hides an open stale provision editor", async () => {
+  const user = userEvent.setup();
+  render(<ObservabilityResource instanceId="app-1" />);
+  await user.click(await screen.findByRole("button", { name: "Provision observability" }));
+  expect(await screen.findByRole("button", { name: "Provision observability" })).toBeInTheDocument();
+
+  const now = "2026-11-15T21:42:00Z";
+  api.getInstanceObservability.mockResolvedValue({
+    mode: "provision", available: true,
+    companion: {
+      id: "oc-other-session", planId: "dp-other", appInstanceId: "app-1", appRevision: "1.4.0", appSourceDigest: "sha256:app", capabilityDigest: "sha256:cap",
+      generation: 2, targetId: "rt-mon", targetRevision: 8, targetClusterId: "cluster-mon", targetSelection: {},
+      pack: { itemId: "hiroba/observability-pack", version: "0.2.0", digest: "sha256:pack", renderContract: "inari.observability-pack/v2" },
+      state: "deploying", links: [], createdAt: now, updatedAt: now,
+    },
+  });
+  await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+  expect(await screen.findByText("deploying")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Provision observability" })).not.toBeInTheDocument();
+  expect(api.submitDeploymentPlan).not.toHaveBeenCalled();
+});
+
+test("initial service errors offer retry and recover without creating a plan", async () => {
+  const user = userEvent.setup();
+  api.getInstanceObservability
+    .mockRejectedValueOnce(new Error("temporarily unavailable"))
+    .mockResolvedValueOnce({ mode: "skip", available: true });
+  render(<ObservabilityResource instanceId="app-1" />);
+  await user.click(await screen.findByRole("button", { name: "Retry" }));
+  expect(await screen.findByRole("button", { name: "Provision observability" })).toBeInTheDocument();
+  expect(api.getInstanceObservability).toHaveBeenCalledTimes(2);
+  expect(api.preflightDeploymentPlan).not.toHaveBeenCalled();
 });

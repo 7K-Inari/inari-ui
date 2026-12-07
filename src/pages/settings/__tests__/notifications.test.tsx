@@ -46,6 +46,7 @@ function renderPage() {
 describe("NotificationsPage", () => {
   it("lists endpoints with kind badge, masked URL, and event chips", async () => {
     renderPage();
+    expect(screen.getByText("Govern / Settings / Notifications")).toHaveClass("page-header-breadcrumb");
     expect(await screen.findByText("ops-slack")).toBeInTheDocument();
     expect(screen.getByText("audit-webhook")).toBeInTheDocument();
     expect(screen.getByText("slack")).toBeInTheDocument();

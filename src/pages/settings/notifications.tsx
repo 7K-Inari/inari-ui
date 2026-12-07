@@ -26,7 +26,7 @@ import { Card } from "7k-design-system/react";
 import { Input } from "7k-design-system/react";
 import { formatRelative } from "@/lib/time";
 import { useOrgCapabilities } from "@/pages/settings/components/capability-gate";
-import { SettingsSectionHeader } from "@/pages/settings/components/section-header";
+import { PageHeader } from "@/components/page-header";
 import { useTenant } from "@/tenant/tenant-context";
 import { LoadingState } from "@/components/loading";
 
@@ -490,9 +490,10 @@ export function NotificationsPage() {
   return (
     <div className="space-y-4">
       {confirmDialog}
-      <SettingsSectionHeader
+      <PageHeader
+        breadcrumb="Govern / Settings / Notifications"
         title="Notifications"
-        description="Send tenant events to Slack or a webhook endpoint you control."
+        lede="Send tenant events to Slack or a webhook endpoint you control."
         actions={
           canWriteSettings ? (
             <Button onClick={openCreate}>New endpoint</Button>

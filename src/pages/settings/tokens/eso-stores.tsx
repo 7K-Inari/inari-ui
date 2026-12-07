@@ -28,7 +28,7 @@ import {
   CapabilityGate,
   useOrgCapabilities,
 } from "@/pages/settings/components/capability-gate";
-import { SettingsSectionHeader } from "@/pages/settings/components/section-header";
+import { PageHeader } from "@/components/page-header";
 import { useTenant } from "@/tenant/tenant-context";
 import { LoadingState } from "@/components/loading";
 
@@ -317,9 +317,10 @@ export function EsoStoresPage() {
   return (
     <div className="space-y-4">
       {confirmDialog}
-      <SettingsSectionHeader
+      <PageHeader
+        breadcrumb="Govern / Settings / Tokens / ESO Stores"
         title="ESO secret stores"
-        description="External Secrets Operator SecretStore registry. Credentials stay on the cluster as Kubernetes Secrets — the hub stores references only and never displays secret values."
+        lede="External Secrets Operator SecretStore registry. Credentials stay on the cluster as Kubernetes Secrets — the hub stores references only and never displays secret values."
         actions={
           <CapabilityGate
             capability="admin"

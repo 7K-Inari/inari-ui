@@ -62,7 +62,7 @@ describe("TemplateListPage", () => {
   it("lists golden-path templates with tags and scaffold CTA", async () => {
     renderList();
     expect(await screen.findByText("Web Service")).toBeInTheDocument();
-    expect(screen.getByText("golden-path")).toBeInTheDocument();
+    expect(screen.getAllByText("golden-path").length).toBeGreaterThan(0);
     expect(screen.getByText("core")).toBeInTheDocument();
     expect(screen.getByText("community")).toBeInTheDocument();
     expect(screen.getByText("Unsigned — development only")).toBeInTheDocument();
@@ -70,6 +70,92 @@ describe("TemplateListPage", () => {
     expect(
       screen.getAllByRole("link", { name: "Scaffold" })[0],
     ).toHaveAttribute("href", "/acme/templates/core/web-service/scaffold");
+  });
+
+  it("uses the approved page header and four-up desktop grid without a generic action", async () => {
+    renderList();
+    const cardTitle = await screen.findByText("Web Service");
+    const title = screen.getByRole("heading", { name: "Templates" });
+    expect(screen.getByText("Deliver / Templates")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Scaffold from template/i })).not.toBeInTheDocument();
+    expect(title.closest(".space-y-6")).not.toBeNull();
+    expect(cardTitle.closest(".grid")).toHaveClass(
+      "sm:grid-cols-2",
+      "xl:grid-cols-4",
+    );
+  });
+
+  it("searches existing names, descriptions and tags case-insensitively", async () => {
+    const user = userEvent.setup();
+    renderList();
+    await screen.findByText("Web Service");
+    const search = screen.getByRole("textbox", { name: "Search templates" });
+
+    await user.type(search, "web service");
+    expect(screen.getByText("Web Service")).toBeInTheDocument();
+    expect(screen.queryByText("Personal Site")).not.toBeInTheDocument();
+
+    await user.clear(search);
+    await user.type(search, "PERSONAL GIT");
+    expect(screen.getByText("Personal Site")).toBeInTheDocument();
+    expect(screen.queryByText("Web Service")).not.toBeInTheDocument();
+
+    await user.clear(search);
+    await user.type(search, "GOLDEN-PATH");
+    expect(screen.getByText("Web Service")).toBeInTheDocument();
+    expect(screen.queryByText("Personal Site")).not.toBeInTheDocument();
+  });
+
+  it("counts each template once when its wire tags contain duplicates", async () => {
+    mockServer.use(
+      http.get("*/api/v1/tenants/acme/templates", () =>
+        HttpResponse.json({
+          templates: [{
+            id: "core/repeated-tags",
+            name: "repeated-tags",
+            displayName: "Repeated tags",
+            description: "Schema-valid duplicate tag values",
+            version: "1.0.0",
+            tags: ["repeat", "repeat"],
+          }],
+        }),
+      ),
+    );
+
+    renderList();
+
+    expect(await screen.findByRole("button", { name: "repeat (1)" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    expect(screen.getAllByText("repeat")).toHaveLength(1);
+  });
+
+  it("derives tag filters and counts and combines them with search", async () => {
+    const user = userEvent.setup();
+    renderList();
+    await screen.findByText("Web Service");
+    const all = screen.getByRole("button", { name: "All (2)" });
+    const goldenPath = screen.getByRole("button", { name: "golden-path (1)" });
+    expect(all).toHaveAttribute("aria-pressed", "true");
+    expect(goldenPath).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "service (1)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "personal (1)" })).toBeInTheDocument();
+
+    await user.click(goldenPath);
+    expect(goldenPath).toHaveAttribute("aria-pressed", "true");
+    expect(all).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText("Web Service")).toBeInTheDocument();
+    expect(screen.queryByText("Personal Site")).not.toBeInTheDocument();
+
+    await user.type(screen.getByRole("textbox", { name: "Search templates" }), "personal");
+    expect(await screen.findByText(/No templates match the current search or filters/)).toBeInTheDocument();
+    expect(screen.queryByText("Web Service")).not.toBeInTheDocument();
+    expect(screen.queryByText("Personal Site")).not.toBeInTheDocument();
+
+    await user.click(all);
+    expect(screen.getByText("Personal Site")).toBeInTheDocument();
+    expect(screen.queryByText("Web Service")).not.toBeInTheDocument();
   });
 });
 
@@ -137,6 +223,24 @@ describe("ScaffoldWizardPage", () => {
     expect(body.deployment).toMatchObject({ name: "payments-api", ownerTeam: "payments-api-maintainers", namespace: "acme--payments-api" });
     expect(body.observability.mode).toBe("skip");
     expect(body.planFingerprint).toBe("sha256:template-review");
+  });
+
+  it("continues a pure scaffold when deployment-plan preflight is unavailable", async () => {
+    mockServer.use(
+      http.post("*/api/v1/tenants/acme/deployment-plans/preflight", () => HttpResponse.json(
+        { title: "Service unavailable", status: 503, detail: "deployment plans unavailable" },
+        { status: 503 },
+      )),
+    );
+    const user = userEvent.setup();
+    renderWizard();
+    expect(await screen.findByText("Observability preflight unavailable")).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Service name"), "payments-api");
+    await user.type(screen.getByLabelText(/Description/), "Payments API service");
+    await user.type(screen.getByLabelText(/Port/), "8080");
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(await screen.findByRole("heading", { name: "Review" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Scaffold" })).toBeEnabled();
   });
 
   it("completes the scaffold flow end-to-end: repo + pipeline + catalog entry", async () => {

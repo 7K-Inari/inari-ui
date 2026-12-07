@@ -10,6 +10,7 @@ import { Badge, Button, Card, DataTable, Input } from "7k-design-system/react";
 import { formatRelative } from "@/lib/time";
 import { useTenant } from "@/tenant/tenant-context";
 import { LoadingState } from "@/components/loading";
+import { PageHeader } from "@/components/page-header";
 
 type AuditListQuery = paths["/api/v1/tenants/{org}/audit"]["get"]["parameters"]["query"];
 
@@ -70,18 +71,17 @@ export function AuditLogPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="page-header-title">Audit log</h1>
-          <p className="text-sm u-muted">
-            Every control-plane action for this tenant.
-          </p>
-        </div>
-        <Button variant="secondary" size="sm" disabled={exporting} onClick={() => void exportCsv()}>
-          <Download aria-hidden />
-          Export CSV
-        </Button>
-      </div>
+      <PageHeader
+        breadcrumb="Govern / Audit Log"
+        title="Audit log"
+        lede="Every control-plane action for this tenant."
+        actions={
+          <Button variant="secondary" size="sm" disabled={exporting} onClick={() => void exportCsv()}>
+            <Download aria-hidden />
+            Export CSV
+          </Button>
+        }
+      />
 
       {exportError && <p className="text-sm u-danger">{exportError}</p>}
 
@@ -175,7 +175,7 @@ export function AuditLogPage() {
             {
               key: "action",
               label: "Action",
-              render: (event) => <Badge variant="neutral">{event.action}</Badge>,
+              render: (event) => <Badge variant="info">{event.action}</Badge>,
             },
             {
               key: "object",

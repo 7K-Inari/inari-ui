@@ -1,6 +1,6 @@
 import { Badge, Button, Card } from "7k-design-system/react";
 
-import { SettingsSectionHeader } from "@/pages/settings/components/section-header";
+import { PageHeader } from "@/components/page-header";
 
 const BUILT_IN_TEMPLATES = [
   {
@@ -18,9 +18,10 @@ const BUILT_IN_TEMPLATES = [
 export function GitOpsRepoNewPage() {
   return (
     <div className="space-y-4">
-      <SettingsSectionHeader
+      <PageHeader
+        breadcrumb="Govern / Settings / Org / Git / New"
         title="New GitOps Repository"
-        description="Provision a new GitOps state repository from a template."
+        lede="Provision a new GitOps state repository from a template."
       />
       <div className="grid gap-4 md:grid-cols-2">
         {BUILT_IN_TEMPLATES.map((t) => (
@@ -28,10 +29,10 @@ export function GitOpsRepoNewPage() {
             <div className="card-body space-y-3">
               <div className="flex items-center gap-2">
                 <h3 className="font-semibold text-brand-primary">{t.name}</h3>
-                <Badge variant="neutral">Built-in</Badge>
+                <Badge variant="info">Built-in</Badge>
               </div>
               <p className="text-sm u-muted">{t.description}</p>
-              <Button variant="accent" disabled>
+              <Button variant="accent" size="sm" disabled>
                 Use Template
               </Button>
             </div>
