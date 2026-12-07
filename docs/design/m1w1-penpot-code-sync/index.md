@@ -3,22 +3,22 @@
 - **Mode:** SYNC MODE, extraction-only S1/S2/S5; S3 code propagation skipped.
 - **Penpot mode:** MODE B — remote (`penpot-remote` MCP).
 - **DS source:** [7K Design System](https://penpot.7kgroup.org/workspace/12a76929-1c9e-81ad-8008-ca822821d110) (`12a76929-1c9e-81ad-8008-ca822821d110`), **revn 331 captured from the direct file**. [Read me](https://penpot.7kgroup.org/workspace/12a76929-1c9e-81ad-8008-ca822821d110?page-id=44f22036-9290-802a-8008-caf3f8a6de3e) inspected (72 text nodes).
-- **Inari source:** [Inari Console](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba) (`58349be9-a075-8103-8008-ccc4498f00ba`), **revn 1800**.
+- **Inari source:** [Inari Console](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba) (`58349be9-a075-8103-8008-ccc4498f00ba`), **revn 1804**; the live revn-1805 gate confirmed no board-content change.
 - **Canonical manifest:** `docs/design/sync/manifest.json`.
-- **Working exports:** `docs/design/m1w1-penpot-code-sync/screenshots/` — 20 PNGs, visually inspected, **uncommitted**.
+- **Working exports:** `docs/design/m1w1-penpot-code-sync/screenshots/` — 33 PNGs (20 prior + 13 revn-1804 references), visually inspected, **uncommitted**.
 - **Boundaries:** no Penpot edits, production/DS/test/package/generated/CI edits, worktrees, PRs, merges, or releases.
 
 ## Drift result
 
-No prior `docs/design/sync/manifest.json` existed, so this is a **full first inventory**, not evidence that every code target needs modification. The manifest contains every tracked item with stable ID, deep link, fingerprint, concise baseline note, and read-only code-owner/target mapping. A later explicit user decision advanced the canonical Inari baseline to **revn 1800** for 29 scoped records; this is a revision-gated re-baseline, not 29 proven design edits.
+No prior `docs/design/sync/manifest.json` existed, so this is a **full first inventory**, not evidence that every code target needs modification. The manifest contains every tracked item with stable ID, deep link, fingerprint, concise baseline note, and read-only code-owner/target mapping. Explicit user decisions first advanced the canonical Inari baseline to **revn 1800** for 29 scoped records and then to **revn 1804** for the scoped Deliver re-baseline and 13 promotions. These are revision-gated canonical updates, not assertions of substantive design edits.
 
 | Status | Count | Meaning |
 |---|---:|---|
-| ADDED | 668 | Newly tracked baseline objects; not a code-change instruction |
-| CHANGED | 0 | No prior manifest exists |
+| ADDED | 667 | Newly approved baseline objects, including 13 promoted screens; not a code-change instruction |
+| CHANGED | 14 | Scoped revn-1804 structural re-baselines; historical node comparison remains UNRESOLVED |
 | REMOVED | 0 | No prior manifest exists |
 | NO-OP | 9 | Inari token sets whose IDs/raw values exactly mirror DS |
-| EXCLUDED | 13 | REVIEW boards excluded from approved baseline |
+| EXCLUDED | 0 | No REVIEW exclusions; all 85 screens are approved |
 | CONFLICT | 0 | All eight source-access/token prerequisites resolved |
 | RESOLVED | 8 | DS revn + DS Read me captured; six shadow mappings confirmed usable as raw tokens |
 
@@ -33,11 +33,11 @@ No prior `docs/design/sync/manifest.json` existed, so this is a **full first inv
 | 7k-design-system | ds_token | 322 | `7k-design-system/src/css/tokens.css` |
 | 7k-design-system | ds_typography_asset | 12 | `7k-design-system/src/css/tokens.css`, `7k-design-system/src/css/fonts.css` |
 | inari-ui | inari_local_component | 9 | `inari-ui/src/pages/overview/stat-row.tsx` |
-| inari-ui | inari_screen_board | 71 | `inari-ui/src/pages/approvals/approvals-page.tsx` |
+| inari-ui | inari_screen_board | 84 | `inari-ui/src/pages/approvals/approvals-page.tsx` |
 
 ## Approval and exclusions
 
-The Inari **Read me** page requires a green `FINAL` pill plus matching page-level label. Components/Tokens documentation pages are not marker-scoped. Sixty-six boards meet that marker rule. The user explicitly approved six additional boards on 2026-12-01, scope-only:
+The Inari **Read me** page requires a green `FINAL` pill plus matching page-level label. Components/Tokens documentation pages are not marker-scoped. At canonical revn 1804, **79 boards meet that marker rule** (66 original + 13 promoted), and six additional boards retain the user-approved exceptions from 2026-12-01, for **85 approved screens**:
 
 | Board | Stable ID | Marker discrepancy | Export |
 |---|---|---|---|
@@ -48,7 +48,7 @@ The Inari **Read me** page requires a green `FINAL` pill plus matching page-leve
 | [cluster-addons--edit](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d58aa52) | `adcade6b-5382-80a2-8008-daccd57aa01a` | Green FINAL pill without required paired FINAL text label; older Read me note says REVIEW. | `screen-cluster-addons-edit.png` |
 | [cluster-addons--enable-prune](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d58aa52) | `adcade6b-5382-80a2-8008-dacd4f27aaf6` | Green FINAL pill without required paired FINAL text label; older Read me note says REVIEW. | `screen-cluster-addons-enable-prune.png` |
 
-No markers were repaired. The following 13 boards remain excluded because they are `REVIEW`:
+No markers were repaired during the initial M1W1 extraction. Parent W6 later updated the following 13 former `REVIEW` marker pairs and verified all 13 as FINAL/#00E676 at revn 1804. They are now promoted to approved items; see the canonical-acceptance addendum below:
 
 | Board | Stable ID | Suggested owner/target |
 |---|---|---|
@@ -151,7 +151,7 @@ The three unregistered composites (`IconLucide / Sun`, `chrome / tenant-switcher
 
 ## Approved Inari screens/states
 
-Seventy-two approved boards (66 marker-approved + six user-approved exceptions). Every row links to its page; the manifest stores the board ID, exact fingerprint, composition, and full target list.
+Eighty-five approved boards (79 marker-approved + six user-approved exceptions). Every row links to its page; the manifest stores the board ID, exact fingerprint, composition, and full target list.
 
 ### screens / deliver
 
@@ -171,6 +171,15 @@ Seventy-two approved boards (66 marker-approved + six user-approved exceptions).
 | [deploy-wizard / repo-picker — default](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d580162) | `f86a119d-5cf8-800f-8008-d5e4095781a0` | desktop | `src/pages/catalog/deploy-wizard.tsx, src/pages/settings/org/git/repo-picker.tsx` |
 | [templates — default](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d580162) | `f86a119d-5cf8-800f-8008-d5e409578197` | desktop | `src/pages/templates/template-list.tsx` |
 | [templates / scaffold-wizard — default](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d580162) | `f86a119d-5cf8-800f-8008-d5eca49d01e7` | desktop | `src/pages/templates/scaffold-wizard.tsx` |
+| [catalog / direct-chart-entry — default](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d580162) | `7e021c79-e5d9-80fe-8008-f38edd697278` | desktop | `src/pages/catalog/catalog-browse.tsx, src/pages/catalog/direct-chart-wizard.tsx` |
+| [deploy-wizard / direct-oci-chart — default](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d580162) | `7e021c79-e5d9-80fe-8008-f38eb0d633ea` | desktop | `src/pages/catalog/direct-chart-wizard.tsx` |
+| [deploy-wizard / direct-oci-chart-mobile — default](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d580162) | `7e021c79-e5d9-80fe-8008-f39346482bf1` | mobile | `src/pages/catalog/direct-chart-wizard.tsx` |
+| [deploy-wizard / observability-configure — default](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d580162) | `7e021c79-e5d9-80fe-8008-f38b265f984c` | desktop | `src/pages/catalog/deploy-wizard.tsx` |
+| [deploy-wizard / observability-mobile — default](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d580162) | `7e021c79-e5d9-80fe-8008-f39236bcf89e` | mobile | `src/pages/catalog/deploy-wizard.tsx` |
+| [deploy-wizard / observability-preflight-states — gallery](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d580162) | `7e021c79-e5d9-80fe-8008-f38facaee85f` | desktop | `src/pages/catalog/deploy-wizard.tsx` |
+| [deploy-wizard / observability-review — default](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d580162) | `7e021c79-e5d9-80fe-8008-f38dfdf6ba5f` | desktop | `src/pages/catalog/deploy-wizard.tsx` |
+| [templates / scaffold-wizard-observability — default](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d580162) | `7e021c79-e5d9-80fe-8008-f38e5b8e4226` | desktop | `src/pages/templates/scaffold-wizard.tsx` |
+| [templates / scaffold-wizard-observability-mobile — default](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d580162) | `7e021c79-e5d9-80fe-8008-f3932eeda69f` | mobile | `src/pages/templates/scaffold-wizard.tsx` |
 
 ### screens / extensions
 
@@ -240,6 +249,10 @@ Seventy-two approved boards (66 marker-approved + six user-approved exceptions).
 | [fleet-rollout — default](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d58aa52) | `f86a119d-5cf8-800f-8008-d5e3083a9aa6` | desktop | `src/pages/fleet/rollout-detail.tsx` |
 | [resource-detail — default](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d58aa52) | `f86a119d-5cf8-800f-8008-d5e3083a9aa8` | desktop | `src/pages/resources/resource-detail.tsx` |
 | [resource-detail / repo-links — default](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d58aa52) | `f86a119d-5cf8-800f-8008-d5e3083a9ab1` | desktop | `src/pages/resources/resource-detail.tsx, src/pages/resources/gitops-repo-card.tsx` |
+| [resource-detail / observability-lifecycle — gallery](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d58aa52) | `7e021c79-e5d9-80fe-8008-f391a67e81de` | desktop | `src/pages/resources/resource-detail.tsx, src/pages/resources/observability-resource.tsx` |
+| [resource-detail / observability-mobile — default](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d58aa52) | `7e021c79-e5d9-80fe-8008-f393aa709e4a` | mobile | `src/pages/resources/resource-detail.tsx, src/pages/resources/observability-resource.tsx` |
+| [resource-detail / observability-provision — default](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d58aa52) | `7e021c79-e5d9-80fe-8008-f39045c81a9e` | desktop | `src/pages/resources/resource-detail.tsx, src/pages/resources/observability-resource.tsx` |
+| [resource-detail / observability-ready — default](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d58aa52) | `7e021c79-e5d9-80fe-8008-f390e2c73a98` | desktop | `src/pages/resources/resource-detail.tsx, src/pages/resources/observability-resource.tsx` |
 | [resources — default](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d58aa52) | `f86a119d-5cf8-800f-8008-d5e3083a9aa7` | desktop | `src/pages/resources/resource-list.tsx, src/pages/resources/platform-resources-section.tsx` |
 | [resources--empty — empty](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d58aa52) | `f86a119d-5cf8-800f-8008-d5e3083a9aaf` | desktop | `src/pages/resources/resource-list.tsx` |
 | [resources--error — error](https://penpot.7kgroup.org/workspace/58349be9-a075-8103-8008-ccc4498f00ba?page-id=e8f72436-db5f-8060-8008-d5df6d58aa52) | `f86a119d-5cf8-800f-8008-d5e3083a9ab0` | desktop | `src/pages/resources/resource-list.tsx` |
@@ -314,6 +327,19 @@ The Inari revn moved during export. Final re-extraction found 44 changed nested-
 | `screen-cluster-addons-enable-prune.png` | `adcade6b-5382-80a2-8008-dacd4f27aaf6` | 1796 | no |
 | `screen-cluster-addons.png` | `adcade6b-5382-80a2-8008-dacc84132eb2` | 1796 | no |
 | `screen-ext-argocd.png` | `f86a119d-5cf8-800f-8008-d5e44e6fde15` | 1796 | no |
+| `screen-catalog-direct-chart-entry.png` | `7e021c79-e5d9-80fe-8008-f38edd697278` | 1804 | no |
+| `screen-deploy-wizard-direct-oci-chart.png` | `7e021c79-e5d9-80fe-8008-f38eb0d633ea` | 1804 | no |
+| `screen-deploy-wizard-direct-oci-chart-mobile.png` | `7e021c79-e5d9-80fe-8008-f39346482bf1` | 1804 | no |
+| `screen-deploy-wizard-observability-configure.png` | `7e021c79-e5d9-80fe-8008-f38b265f984c` | 1804 | no |
+| `screen-deploy-wizard-observability-mobile.png` | `7e021c79-e5d9-80fe-8008-f39236bcf89e` | 1804 | no |
+| `screen-deploy-wizard-observability-preflight-states.png` | `7e021c79-e5d9-80fe-8008-f38facaee85f` | 1804 | no |
+| `screen-deploy-wizard-observability-review.png` | `7e021c79-e5d9-80fe-8008-f38dfdf6ba5f` | 1804 | no |
+| `screen-templates-scaffold-wizard-observability.png` | `7e021c79-e5d9-80fe-8008-f38e5b8e4226` | 1804 | no |
+| `screen-templates-scaffold-wizard-observability-mobile.png` | `7e021c79-e5d9-80fe-8008-f3932eeda69f` | 1804 | no |
+| `screen-resource-detail-observability-lifecycle.png` | `7e021c79-e5d9-80fe-8008-f391a67e81de` | 1804 | no |
+| `screen-resource-detail-observability-mobile.png` | `7e021c79-e5d9-80fe-8008-f393aa709e4a` | 1804 | no |
+| `screen-resource-detail-observability-provision.png` | `7e021c79-e5d9-80fe-8008-f39045c81a9e` | 1804 | no |
+| `screen-resource-detail-observability-ready.png` | `7e021c79-e5d9-80fe-8008-f390e2c73a98` | 1804 | no |
 | `screen-overview.png` | `f86a119d-5cf8-800f-8008-d5e474df085e` | 1796 | no |
 | `screen-resources-platform-empty.png` | `38ccdc29-f197-8029-8008-de7f45bf49cb` | 1796 | no |
 | `screen-resources.png` | `f86a119d-5cf8-800f-8008-d5e3083a9aa7` | 1796 | no |
@@ -323,10 +349,10 @@ The Inari revn moved during export. Final re-extraction found 44 changed nested-
 
 - Canonical manifest: `docs/design/sync/manifest.json`.
 - Human report: `docs/design/m1w1-penpot-code-sync/index.md`.
-- Screenshots: 20 uncommitted PNGs under `docs/design/m1w1-penpot-code-sync/screenshots/`.
-- Direct DS source-access prerequisites are closed. The user-approved revn-1800 baseline is canonical for the 29 scoped records; parent may proceed with W2 planning after Design Review, while this task remains implementation-free.
+- Screenshots: 33 uncommitted PNGs under `docs/design/m1w1-penpot-code-sync/screenshots/` (20 prior + 13 revn-1804 references).
+- Direct DS source-access prerequisites are closed. The user-approved revn-1804 baseline is canonical; revn 1805 introduced no board-content change. All 27 assessed Deliver/Operate boards are MATCH with no supported production-code delta, while this task remains implementation-free.
 - Direct DS stability check at revn 331: 0/229 component changes, 0/322 token changes, and 0 variant-axis changes.
-- Inari stability check at revn 1800: 0/85 further screen changes; only the approved 29 records were re-baselined, with 56 other board fingerprints unchanged.
+- Inari stability check at revn 1805: 85/85 board entries exactly match accepted revn 1804, with zero added/removed/changed boards and zero mismatches across the five normalized Deliver-tree batches. Exactly 14 approved records were re-baselined and 13 former REVIEW boards promoted; 58 other approved board fingerprints are unchanged.
 - No production code or Penpot content was changed by this extraction, the direct-file follow-up, or the scoped re-baseline.
 
 ## 2026-12-07 REVIEW-board promotion and transcription addendum
@@ -339,3 +365,16 @@ The Inari revn moved during export. Final re-extraction found 44 changed nested-
 - The code transcription uses the historical implementation handoff at commit `9185e61` plus a current-code audit. It preserves the existing deployment-plan contracts and adds normalized observability review details, complete companion/verification evidence, visible preflight loading/error/Retry states, direct-chart validation and canonical resource links, and narrowly scoped observability desktop/mobile layout rules.
 - Thirteen manifest-mapped browser scenarios cover all 13 boards. Nonvisual desktop/mobile Playwright, axe WCAG A/AA, horizontal-overflow and mobile-target checks pass. CI `verify` on `d7c832d` passed all 865 unit tests, lint, typecheck and build; `contract` also passed. CI UI tests passed 335 existing checks and failed only the 13 then-missing snapshots.
 - Baseline run 47896470329 passed 348 checks with 60 expected skips but exposed an untracked-PNG commit bug; `9017867` fixes that workflow. Image review then caught internal-scroller clipping, so `6221420` adds full-content capture for only the 13 project-scoped boards. All 13 corrected local diagnostic images were inspected and removed; final CI-authoritative PNGs and Penpot-reference visual acceptance remain pending GitHub Actions recovery after subsequent no-job startup failures.
+
+## 2026-12-07 canonical revn-1804 acceptance and code-delta result
+
+> **USER EXPLICIT CANONICAL DECISION:** Inari revn 1804 is accepted as canonical. This supersedes the prior drift hold for exactly the scoped 14 Deliver re-baselines and 13 former REVIEW-board promotions. The 23 historical structural comparisons remain **UNRESOLVED**; no root cause, substantive-edit classification, or harmless-serialization classification is asserted.
+
+- **Revn-1805 gate:** a fresh 85-board extraction found **0 added, 0 removed, and 0 changed board entries/fingerprints** against accepted revn 1804, with zero helper errors. Independent normalized-structure hashes across all five Deliver-tree batches also found **0 mismatches**. Revn 1805 therefore introduces no board-content change and is not silently substituted for the accepted revn-1804 payload.
+- **Group A:** exactly 14 approved Deliver records were re-baselined to their revn-1804 structural fingerprints. Stable IDs, names, targets, dimensions, viewports, represented states, composition, markers, deep links, and historical evidence are preserved.
+- **Promotions:** all 13 former exclusions are now full approved items. Nine Deliver boards use their revn-1804 FINAL fingerprints; four Operate controls use their verified FINAL state after passing legacy-content reconstruction. `excludedItems[]` is empty, with **85 approved screens and zero REVIEW exclusions**.
+- **Preservation:** all 58 other approved screens, nine local components, 322 DS tokens, 229 DS components/variants, 36 DS assets, 20 variant groups, 322 Inari token mirrors, nine no-op sets, 32 supporting artifacts, and 20 prior export records are preserved. Thirteen revn-1804 export records were added with `committed=false` and exact hashes; no PNG was committed.
+- **Aggregate:** Inari `items[]` now contains 94 source records (85 screens + nine local components), all carrying `sourceRevn: 1804`. The canonical aggregate fingerprint is `sha256:1b8557c3d4323368bb77a64fbd0d9359c3cea83cbb20268c8274fee82b14519c`.
+- **Code-delta ledger:** **27 MATCH / 0 UPDATE / 0 NEEDS-DECISION**. Fingerprint drift alone was not used as a code-change instruction. Current-code inspection, 24 manifest-mapped Playwright scenarios and committed baselines, focused default-board visual/code review, and green CI run [47913620706](https://github.com/7K-Inari/inari-ui/actions/runs/47913620706) on `6257d775c746e2a1ec9a987b0dd3f3dacfa68fbb` support the result.
+- **Catalog shell caveat:** current Penpot and current CI both render shell text. The old dark-backing observation is not a code delta; tenant/user copy differences are fixture context, not a target-file defect.
+- **Implementation boundary:** no production code, tests, packages, generated files, workflows, Penpot content, or PR content was changed by this canonicalization task. Only `docs/design/sync/manifest.json` and this human index are committed; no push is performed by Designer.
