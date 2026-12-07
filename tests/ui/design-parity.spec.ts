@@ -849,6 +849,7 @@ test.describe("M1W5 deployment-time observability design parity", () => {
   async function configureTemplateObservability(page: Page): Promise<void> {
     const section = planSection(page);
     await expect(section).toBeVisible();
+    await expect(section).toContainText("Observability for generated app");
     await page.getByLabel("Service name", { exact: true }).fill("payments-api");
     await page.getByLabel(/Description/).fill("Payments API service");
     await page.getByLabel(/Port/).fill("8080");
@@ -856,6 +857,7 @@ test.describe("M1W5 deployment-time observability design parity", () => {
     await expect(
       page.getByRole("radio", { name: /^Provision / }),
     ).toBeChecked();
+    await expect(section).toContainText("Waiting for generated app identity");
     await page
       .getByLabel("Monitoring target", { exact: true })
       .selectOption("rt-monitoring-central");
