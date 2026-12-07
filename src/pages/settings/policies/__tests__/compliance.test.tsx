@@ -38,6 +38,7 @@ function renderPage() {
 describe("CompliancePage", () => {
   it("lists active policies", async () => {
     renderPage();
+    expect(screen.getByText("Govern / Settings / Policies / Compliance")).toHaveClass("page-header-breadcrumb");
     expect(await screen.findByText("inari.storage/max-size")).toBeInTheDocument();
     expect(screen.getByText("inari.images/approved-registry")).toBeInTheDocument();
     expect(screen.getByText("enabled")).toBeInTheDocument();

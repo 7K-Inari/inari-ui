@@ -46,6 +46,7 @@ function renderPage() {
 describe("ApprovalsConfigPage", () => {
   it("renders the config and links to the approvals inbox", async () => {
     renderPage();
+    expect(screen.getByText("Govern / Settings / Policies / Approvals")).toHaveClass("page-header-breadcrumb");
     expect(await screen.findByText("tenant-acme/platform-team")).toBeInTheDocument();
     expect(screen.getAllByText("deploy").length).toBeGreaterThan(0);
     const link = screen.getByRole("link", { name: /approvals inbox/ });

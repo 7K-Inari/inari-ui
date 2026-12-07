@@ -17,7 +17,7 @@ import {
   CapabilityGate,
   useOrgCapabilities,
 } from "@/pages/settings/components/capability-gate";
-import { SettingsSectionHeader } from "@/pages/settings/components/section-header";
+import { PageHeader } from "@/components/page-header";
 import { useTenant } from "@/tenant/tenant-context";
 import { LoadingState } from "@/components/loading";
 
@@ -88,9 +88,10 @@ export function ExemptionsPage() {
 
   return (
     <div className="space-y-4">
-      <SettingsSectionHeader
+      <PageHeader
+        breadcrumb="Govern / Settings / Policies / Exemptions"
         title="Policy exemptions"
-        description="Time-boxed exemptions from policy evaluation. Decisions are restricted to platform engineers and org admins."
+        lede="Time-boxed exemptions from policy evaluation. Decisions are restricted to platform engineers and org admins."
         actions={
           <CapabilityGate
             capability="admin"

@@ -18,7 +18,7 @@ import {
   CapabilityGate,
   useOrgCapabilities,
 } from "@/pages/settings/components/capability-gate";
-import { SettingsSectionHeader } from "@/pages/settings/components/section-header";
+import { PageHeader } from "@/components/page-header";
 import { useTenant } from "@/tenant/tenant-context";
 import { tenantLink } from "@/tenant/tenant-link";
 import { LoadingState } from "@/components/loading";
@@ -85,9 +85,10 @@ export function ApprovalsConfigPage() {
 
   return (
     <div className="space-y-4">
-      <SettingsSectionHeader
+      <PageHeader
+        breadcrumb="Govern / Settings / Policies / Approvals"
         title="Approvals configuration"
-        description="Approval thresholds, approver groups, and auto-approve rules for this organization."
+        lede="Approval thresholds, approver groups, and auto-approve rules for this organization."
         actions={
           <CapabilityGate
             capability="admin"

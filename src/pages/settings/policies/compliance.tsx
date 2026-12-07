@@ -10,7 +10,7 @@ import { Button } from "7k-design-system/react";
 import { Card } from "7k-design-system/react";
 import { Input } from "7k-design-system/react";
 import { formatRelative } from "@/lib/time";
-import { SettingsSectionHeader } from "@/pages/settings/components/section-header";
+import { PageHeader } from "@/components/page-header";
 import { useTenant } from "@/tenant/tenant-context";
 import { LoadingState } from "@/components/loading";
 
@@ -101,9 +101,10 @@ export function CompliancePage() {
 
   return (
     <div className="space-y-4">
-      <SettingsSectionHeader
+      <PageHeader
+        breadcrumb="Govern / Settings / Policies / Compliance"
         title="Compliance"
-        description="Active policies and dry-run pre-flight evaluation. Read-only."
+        lede="Active policies and dry-run pre-flight evaluation. Read-only."
       />
 
       {error && (

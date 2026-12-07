@@ -42,6 +42,7 @@ function renderPage() {
 describe("PolicyPacksPage", () => {
   it("lists org and platform packs", async () => {
     renderPage();
+    expect(screen.getByText("Govern / Settings / Policies / Packs")).toHaveClass("page-header-breadcrumb");
     expect(await screen.findByText("baseline-security")).toBeInTheDocument();
     expect(screen.getByText("platform-guardrails")).toBeInTheDocument();
   });

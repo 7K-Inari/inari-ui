@@ -42,6 +42,7 @@ function renderPage() {
 describe("VisibilityPage", () => {
   it("lists visibility rules with state badges", async () => {
     renderPage();
+    expect(screen.getByText("Govern / Settings / Policies / Visibility")).toHaveClass("page-header-breadcrumb");
     expect(await screen.findByText("PostgreSQL")).toBeInTheDocument();
     expect(screen.getByText("Redis")).toBeInTheDocument();
     expect(screen.getByText("visible")).toBeInTheDocument();

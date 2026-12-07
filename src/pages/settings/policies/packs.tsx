@@ -19,7 +19,7 @@ import {
   CapabilityGate,
   useOrgCapabilities,
 } from "@/pages/settings/components/capability-gate";
-import { SettingsSectionHeader } from "@/pages/settings/components/section-header";
+import { PageHeader } from "@/components/page-header";
 import { useTenant } from "@/tenant/tenant-context";
 import { LoadingState } from "@/components/loading";
 import { ActionErrorNotice } from "@/components/limit-exceeded";
@@ -128,9 +128,10 @@ export function PolicyPacksPage() {
   return (
     <div className="space-y-4">
       {confirmDialog}
-      <SettingsSectionHeader
+      <PageHeader
+        breadcrumb="Govern / Settings / Policies / Packs"
         title="Policy packs"
-        description="Kyverno / CEL-VAP policy packs available to this organization (org and platform-global)."
+        lede="Kyverno / CEL-VAP policy packs available to this organization (org and platform-global)."
         actions={
           <CapabilityGate
             capability="admin"
