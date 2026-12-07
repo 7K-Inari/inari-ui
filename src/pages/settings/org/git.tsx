@@ -90,12 +90,12 @@ export function GitSettingsPage() {
               Register an existing GitOps repo or create a new one from a template.
             </span>
             <div className="flex gap-2">
-              <Button variant="ghost" onClick={() => setRegisterOpen(true)}>
+              <Button variant="secondary" size="sm" onClick={() => setRegisterOpen(true)}>
                 Register Existing
               </Button>
               <Link
                 to={tenantLink(tenant, "settings/org/git/new")}
-                className="btn btn-accent"
+                className="btn btn-glow-accent btn-sm"
               >
                 New GitOps Repo
               </Link>

@@ -221,6 +221,11 @@ describe("GitSettingsPage (repo registry)", () => {
         </Routes>
       </MemoryRouter>,
     );
-    expect(await screen.findByText(/no repositories registered/i)).toBeInTheDocument();
+    const title = await screen.findByText(/no repositories registered/i);
+    const empty = title.closest<HTMLElement>(".card")!;
+    expect(within(empty).getByRole("button", { name: "Register Existing" })).toHaveClass("btn-secondary", "btn-sm");
+    const create = within(empty).getByRole("link", { name: "New GitOps Repo" });
+    expect(create).toHaveClass("btn-glow-accent", "btn-sm");
+    expect(create).toHaveAttribute("href", "/globex/settings/org/git/new");
   });
 });
