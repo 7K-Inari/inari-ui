@@ -5,8 +5,8 @@ import { useAsyncResource } from "@/api/hooks";
 import { listGitRepos, type GitRepoViewModel } from "@/api/git-repos";
 import { listTeams } from "@/api/tenants";
 import { Alert, Button, Card, Skeleton } from "7k-design-system/react";
+import { PageHeader } from "@/components/page-header";
 import { useOrgCapabilities } from "@/pages/settings/components/capability-gate";
-import { SettingsSectionHeader } from "@/pages/settings/components/section-header";
 import { useTenant } from "@/tenant/tenant-context";
 import { tenantLink } from "@/tenant/tenant-link";
 
@@ -46,9 +46,10 @@ export function GitSettingsPage() {
 
   return (
     <div className="space-y-4">
-      <SettingsSectionHeader
+      <PageHeader
+        breadcrumb="Govern / Settings / Org / Git"
         title="Git"
-        description="GitOps state repositories and commit policies for this organization."
+        lede="GitOps state repositories and commit policies for this organization."
         actions={
           <div className="flex items-center gap-2">
             {!canWriteSettings && (
@@ -106,7 +107,7 @@ export function GitSettingsPage() {
       {!error && repos && repos.length > 0 && (
         <>
           <div className="flex justify-end">
-            <Button variant="ghost" onClick={() => setRegisterOpen(true)}>
+            <Button variant="ghost" size="sm" onClick={() => setRegisterOpen(true)}>
               + Register Existing
             </Button>
           </div>
@@ -118,7 +119,7 @@ export function GitSettingsPage() {
         </>
       )}
 
-      <OrgDefaultsCard canWrite={canWriteSettings} />
+      <OrgDefaultsCard key={tenant} canWrite={canWriteSettings} />
 
       <RegisterRepoModal
         open={registerOpen}

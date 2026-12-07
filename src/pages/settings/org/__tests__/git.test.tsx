@@ -45,7 +45,9 @@ function renderPage() {
 describe("GitSettingsPage (repo registry)", () => {
   it("lists the org's git repos with scope/policy/default badges", async () => {
     renderPage();
+    expect(screen.getByText("Govern / Settings / Org / Git")).toHaveClass("page-header-breadcrumb");
     expect(await screen.findByText("baseline")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "+ Register Existing" })).toHaveClass("btn-ghost", "btn-sm");
     expect(screen.getByText("team-alpha-gitops")).toBeInTheDocument();
     expect(screen.getByText("team-beta-gitops")).toBeInTheDocument();
     // Default badge on baseline
@@ -55,11 +57,69 @@ describe("GitSettingsPage (repo registry)", () => {
     expect(within(baselineRow).getByText(/platform/i)).toBeInTheDocument();
   });
 
-  it("shows the org defaults card with commit policy and scaffold git org", async () => {
+  it("shows loaded org defaults in the canonical summary", async () => {
     renderPage();
-    expect(await screen.findByText(/org defaults/i)).toBeInTheDocument();
-    expect(screen.getByText(/commit policy default/i)).toBeInTheDocument();
-    expect(screen.getByText(/scaffold git org/i)).toBeInTheDocument();
+    const heading = await screen.findByRole("heading", { name: "Organization defaults" });
+    const card = heading.closest<HTMLElement>(".card")!;
+    expect(screen.getByText("Org defaults")).toHaveClass("mono-label");
+    expect(within(card).getByText("Default commit policy for new repos and Git organization for scaffolded repos.")).toBeInTheDocument();
+    expect(await within(card).findByText("Commit policy default", { selector: "dt" })).toHaveClass("mono-label");
+    expect(within(card).getByText("Scaffold git org", { selector: "dt" })).toHaveClass("mono-label");
+    expect(await within(card).findByText("pull_request")).toHaveClass("font-mono");
+    expect(within(card).getByText("acme/acme-inari-state")).toHaveClass("font-mono");
+    expect(within(card).getByRole("button", { name: "Edit Defaults" })).toHaveClass("btn-ghost", "btn-sm");
+  });
+
+  it("cancels org default edits without changing the loaded summary or sending PUT", async () => {
+    const { http, HttpResponse } = await import("msw");
+    let putCalls = 0;
+    mockServer.use(http.put("*/api/v1/tenants/acme/git-config", () => {
+      putCalls += 1;
+      return new HttpResponse(null, { status: 204 });
+    }));
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "Edit Defaults" }));
+    await user.selectOptions(screen.getByLabelText("Commit policy default"), "direct");
+    await user.clear(screen.getByLabelText("Scaffold git org"));
+    await user.type(screen.getByLabelText("Scaffold git org"), "acme/unsaved");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    const card = (await screen.findByRole("heading", { name: "Organization defaults" })).closest<HTMLElement>(".card")!;
+    expect(within(card).getByText("pull_request")).toBeInTheDocument();
+    expect(within(card).getByText("acme/acme-inari-state")).toBeInTheDocument();
+    expect(within(card).queryByText("acme/unsaved")).not.toBeInTheDocument();
+    expect(putCalls).toBe(0);
+  });
+
+  it("saves org defaults with the existing PUT body and updates the summary", async () => {
+    const { http, HttpResponse } = await import("msw");
+    const bodies: unknown[] = [];
+    mockServer.use(http.put("*/api/v1/tenants/acme/git-config", async ({ request }) => {
+      bodies.push(await request.json());
+      return new HttpResponse(null, { status: 204 });
+    }));
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "Edit Defaults" }));
+    await user.selectOptions(screen.getByLabelText("Commit policy default"), "direct");
+    await user.clear(screen.getByLabelText("Scaffold git org"));
+    await user.type(screen.getByLabelText("Scaffold git org"), "acme/new-state");
+    await user.click(screen.getByRole("button", { name: "Save Defaults" }));
+    const card = (await screen.findByRole("heading", { name: "Organization defaults" })).closest<HTMLElement>(".card")!;
+    expect(await within(card).findByText("acme/new-state")).toBeInTheDocument();
+    expect(within(card).getByText("direct")).toBeInTheDocument();
+    expect(within(card).getByText("Defaults saved.")).toBeInTheDocument();
+    expect(bodies).toEqual([{ repo: "acme/new-state", commitPolicy: "direct" }]);
+  });
+
+  it("keeps org defaults read-only for an org viewer", async () => {
+    mockParsedToken = {};
+    renderPage();
+    const heading = await screen.findByRole("heading", { name: "Organization defaults" });
+    const card = heading.closest<HTMLElement>(".card")!;
+    expect(await within(card).findByText("acme/acme-inari-state")).toBeInTheDocument();
+    expect(within(card).queryByRole("button", { name: "Edit Defaults" })).not.toBeInTheDocument();
+    expect(within(card).queryByRole("button", { name: "Save Defaults" })).not.toBeInTheDocument();
   });
 
   it("has a New GitOps Repo button linking to the scaffold wizard route", async () => {
