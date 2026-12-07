@@ -43,6 +43,7 @@ function renderPage() {
 describe("OidcScopesPage", () => {
   it("renders the scopes catalog and client assignments", async () => {
     renderPage();
+    expect(screen.getByText("Govern / Settings / Identity / Scopes")).toHaveClass("page-header-breadcrumb");
     expect((await screen.findAllByText("inari-catalog")).length).toBeGreaterThan(0);
     expect(screen.getByText("read, deploy")).toBeInTheDocument();
     expect(screen.getByText("ci-deployer")).toBeInTheDocument();

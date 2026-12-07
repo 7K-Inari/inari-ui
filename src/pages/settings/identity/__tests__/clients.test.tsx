@@ -42,6 +42,7 @@ function renderPage() {
 describe("OidcClientsPage", () => {
   it("lists OIDC clients", async () => {
     renderPage();
+    expect(screen.getByText("Govern / Settings / Identity / OIDC Clients")).toHaveClass("page-header-breadcrumb");
     expect(await screen.findByText("inari-cli")).toBeInTheDocument();
     expect(screen.getByText("ci-deployer")).toBeInTheDocument();
   });

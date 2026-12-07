@@ -23,7 +23,7 @@ import {
   CapabilityGate,
   useOrgCapabilities,
 } from "@/pages/settings/components/capability-gate";
-import { SettingsSectionHeader } from "@/pages/settings/components/section-header";
+import { PageHeader } from "@/components/page-header";
 import { ClientSecretDialog } from "@/pages/settings/identity/components/client-secret-dialog";
 import { useTenant } from "@/tenant/tenant-context";
 import { LoadingState } from "@/components/loading";
@@ -171,9 +171,10 @@ export function OidcClientsPage() {
   return (
     <div className="space-y-4">
       {confirmDialog}
-      <SettingsSectionHeader
+      <PageHeader
+        breadcrumb="Govern / Settings / Identity / OIDC Clients"
         title="OIDC clients"
-        description="Service and public clients for agents, CLI, and CI (Keycloak inari realm)."
+        lede="Service and public clients for agents, CLI, and CI (Keycloak inari realm)."
         actions={
           <CapabilityGate
             capability="admin"
