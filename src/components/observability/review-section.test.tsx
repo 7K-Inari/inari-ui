@@ -36,19 +36,18 @@ function fixture(mode: "provision" | "skip" = "provision"): Preflight {
 
 test("review shows normalized assets, target selection, revisions, and complete pins", () => {
   render(<ObservabilityReviewSection preflight={fixture()} />);
-  screen.getByRole("heading", { name: "Observability" });
-  screen.getByText("Included observability assets");
-  screen.getByText("Service overview");
-  screen.getByText("Central monitoring");
-  screen.getByText("Monitoring target revision");
-  screen.getByText("acme-inc/payments-api");
-  screen.getByText("metrics-central");
-  expect(screen.getAllByText("central").length).toBeGreaterThan(0);
+  screen.getByText("Observability");
+  screen.getByText("Provision · 1 dashboards · 1 central rule group");
+  screen.getByText(/Central monitoring · target rev7/);
+  screen.getByText("Monitoring target");
+  expect(screen.getByText(/acme-inc\/payments-api/)).toBeInTheDocument();
+  expect(screen.getByText(/metrics-central/)).toBeInTheDocument();
+  expect(screen.getByText(/central evaluation/)).toBeInTheDocument();
   screen.getByText("hiroba/payments-api · v1.4.0");
   screen.getByText(appDigest);
-  screen.getByText("hiroba/observability-pack · v0.2.0");
+  screen.getByText(/hiroba\/observability-pack · v0\.2\.0/);
   screen.getByText(packDigest);
-  screen.getByText("inari.observability-pack/v2");
+  screen.getByText(/inari\.observability-pack\/v2/);
   expect(screen.queryByRole("link")).not.toBeInTheDocument();
 });
 

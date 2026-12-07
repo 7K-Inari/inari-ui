@@ -59,13 +59,13 @@ test("ready evidence includes target selection and every returned verification c
   render(<CompanionCard status={status(ready)} />);
   screen.getByText("acme-inc/payments-api");
   screen.getByText("metrics-central");
-  screen.getByText("vr-184 · attempt 1");
-  screen.getByText(/Folder · acme-inc\/payments-api/);
-  screen.getByText(/Dashboard · Service overview/);
-  screen.getByText(/Datasource · metrics-central/);
-  screen.getByText(/Team access · payments-api-maintainers/);
-  screen.getByText(/Rule · rules\/availability.yaml/);
-  expect(screen.getAllByText("passed")).toHaveLength(5);
+  screen.getByText(/vr-184 · attempt 1/);
+  screen.getByText(/VERIFICATION passed · CURRENT GENERATION/);
+  expect(screen.getAllByText("Folder").length).toBeGreaterThan(0);
+  screen.getByText("1 dashboard");
+  screen.getByText("1 datasource");
+  screen.getByText("Team access");
+  screen.getByText("1 rule");
 });
 test("skip offers later provision and none has no action", () => {
   const { unmount } = render(<CompanionCard status={status()} onProvision={() => {}} />);

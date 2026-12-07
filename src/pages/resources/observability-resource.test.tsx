@@ -75,7 +75,7 @@ test("existing-instance edits are re-preflighted and submitted with the fresh fi
   await user.click(await screen.findByRole("button", { name: "Provision observability" }));
   const datasource = await screen.findByLabelText("Datasource");
   await user.selectOptions(datasource, "metrics-other");
-  await user.click(screen.getByRole("button", { name: "Deploy with observability" }));
+  await user.click(screen.getByRole("button", { name: "Provision observability" }));
 
   await waitFor(() => expect(api.submitDeploymentPlan).toHaveBeenCalledTimes(1));
   expect(api.preflightDeploymentPlan).toHaveBeenCalledTimes(2);
@@ -103,14 +103,14 @@ test("recheck gate refreshes status without opening or submitting a new plan", a
   await waitFor(() => expect(api.getInstanceObservability).toHaveBeenCalledTimes(2));
   expect(api.preflightDeploymentPlan).not.toHaveBeenCalled();
   expect(api.submitDeploymentPlan).not.toHaveBeenCalled();
-  expect(screen.queryByRole("button", { name: "Deploy with observability" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Provision observability" })).not.toBeInTheDocument();
 });
 
 test("refreshed active companion hides an open stale provision editor", async () => {
   const user = userEvent.setup();
   render(<ObservabilityResource instanceId="app-1" />);
   await user.click(await screen.findByRole("button", { name: "Provision observability" }));
-  expect(await screen.findByRole("button", { name: "Deploy with observability" })).toBeInTheDocument();
+  expect(await screen.findByRole("button", { name: "Provision observability" })).toBeInTheDocument();
 
   const now = "2026-11-15T21:42:00Z";
   api.getInstanceObservability.mockResolvedValue({
@@ -124,7 +124,7 @@ test("refreshed active companion hides an open stale provision editor", async ()
   });
   await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
   expect(await screen.findByText("deploying")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Deploy with observability" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Provision observability" })).not.toBeInTheDocument();
   expect(api.submitDeploymentPlan).not.toHaveBeenCalled();
 });
 

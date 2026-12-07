@@ -813,7 +813,7 @@ test.describe("M1W5 deployment-time observability design parity", () => {
     await expect(page.getByLabel("Datasource", { exact: true })).toHaveValue(
       "metrics-central",
     );
-    await expect(page.getByLabel("Evaluation", { exact: true })).toHaveValue(
+    await expect(page.getByLabel("Rule evaluation", { exact: true })).toHaveValue(
       "central",
     );
     await expect(section).toContainText("Service overview");
@@ -829,7 +829,7 @@ test.describe("M1W5 deployment-time observability design parity", () => {
     const review = reviewSection(page);
     await expect(review).toBeVisible();
     await expect(review).toContainText("Central monitoring");
-    await expect(review).toContainText("Monitoring target revision");
+    await expect(review).toContainText("Monitoring target");
     await expect(review).toContainText("7");
     await expect(review).toContainText("acme-inc/payments-api");
     await expect(review).toContainText("metrics-central");
@@ -887,7 +887,7 @@ test.describe("M1W5 deployment-time observability design parity", () => {
       .getByLabel("Signed-index version (only if ambiguous)", { exact: true })
       .fill("1.4.0");
     await expect(
-      page.getByRole("button", { name: "Check exact chart", exact: true }),
+      page.getByRole("button", { name: "Preflight chart", exact: true }),
     ).toBeEnabled();
     await expect(page.getByLabel("Instance name", { exact: true })).toHaveCount(0);
     await expectNoGrafanaLinks(page);
@@ -1031,13 +1031,14 @@ test.describe("M1W5 deployment-time observability design parity", () => {
     const companion = companionSection(page);
     await expect(companion).toBeVisible();
     await expect(companion.getByText("ready", { exact: true })).toBeVisible();
-    await expect(companion).toContainText("Generation");
-    await expect(companion).toContainText("3");
-    await expect(companion).toContainText("rt-mon · revision 7");
+    await expect(companion).toContainText("generation 3");
+    await expect(companion).toContainText("rt-mon");
+    await expect(companion).toContainText("rev7");
     await expect(companion).toContainText(APP_DIGEST);
     await expect(companion).toContainText(PACK_DIGEST);
     await expect(companion).toContainText("vr-184 · attempt 1");
-    await expect(companion).toContainText("Verification evidence");
+    await expect(companion.getByLabel("Verification evidence", { exact: true })).toBeVisible();
+    await expect(companion).toContainText("VERIFICATION passed · CURRENT GENERATION");
     const overview = page.getByRole("link", {
       name: "Open Service overview on Grafana (new tab)",
       exact: true,
@@ -1247,11 +1248,11 @@ test.describe("M1W5 deployment-time observability design parity", () => {
       await expect(page.getByLabel("Datasource", { exact: true })).toHaveValue(
         "metrics-team",
       );
-      await expect(page.getByLabel("Evaluation", { exact: true })).toHaveValue("local");
+      await expect(page.getByLabel("Rule evaluation", { exact: true })).toHaveValue("local");
       await expect(section).toContainText("rules/service.yaml");
       await expectExactPins(section, "existing");
       await expect(
-        page.getByRole("button", { name: "Deploy with observability", exact: true }),
+        page.getByRole("button", { name: "Provision observability", exact: true }),
       ).toBeVisible();
       await expectNoGrafanaLinks(page);
     },

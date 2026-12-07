@@ -84,7 +84,7 @@ test("direct chart uses normalized exact pins through review and submit", async 
   await user.type(screen.getByLabelText("OCI repository (no tag)"), "oci://ghcr.io/7k-hiroba/payments-api/charts/payments-api");
   await user.type(screen.getByLabelText("Exact chart version"), "1.4.0");
   await user.type(screen.getByLabelText("SHA-256 digest"), appDigest);
-  await user.click(screen.getByRole("button", { name: "Check exact chart" }));
+  await user.click(screen.getByRole("button", { name: "Preflight chart" }));
   expect(await screen.findByText("Service overview")).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: /Grafana/ })).not.toBeInTheDocument();
   await user.type(screen.getByLabelText("Instance name"), "payments");
@@ -113,7 +113,7 @@ test.each([
   await user.type(screen.getByLabelText("OCI repository (no tag)"), ref);
   await user.type(screen.getByLabelText("Exact chart version"), "1.4.0");
   await user.type(screen.getByLabelText("SHA-256 digest"), appDigest);
-  await user.click(screen.getByRole("button", { name: "Check exact chart" }));
+  await user.click(screen.getByRole("button", { name: "Preflight chart" }));
   expect(await screen.findByText(/OCI repository without a tag/)).toBeInTheDocument();
   expect(api.preflightDeploymentPlan).not.toHaveBeenCalled();
 });

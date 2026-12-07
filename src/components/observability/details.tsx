@@ -15,13 +15,23 @@ type Pin = {
 export function ObservabilityAssets({
   capability,
   heading = "Included in this exact version",
+  showCounts = false,
 }: {
   capability: ObservabilityCapability;
   heading?: string;
+  showCounts?: boolean;
 }) {
+  const dashboardCount = capability.dashboards?.length ?? 0;
+  const ruleCount = capability.rules?.length ?? 0;
   return (
     <div>
-      <h3 className="font-medium">{heading}</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="mono-label">{heading}</h3>
+        {showCounts && <div className="flex flex-wrap gap-2">
+          <Badge variant="neutral">{dashboardCount} dashboards</Badge>
+          <Badge variant="neutral">{ruleCount} rule{ruleCount === 1 ? "" : "s"}</Badge>
+        </div>}
+      </div>
       <ul className="mt-2 space-y-2">
         {capability.dashboards?.map((dashboard) => (
           <li key={dashboard.uid} className="flex flex-wrap justify-between gap-2">
@@ -40,22 +50,32 @@ export function ObservabilityAssets({
   );
 }
 
-export function ObservabilityPin({
-  label,
-  pin,
-  compatibility,
-}: {
-  label: string;
-  pin: Pin;
-  compatibility?: string;
-}) {
+export function ObservabilityPin({ label, pin }: { label: string; pin: Pin }) {
   return (
     <div className="min-w-0 rounded bg-[var(--bg-raised)] p-3">
-      <span className="text-xs text-[var(--text-secondary)]">{label}</span>
-      <p className="break-words">{qualifiedItemId(pin.itemId, pin.sourceId)} · v{pin.version}</p>
+      <span className="mono-label">{label}</span>
+      <p className="break-words font-mono text-sm">
+        {pin.itemId && `${qualifiedItemId(pin.itemId, pin.sourceId)} · `}v{pin.version}
+        {pin.renderContract && ` · render contract ${pin.renderContract}`}
+      </p>
       <code className="block break-all text-xs">{pin.digest}</code>
-      {compatibility && <span className="block text-xs">{compatibility}</span>}
-      {pin.renderContract && <code className="block break-all text-xs">{pin.renderContract}</code>}
     </div>
+  );
+}
+
+export function ObservabilityCompatibility({
+  capability,
+  appVersion,
+  packVersion,
+}: {
+  capability: ObservabilityCapability;
+  appVersion: string;
+  packVersion: string;
+}) {
+  return (
+    <p className="break-words font-mono text-sm text-[var(--status-success-fg)]">
+      <span className="font-semibold">COMPATIBLE</span> app {appVersion} satisfies {capability.minimumAppVersion}
+      <span> · </span>pack {packVersion} satisfies {capability.observabilityPack.versionRange}
+    </p>
   );
 }

@@ -376,7 +376,7 @@ export function ScaffoldWizardPage() {
               <Link to={tenantLink(tenant, "templates")} className="btn btn-ghost">
                 Cancel
               </Link>
-              <Button onClick={next}>Next</Button>
+              <Button variant={observability.mode === "provision" ? "glow-accent" : undefined} onClick={next}>Next</Button>
             </div>
           </div>
         </Card>
@@ -415,9 +415,9 @@ export function ScaffoldWizardPage() {
               connections={gitConnections.data?.connections}
               tenant={tenant}
             />
-            <pre className="max-h-72 overflow-auto rounded-md u-raised p-3 font-mono text-xs">
+            {reviewPreflight?.plan.observability.mode !== "provision" && <pre className="max-h-72 overflow-auto rounded-md u-raised p-3 font-mono text-xs">
               {JSON.stringify(formData, null, 2)}
-            </pre>
+            </pre>}
             {fallbackBlock !== null && (
               <FallbackBlockedError tenant={tenant} detail={fallbackBlock} />
             )}
@@ -426,7 +426,7 @@ export function ScaffoldWizardPage() {
               <Button variant="ghost" onClick={() => setStep(0)}>
                 Back
               </Button>
-              <Button onClick={submit} disabled={submitting}>
+              <Button variant={reviewPreflight?.plan.observability.mode === "provision" ? "glow-accent" : undefined} onClick={submit} disabled={submitting}>
                 {submitting ? "Starting…" : reviewPreflight?.plan.observability.mode === "provision" ? "Deploy with observability" : reviewPreflight ? "Deploy application" : "Scaffold"}
               </Button>
             </div>

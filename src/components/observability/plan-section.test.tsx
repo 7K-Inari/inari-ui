@@ -40,7 +40,7 @@ test("shows exact assets, pins, opt-in copy, and gate without links", () => {
   screen.getByText("Create a linked companion into an entitled Grafana target.");
   screen.getByText("Service overview");
   screen.getByText("payments-api-overview");
-  screen.getByText("inari.observability-pack/v2");
+  screen.getByText(/inari\.observability-pack\/v2/);
   screen.getByText(/blocked_external_gate|Rendering unavailable|renderer gate/i);
   expect(screen.queryByRole("link")).not.toBeInTheDocument();
 });

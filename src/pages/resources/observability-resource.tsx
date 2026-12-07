@@ -54,8 +54,8 @@ export function ObservabilityResource({ instanceId }: { instanceId: string }) {
   return <Card><div className="card-header"><h2 className="mono-label">Observability</h2><p className="card-lede">Target-side verification gates Grafana links; application health alone is insufficient.</p></div><div className="card-body space-y-4">
     {status.loading && !status.data && <div className="flex items-center gap-2" aria-busy="true"><Spinner size="sm" aria-hidden /><span>Checking exact app metadata…</span></div>}
     {status.error && <Alert variant="danger"><div className="observability-actions flex flex-wrap items-center gap-3"><span>{status.error.message}</span><Button variant="secondary" size="sm" onClick={status.refetch}>Retry</Button></div></Alert>}
-    {status.data && <CompanionCard status={status.data} onProvision={editorActive ? undefined : provision} onRecheck={editorActive ? undefined : status.refetch} />}
-    {editorActive && <><ObservabilityPlanSection preflight={preflight} value={observability} onChange={setObservability} /><div className="observability-actions flex justify-end gap-2"><Button variant="ghost" onClick={() => setPreflight(null)}>Cancel</Button><Button variant="glow-accent" onClick={submit} disabled={submitting}>{submitting ? "Submitting…" : "Deploy with observability"}</Button></div></>}
+    {status.data && !editorActive && <CompanionCard status={status.data} onProvision={provision} onRecheck={status.refetch} />}
+    {editorActive && <><ObservabilityPlanSection preflight={preflight} value={observability} onChange={setObservability} variant="resource" /><div className="observability-actions flex justify-end gap-2"><Button variant="ghost" onClick={() => setPreflight(null)}>Cancel</Button><Button variant="glow-accent" onClick={submit} disabled={submitting}>{submitting ? "Provisioning…" : "Provision observability"}</Button></div></>}
     {error && <Alert variant="danger">{error}</Alert>}
   </div></Card>;
 }
