@@ -18,6 +18,7 @@ import { checkRemoteEntryHealth } from "@/ext/load-extension";
 import { useExtensions, type ExtensionLoadState } from "@/ext/registry";
 import { useTenant } from "@/tenant/tenant-context";
 import { LoadingState } from "@/components/loading";
+import { PageHeader } from "@/components/page-header";
 
 const STATE_VARIANT: Record<ExtensionLoadState, "neutral" | "success" | "danger"> = {
   loading: "neutral",
@@ -26,7 +27,13 @@ const STATE_VARIANT: Record<ExtensionLoadState, "neutral" | "success" | "danger"
   incompatible: "danger",
 };
 
-function AddRemoteForm({ onAdded }: { onAdded: () => void }) {
+function AddRemoteForm({
+  onAdded,
+  nameInputRef,
+}: {
+  onAdded: () => void;
+  nameInputRef: React.RefObject<HTMLInputElement | null>;
+}) {
   const { token } = useAuth();
   const { tenant } = useTenant();
   const [name, setName] = React.useState("");
@@ -81,6 +88,7 @@ function AddRemoteForm({ onAdded }: { onAdded: () => void }) {
       <div className="space-y-1.5">
         <label className="form-label" htmlFor="ext-name">Name</label>
         <Input
+          ref={nameInputRef}
           id="ext-name"
           value={name}
           onChange={(v) => setName(v)}
@@ -120,6 +128,7 @@ export function ExtensionsPage() {
   const { tenant } = useTenant();
   const { entries, reload } = useExtensions();
   const [actionError, setActionError] = React.useState<string | null>(null);
+  const nameInputRef = React.useRef<HTMLInputElement>(null);
 
   const backend = useAsyncResource(
     (t) => listBackendExtensions(t, tenant),
@@ -140,12 +149,16 @@ export function ExtensionsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="page-header-title">Extensions</h1>
-        <p className="text-sm u-muted">
-          Installed UI remotes (Module Federation) and backend plugins for this tenant.
-        </p>
-      </div>
+      <PageHeader
+        breadcrumb="Govern / Extensions"
+        title="Extensions"
+        lede="Installed UI remotes (Module Federation) and backend plugins for this tenant."
+        actions={
+          <Button variant="accent" onClick={() => nameInputRef.current?.focus()}>
+            Install extension
+          </Button>
+        }
+      />
 
       <Card>
         <div className="card-header">
@@ -238,7 +251,7 @@ export function ExtensionsPage() {
               {actionError}
             </p>
           )}
-          <AddRemoteForm onAdded={reload} />
+          <AddRemoteForm onAdded={reload} nameInputRef={nameInputRef} />
         </div>
       </Card>
 
