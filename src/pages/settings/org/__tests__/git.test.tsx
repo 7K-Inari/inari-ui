@@ -157,6 +157,8 @@ describe("GitSettingsPage (repo registry)", () => {
     await user.click(screen.getByText("team-beta-gitops"));
     const drawer = await screen.findByRole("dialog");
     expect(within(drawer).getByText(/repository settings/i)).toBeInTheDocument();
+    expect(within(drawer).getByRole("button", { name: "Save Changes" })).toHaveClass("btn-glow-accent");
+    expect(within(drawer).getByRole("button", { name: "Delete Repo" })).toHaveClass("btn-danger", "btn-sm");
     // Change commit policy to pull_request
     await user.selectOptions(
       within(drawer).getByLabelText(/commit policy/i),
