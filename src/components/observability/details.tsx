@@ -67,15 +67,18 @@ export function ObservabilityCompatibility({
   capability,
   appVersion,
   packVersion,
+  subject = "app",
 }: {
   capability: ObservabilityCapability;
   appVersion: string;
   packVersion: string;
+  subject?: "app" | "template";
 }) {
+  const matchVerb = subject === "template" ? "matches" : "satisfies";
   return (
     <p className="break-words font-mono text-sm text-[var(--status-success-fg)]">
-      <span className="font-semibold">COMPATIBLE</span> app {appVersion} satisfies {capability.minimumAppVersion}
-      <span> · </span>pack {packVersion} satisfies {capability.observabilityPack.versionRange}
+      <span className="font-semibold">COMPATIBLE</span> {subject} {appVersion} {matchVerb} {capability.minimumAppVersion}
+      <span> · </span>pack {packVersion} {matchVerb} {capability.observabilityPack.versionRange}
     </p>
   );
 }

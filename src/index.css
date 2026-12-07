@@ -173,6 +173,9 @@ body {
     flex-direction: column;
     align-items: stretch;
   }
+  .wizard-observability .wizard-actions {
+    flex-direction: column-reverse;
+  }
   .wizard-observability .wizard-actions .btn,
   .observability-actions .btn {
     width: 100%;

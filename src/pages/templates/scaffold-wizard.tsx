@@ -370,7 +370,7 @@ export function ScaffoldWizardPage() {
               formData={formData}
               onChange={setFormData}
             />
-            {(initialPreflight.loading || initialPreflight.error || initialPreflight.data?.plan.capability) && <ObservabilityPlanSection preflight={initialPreflight.data} value={observability} onChange={setObservability} loading={initialPreflight.loading} error={initialPreflight.error?.message} onRetry={() => { setSubmitError(null); initialPreflight.refetch(); }} />}
+            {(initialPreflight.loading || initialPreflight.error || initialPreflight.data?.plan.capability) && <ObservabilityPlanSection preflight={initialPreflight.data} value={observability} onChange={setObservability} loading={initialPreflight.loading} error={initialPreflight.error?.message} onRetry={() => { setSubmitError(null); initialPreflight.refetch(); }} variant="template" />}
             {submitError != null && <ActionErrorNotice error={submitError} fallback="Observability preflight unavailable" />}
             <div className="flex justify-end gap-2 wizard-actions">
               <Link to={tenantLink(tenant, "templates")} className="btn btn-ghost">

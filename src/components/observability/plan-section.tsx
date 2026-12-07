@@ -23,7 +23,7 @@ export interface ObservabilityPlanSectionProps {
   loading?: boolean;
   error?: string;
   onRetry?: () => void;
-  variant?: "deploy" | "resource";
+  variant?: "deploy" | "resource" | "template";
 }
 
 function targetConfig(target: Target | undefined): GrafanaConfig {
@@ -55,6 +55,7 @@ export function ObservabilityPlanSection({ preflight, value, onChange, loading, 
   }
 
   const resource = variant === "resource";
+  const template = variant === "template";
   const effective = value.mode === "provision"
     ? {
         ...value,
@@ -89,13 +90,13 @@ export function ObservabilityPlanSection({ preflight, value, onChange, loading, 
   };
 
   const pins = <>
-    <ObservabilityPin label={resource ? "Original application pin" : "Application pin"} pin={plan.app} />
+    <ObservabilityPin label={resource ? "Original application pin" : template ? "Template pin" : "Application pin"} pin={plan.app} />
     {effective.pack && <ObservabilityPin label="Compatible pack pin" pin={effective.pack} />}
   </>;
   const compatibility = effective.pack && (preflight.compatiblePacks?.length ?? 0) > 0 && (
-    <ObservabilityCompatibility capability={capability} appVersion={plan.app.version} packVersion={effective.pack.version} />
+    <ObservabilityCompatibility capability={capability} appVersion={plan.app.version} packVersion={effective.pack.version} subject={template ? "template" : "app"} />
   );
-  const assets = <ObservabilityAssets capability={capability} heading={resource ? "Included assets" : "Included in this exact app version"} showCounts={!resource} />;
+  const assets = <ObservabilityAssets capability={capability} heading={resource ? "Included assets" : template ? "Included in this exact template version" : "Included in this exact app version"} showCounts={!resource} />;
 
   const packSelect = <div><label className="mono-label mb-1 block" htmlFor="observability-pack">Compatible pack</label><Select id="observability-pack" value={effective.pack?.version ?? ""} onChange={(event) => onChange({ ...effective, mode: "provision", pack: preflight.compatiblePacks?.find((pack) => pack.version === event.target.value) })}>{preflight.compatiblePacks?.map((pack) => <option key={pack.itemId + pack.version} value={pack.version}>{pack.itemId} · {pack.version}</option>)}</Select></div>;
   const targetSelect = <div><label className="mono-label mb-1 block" htmlFor="observability-target">Monitoring target</label><Select id="observability-target" value={effective.target?.id ?? ""} onChange={(event) => chooseTarget(event.target.value)}><option value="">Select a monitoring target…</option>{preflight.monitoringTargets?.map((target) => <option key={target.id} value={target.id}>{target.name} · revision {target.revision}</option>)}</Select></div>;
@@ -119,7 +120,9 @@ export function ObservabilityPlanSection({ preflight, value, onChange, loading, 
     {value.mode === "provision" && !preflight.compatiblePacks?.length && <Alert variant="warning">No compatible observability pack matches the required version range and render contract.</Alert>}
     {value.mode === "provision" && !plan.gate.companionRendering && <Alert variant="info">blocked_external_gate: intent only; no approval, Git write, instance, verification, or automatic resume. Recheck gate after platform renderer availability is confirmed.</Alert>}
   </>;
-  const approvalAlert = value.mode === "provision" && plan.gate.companionRendering && <Alert variant="info"><span><span className="font-semibold">{resource ? "Approval follows target policy" : "Approval required"}</span><br />The companion uses the target&apos;s bound baseline pull request and requires target-policy approval before rendering. Application approval remains separate.</span></Alert>;
+  const approvalAlert = value.mode === "provision" && plan.gate.companionRendering && (template
+    ? <Alert variant="info"><span><span className="font-semibold">Waiting for generated app identity</span><br />The scaffold starts first. No companion is rendered merely because a repository exists; the plan retains the template digest and generated app commit SHA.</span></Alert>
+    : <Alert variant="info"><span><span className="font-semibold">{resource ? "Approval follows target policy" : "Approval required"}</span><br />The companion uses the target&apos;s bound baseline pull request and requires target-policy approval before rendering. Application approval remains separate.</span></Alert>);
 
   if (resource) {
     return (
@@ -141,9 +144,9 @@ export function ObservabilityPlanSection({ preflight, value, onChange, loading, 
   return (
     <section className="flex flex-col gap-3" aria-label="Observability deployment options">
       <div>
-        <h3 className="mono-label">Observability</h3>
-        <p className="text-sm text-[var(--text-secondary)]">Dashboards and alert rules are optional. Skipping never blocks the application deployment.</p>
-        <p className="break-all font-mono text-xs text-[var(--text-secondary)]">APPLICATION {plan.app.itemId} · v{plan.app.version}{plan.deployment.targetId && ` · ${plan.deployment.targetId}`}{plan.deployment.repoId && ` · repo ${plan.deployment.repoId}`}</p>
+        <h3 className="mono-label">{template ? "Observability for generated app" : "Observability"}</h3>
+        <p className="text-sm text-[var(--text-secondary)]">{template ? "This component template declares dashboards and rules. Pure scaffolds do not show this section." : "Dashboards and alert rules are optional. Skipping never blocks the application deployment."}</p>
+        <p className="break-all font-mono text-xs text-[var(--text-secondary)]">{template ? "TEMPLATE" : "APPLICATION"} {plan.app.itemId} · v{plan.app.version}{plan.deployment.targetId && ` · ${plan.deployment.targetId}`}{plan.deployment.repoId && ` · repo ${plan.deployment.repoId}`}</p>
       </div>
       <div className="grid gap-3 md:grid-cols-2">
         <label className={optionClass(value.mode === "provision")}>
