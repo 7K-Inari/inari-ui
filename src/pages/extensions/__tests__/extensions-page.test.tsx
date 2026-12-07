@@ -53,16 +53,28 @@ describe("ExtensionsPage", () => {
     expect((await screen.findAllByText("ready")).length).toBeGreaterThan(0);
   });
 
-  it("focuses the existing registration form from the Install extension action", async () => {
+  it("focuses the existing registration form without mutations on repeated Install clicks", async () => {
+    const { http, HttpResponse } = await import("msw");
+    let mutationCalls = 0;
+    const unexpectedMutation = () => {
+      mutationCalls += 1;
+      return HttpResponse.json({ message: "unexpected mutation" }, { status: 500 });
+    };
+    mockServer.use(
+      http.post("*/api/v1/tenants/:org/extensions/ui", unexpectedMutation),
+      http.delete("*/api/v1/tenants/:org/extensions/ui/:name", unexpectedMutation),
+      http.post("*/api/v1/tenants/:org/extensions/:id/identity/rotate", unexpectedMutation),
+    );
     const user = userEvent.setup();
     renderPage();
     await screen.findAllByText("inari-ext-argocd");
     expect(screen.getByText("Govern / Extensions")).toHaveClass("page-header-breadcrumb");
     const install = screen.getByRole("button", { name: "Install extension" });
     expect(install).toHaveClass("btn-accent");
-    await user.click(install);
+    await user.dblClick(install);
     expect(screen.getByLabelText("Name")).toHaveFocus();
     expect(screen.getAllByText("inari-ext-argocd").length).toBeGreaterThan(0);
+    expect(mutationCalls).toBe(0);
   });
 
   it("shows incompatible requirements and typed backend degraded reason", async () => {

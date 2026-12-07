@@ -138,6 +138,58 @@ describe("AuditLogPage", () => {
     }
   });
 
+  it("passes every filter with long Unicode values to list and CSV export requests", async () => {
+    const { http, HttpResponse } = await import("msw");
+    const listParams: URLSearchParams[] = [];
+    const exportParams: URLSearchParams[] = [];
+    mockServer.use(
+      http.get("*/api/v1/tenants/acme/audit", ({ request }) => {
+        listParams.push(new URL(request.url).searchParams);
+        return HttpResponse.json({ events: [] });
+      }),
+      http.get("*/api/v1/tenants/acme/audit/export", ({ request }) => {
+        exportParams.push(new URL(request.url).searchParams);
+        return new HttpResponse("at,tenant,actor,action,objectType,objectName,detail\n", {
+          headers: { "Content-Type": "text/csv" },
+        });
+      }),
+    );
+    const actor = `${"管理者🚀".repeat(24)}@example.com`;
+    const action = "deploy.🚀/validate";
+    const objectType = `インスタンス-${"x".repeat(80)}`;
+    const user = userEvent.setup();
+    const originalClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = vi.fn();
+    try {
+      renderPage();
+      await screen.findByText(/No audit events match these filters/);
+      await user.type(screen.getByLabelText("Actor"), actor);
+      await user.type(screen.getByLabelText("Action"), action);
+      await user.type(screen.getByLabelText("Object type"), objectType);
+      await user.type(screen.getByLabelText("From"), "2026-01-01T00:00");
+      await user.type(screen.getByLabelText("To"), "2026-12-31T23:59");
+      await user.click(screen.getByRole("button", { name: "Apply" }));
+      await waitFor(() => expect(listParams.length).toBeGreaterThanOrEqual(2));
+      const applied = listParams[listParams.length - 1];
+      expect(applied.get("actor")).toBe(actor);
+      expect(applied.get("action")).toBe(action);
+      expect(applied.get("objectType")).toBe(objectType);
+      expect(applied.get("from")).toBe("2026-01-01T00:00");
+      expect(applied.get("to")).toBe("2026-12-31T23:59");
+
+      await user.click(screen.getByRole("button", { name: /Export CSV/ }));
+      await waitFor(() => expect(exportParams).toHaveLength(1));
+      const exported = exportParams[0];
+      expect(exported.get("actor")).toBe(actor);
+      expect(exported.get("action")).toBe(action);
+      expect(exported.get("objectType")).toBe(objectType);
+      expect(exported.get("from")).toBe("2026-01-01T00:00");
+      expect(exported.get("to")).toBe("2026-12-31T23:59");
+    } finally {
+      HTMLAnchorElement.prototype.click = originalClick;
+    }
+  });
+
   it("paginates long event lists and resets to the first page on filter apply", async () => {
     const { http, HttpResponse } = await import("msw");
     const events = Array.from({ length: 60 }, (_, i) => ({

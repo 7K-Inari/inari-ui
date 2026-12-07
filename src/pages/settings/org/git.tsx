@@ -133,7 +133,9 @@ export function GitSettingsPage() {
         repo={drawerRepo}
         teams={teamList}
         canWrite={canWriteSettings}
-        onClose={() => setDrawerRepo(null)}
+        onClose={() => {
+          if (!deleteRepo) setDrawerRepo(null);
+        }}
         onSaved={handleSaved}
         onDelete={(r) => setDeleteRepo(r)}
       />

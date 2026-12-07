@@ -11,12 +11,13 @@ import { mockServer } from "@/mocks/server";
 let mockParsedToken: Record<string, unknown> | undefined = {
   organization: { acme: { name: "Acme", roles: ["admin"] } },
 };
+let mockTenant = "acme";
 vi.mock("@/auth/auth-context", () => ({
   useAuth: () => ({ token: "test-token", parsedToken: mockParsedToken }),
 }));
 
 vi.mock("@/tenant/tenant-context", () => ({
-  useTenant: () => ({ tenant: "acme" }),
+  useTenant: () => ({ tenant: mockTenant }),
 }));
 
 beforeAll(() => mockServer.listen({ onUnhandledFrame: "error" }));
@@ -27,6 +28,7 @@ afterEach(() => {
 });
 beforeEach(() => {
   mockParsedToken = { organization: { acme: { name: "Acme", roles: ["admin"] } } };
+  mockTenant = "acme";
   policyMockControl.reset();
   gitReposMockControl.reset();
 });
@@ -34,7 +36,7 @@ afterAll(() => mockServer.close());
 
 function renderPage() {
   return render(
-    <MemoryRouter initialEntries={["/acme/settings/org/git"]}>
+    <MemoryRouter initialEntries={[`/${mockTenant}/settings/org/git`]}>
       <Routes>
         <Route path="/:tenant/settings/org/git" element={<GitSettingsPage />} />
       </Routes>
@@ -112,6 +114,80 @@ describe("GitSettingsPage (repo registry)", () => {
     expect(bodies).toEqual([{ repo: "acme/new-state", commitPolicy: "direct" }]);
   });
 
+  it("resets unsaved org defaults when the tenant changes", async () => {
+    const { http, HttpResponse } = await import("msw");
+    let putCalls = 0;
+    mockParsedToken = {
+      organization: {
+        acme: { name: "Acme", roles: ["admin"] },
+        globex: { name: "Globex", roles: ["admin"] },
+      },
+    };
+    mockServer.use(
+      http.get("*/api/v1/tenants/globex/git-config", () => HttpResponse.json({
+        config: {
+          orgId: "globex",
+          repo: "globex/globex-state",
+          baseBranch: "main",
+          commitPolicy: "direct",
+        },
+      })),
+      http.put("*/api/v1/tenants/:org/git-config", () => {
+        putCalls += 1;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const user = userEvent.setup();
+    const view = renderPage();
+    await user.click(await screen.findByRole("button", { name: "Edit Defaults" }));
+    await user.clear(screen.getByLabelText("Scaffold git org"));
+    await user.type(screen.getByLabelText("Scaffold git org"), "acme/unsaved");
+
+    mockTenant = "globex";
+    view.rerender(
+      <MemoryRouter initialEntries={["/globex/settings/org/git"]}>
+        <Routes>
+          <Route path="/:tenant/settings/org/git" element={<GitSettingsPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByDisplayValue("acme/unsaved")).not.toBeInTheDocument();
+    const card = screen.getByRole("heading", { name: "Organization defaults" }).closest<HTMLElement>(".card")!;
+    expect(within(card).queryByText("acme/acme-inari-state")).not.toBeInTheDocument();
+    expect(await within(card).findByText("globex/globex-state")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit Defaults" })).toBeInTheDocument();
+    expect(putCalls).toBe(0);
+  });
+
+  it("keeps long Unicode org defaults intact and submits once on a double click", async () => {
+    const { http, HttpResponse } = await import("msw");
+    const value = `組織/🚀-${"x".repeat(180)}`;
+    const bodies: unknown[] = [];
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    mockServer.use(http.put("*/api/v1/tenants/acme/git-config", async ({ request }) => {
+      bodies.push(await request.json());
+      await gate;
+      return new HttpResponse(null, { status: 204 });
+    }));
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "Edit Defaults" }));
+    await user.clear(screen.getByLabelText("Scaffold git org"));
+    await user.type(screen.getByLabelText("Scaffold git org"), value);
+    const save = screen.getByRole("button", { name: "Save Defaults" });
+    try {
+      await user.dblClick(save);
+      await waitFor(() => expect(bodies).toHaveLength(1));
+      expect(save).toBeDisabled();
+    } finally {
+      release();
+    }
+    expect(await screen.findByText(value)).toBeInTheDocument();
+    expect(bodies).toEqual([{ repo: value, commitPolicy: "pull_request" }]);
+  });
+
   it("keeps a pending org defaults save open and surfaces its failure", async () => {
     const { http, HttpResponse } = await import("msw");
     let release!: () => void;
@@ -180,6 +256,44 @@ describe("GitSettingsPage (repo registry)", () => {
     await waitFor(() =>
       expect(screen.getByText("team-gamma-gitops")).toBeInTheDocument(),
     );
+  });
+
+  it("registers only once on a double click with the existing request body", async () => {
+    const { http, HttpResponse } = await import("msw");
+    const { registerGitRepoMock } = await import("@/mocks/fixtures/git-repos");
+    const bodies: Parameters<typeof registerGitRepoMock>[1][] = [];
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    mockServer.use(http.post("*/api/v1/tenants/acme/git-repos", async ({ request }) => {
+      const body = await request.json() as Parameters<typeof registerGitRepoMock>[1];
+      bodies.push(body);
+      await gate;
+      return HttpResponse.json({ repo: registerGitRepoMock("acme", body) }, { status: 201 });
+    }));
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("baseline");
+    await user.click(screen.getByRole("button", { name: /register existing/i }));
+    await user.type(screen.getByLabelText(/display name/i), "team-gamma-gitops");
+    await user.type(screen.getByLabelText(/^repository/i), "acme/team-gamma-gitops");
+    await user.selectOptions(screen.getByLabelText(/owning team/i), "team-platform");
+    const register = screen.getByRole("button", { name: /^register repo$/i });
+    try {
+      await user.dblClick(register);
+      await waitFor(() => expect(bodies).toHaveLength(1));
+      expect(register).toBeDisabled();
+    } finally {
+      release();
+    }
+    expect(await screen.findByText("team-gamma-gitops")).toBeInTheDocument();
+    expect(bodies).toEqual([{
+      name: "team-gamma-gitops",
+      repo: "acme/team-gamma-gitops",
+      scope: "team",
+      teamId: "team-platform",
+      commitPolicy: "pull_request",
+      baseBranch: "main",
+    }]);
   });
 
   it("opens the per-repo drawer on row click and patches the policy", async () => {
@@ -260,14 +374,14 @@ describe("GitSettingsPage (repo registry)", () => {
   it("requires the exact repository name before a danger teardown", async () => {
     const { http, HttpResponse } = await import("msw");
     const { unregisterGitRepoMock } = await import("@/mocks/fixtures/git-repos");
-    let request: { id: string; force: string | null; mode: string | null } | null = null;
+    const requests: { id: string; force: string | null; mode: string | null }[] = [];
     mockServer.use(http.delete("*/api/v1/tenants/acme/git-repos/:id", ({ request: req, params }) => {
       const url = new URL(req.url);
-      request = {
+      requests.push({
         id: String(params.id),
         force: url.searchParams.get("force"),
         mode: url.searchParams.get("mode"),
-      };
+      });
       unregisterGitRepoMock("acme", String(params.id));
       return HttpResponse.json({ unregistered: true });
     }));
@@ -291,10 +405,42 @@ describe("GitSettingsPage (repo registry)", () => {
     await user.clear(confirmation);
     await user.type(confirmation, "team-alpha-gitops");
     expect(teardown).toBeEnabled();
-    await user.click(teardown);
-    await waitFor(() => expect(request).not.toBeNull());
-    expect(request).toMatchObject({ force: "true", mode: "teardown" });
+    await user.dblClick(teardown);
+    await waitFor(() => expect(requests).toHaveLength(1));
+    expect(requests[0]).toMatchObject({ force: "true", mode: "teardown" });
     await waitFor(() => expect(gitReposMockControl.getState().repos.acme.some((r) => r.name === "team-alpha-gitops")).toBe(false));
+  });
+
+  it("dismisses the delete modal before its underlying drawer with Escape", async () => {
+    const originalOverflow = document.body.style.overflow;
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("baseline");
+    const opener = screen.getByText("team-alpha-gitops");
+    await user.click(opener);
+    const drawer = await screen.findByRole("dialog", { name: /repository settings/i });
+    const deleteButton = within(drawer).getByRole("button", { name: /delete repo/i });
+    await user.click(deleteButton);
+    expect(await screen.findByRole("dialog", { name: /delete repository/i })).toBeInTheDocument();
+    expect(document.body.style.overflow).toBe("hidden");
+
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: /delete repository/i })).not.toBeInTheDocument());
+    expect(screen.getByRole("dialog", { name: /repository settings/i })).toBeInTheDocument();
+    await waitFor(() => expect(deleteButton).toHaveFocus());
+    expect(document.body.style.overflow).toBe("hidden");
+
+    await user.click(deleteButton);
+    const reopened = await screen.findByRole("dialog", { name: /delete repository/i });
+    await user.click(reopened.parentElement!);
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: /delete repository/i })).not.toBeInTheDocument());
+    expect(screen.getByRole("dialog", { name: /repository settings/i })).toBeInTheDocument();
+    expect(document.body.style.overflow).toBe("hidden");
+
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: /repository settings/i })).not.toBeInTheDocument());
+    expect(document.body.style.overflow).toBe(originalOverflow);
+    expect(opener).toHaveFocus();
   });
 
   it("shows a danger error with a primary retry that recovers", async () => {
@@ -341,8 +487,7 @@ describe("GitSettingsPage (repo registry)", () => {
 
   it("shows an empty state when no repos are registered", async () => {
     // globex has no repos — render with a different tenant mock.
-    const tenantModule = await import("@/tenant/tenant-context");
-    vi.spyOn(tenantModule, "useTenant").mockReturnValue({ tenant: "globex" } as never);
+    mockTenant = "globex";
     render(
       <MemoryRouter initialEntries={["/globex/settings/org/git"]}>
         <Routes>
