@@ -189,8 +189,12 @@ describe("GitSettingsPage (repo registry)", () => {
     const modal = await screen.findByRole("dialog", { name: /delete repository/i });
     await user.click(within(modal).getByRole("radio", { name: /orphan/i }));
     await user.click(within(modal).getByRole("button", { name: /^delete repo$/i }));
-    expect(await screen.findByText(/cannot delete repository/i)).toBeInTheDocument();
-    expect(screen.getByText(/repo in use by 5 workload/i)).toBeInTheDocument();
+    const blocked = await screen.findByRole("dialog", { name: /cannot delete repository/i });
+    expect(within(blocked).getByRole("alert")).toHaveClass("alert");
+    expect(within(blocked).getByRole("alert")).not.toHaveClass("alert-warning");
+    expect(within(blocked).getByText(/repo in use by 5 workload/i)).toBeInTheDocument();
+    expect(within(blocked).getByRole("button", { name: "Understood" })).toHaveClass("btn-secondary");
+    expect(within(blocked).queryByRole("button", { name: /^delete repo$/i })).not.toBeInTheDocument();
   });
 
   it("deletes a repo with force+mode=orphan after confirmation", async () => {
@@ -200,10 +204,19 @@ describe("GitSettingsPage (repo registry)", () => {
     await user.click(screen.getByText("team-alpha-gitops"));
     const drawer = await screen.findByRole("dialog");
     await user.click(within(drawer).getByRole("button", { name: /delete repo/i }));
-    // First attempt: orphan without force → blocked
     const modal = await screen.findByRole("dialog", { name: /delete repository/i });
-    await user.click(within(modal).getByRole("radio", { name: /orphan/i }));
-    await user.click(within(modal).getByRole("button", { name: /^delete repo$/i }));
+    expect(within(modal).getByRole("alert")).toHaveClass("alert");
+    expect(within(modal).getByRole("alert")).not.toHaveClass("alert-info");
+    expect(within(modal).getByRole("button", { name: "Cancel" })).toHaveClass("btn-secondary");
+    expect(within(modal).getByRole("button", { name: "Delete Repo" })).toHaveClass("btn-danger");
+    await user.click(within(modal).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: /delete repository/i })).not.toBeInTheDocument());
+    expect(gitReposMockControl.getState().repos.acme.some((r) => r.name === "team-alpha-gitops")).toBe(true);
+    await user.click(within(drawer).getByRole("button", { name: /delete repo/i }));
+    // First attempt: orphan without force → blocked
+    const retryModal = await screen.findByRole("dialog", { name: /delete repository/i });
+    await user.click(within(retryModal).getByRole("radio", { name: /orphan/i }));
+    await user.click(within(retryModal).getByRole("button", { name: /^delete repo$/i }));
     expect(await screen.findByText(/cannot delete repository/i)).toBeInTheDocument();
     // Dismiss blocked, then retry with force (the modal now sends force=true)
     await user.click(screen.getByRole("button", { name: /understood/i }));
@@ -215,6 +228,46 @@ describe("GitSettingsPage (repo registry)", () => {
       const repos = gitReposMockControl.getState().repos.acme;
       expect(repos.some((r) => r.name === "team-alpha-gitops")).toBe(false);
     });
+  });
+
+  it("requires the exact repository name before a danger teardown", async () => {
+    const { http, HttpResponse } = await import("msw");
+    const { unregisterGitRepoMock } = await import("@/mocks/fixtures/git-repos");
+    let request: { id: string; force: string | null; mode: string | null } | null = null;
+    mockServer.use(http.delete("*/api/v1/tenants/acme/git-repos/:id", ({ request: req, params }) => {
+      const url = new URL(req.url);
+      request = {
+        id: String(params.id),
+        force: url.searchParams.get("force"),
+        mode: url.searchParams.get("mode"),
+      };
+      unregisterGitRepoMock("acme", String(params.id));
+      return HttpResponse.json({ unregistered: true });
+    }));
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("baseline");
+    await user.click(screen.getByText("team-alpha-gitops"));
+    const drawer = await screen.findByRole("dialog", { name: /repository settings/i });
+    await user.click(within(drawer).getByRole("button", { name: /delete repo/i }));
+    const modal = await screen.findByRole("dialog", { name: /delete repository/i });
+    await user.click(within(modal).getByRole("radio", { name: "Teardown" }));
+    expect(within(modal).getByRole("alert")).toHaveClass("alert");
+    expect(within(modal).getByRole("alert")).not.toHaveClass("alert-danger");
+    expect(within(modal).getByRole("button", { name: "Cancel" })).toHaveClass("btn-secondary");
+    const teardown = within(modal).getByRole("button", { name: "Teardown" });
+    expect(teardown).toHaveClass("btn-danger");
+    expect(teardown).toBeDisabled();
+    const confirmation = within(modal).getByLabelText('Type "team-alpha-gitops" to confirm');
+    await user.type(confirmation, "wrong-name");
+    expect(teardown).toBeDisabled();
+    await user.clear(confirmation);
+    await user.type(confirmation, "team-alpha-gitops");
+    expect(teardown).toBeEnabled();
+    await user.click(teardown);
+    await waitFor(() => expect(request).not.toBeNull());
+    expect(request).toMatchObject({ force: "true", mode: "teardown" });
+    await waitFor(() => expect(gitReposMockControl.getState().repos.acme.some((r) => r.name === "team-alpha-gitops")).toBe(false));
   });
 
   it("shows a danger error with a primary retry that recovers", async () => {
