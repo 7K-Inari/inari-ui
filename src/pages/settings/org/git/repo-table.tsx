@@ -24,7 +24,7 @@ export function RepoTable({ repos, teams, onSelect }: RepoTableProps) {
       render: (r) => (
         <button
           type="button"
-          className="table-link"
+          className="table-link min-h-6 inline-flex items-center"
           onClick={() => onSelect(r)}
         >
           {r.name}

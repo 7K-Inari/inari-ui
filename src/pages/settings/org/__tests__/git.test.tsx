@@ -296,6 +296,15 @@ describe("GitSettingsPage (repo registry)", () => {
     }]);
   });
 
+  it("keeps repository row targets at least 24px and opens the correct drawer", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const trigger = await screen.findByRole("button", { name: "team-beta-gitops" });
+    expect(trigger).toHaveClass("min-h-6", "inline-flex", "items-center");
+    await user.click(trigger);
+    expect(await screen.findByRole("dialog", { name: /repository settings/i })).toBeInTheDocument();
+  });
+
   it("opens the per-repo drawer on row click and patches the policy", async () => {
     const user = userEvent.setup();
     renderPage();
