@@ -43,6 +43,28 @@ async function fillDetails(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe("RegisterWizardPage", () => {
+  it("uses the approved register header and action composition without creating a cluster", async () => {
+    const user = userEvent.setup();
+    const clusterCount = mockControl.getState().clusters.length;
+    renderWizard();
+
+    expect(screen.getByText("Operate / Clusters / Register")).toHaveClass(
+      "page-header-breadcrumb",
+    );
+    const back = screen.getByRole("button", { name: "Back" });
+    expect(back).toHaveClass("btn-secondary");
+    expect(back.querySelector(".icon svg[aria-hidden='true'] path")).toHaveAttribute(
+      "d",
+      "m15 18-6-6 6-6",
+    );
+    expect(
+      screen.getByRole("button", { name: "Create registration token" }),
+    ).toHaveClass("btn-accent");
+
+    await user.click(back);
+    expect(mockControl.getState().clusters).toHaveLength(clusterCount);
+  });
+
   it("validates the cluster name format", async () => {
     const user = userEvent.setup();
     renderWizard();

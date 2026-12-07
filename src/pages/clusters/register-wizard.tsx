@@ -16,6 +16,8 @@ import { useTenant } from "@/tenant/tenant-context";
 import { tenantLink } from "@/tenant/tenant-link";
 import { ClusterStatusBadge } from "@/pages/clusters/status-badge";
 import { ActionErrorNotice } from "@/components/limit-exceeded";
+import { PageHeader } from "@/components/page-header";
+import { Icon } from "7k-design-system/react";
 
 const NAME_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 const WAIT_TIMEOUT_MS = 10 * 60_000;
@@ -249,13 +251,11 @@ export function RegisterWizardPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <div>
-        <h1 className="page-header-title">Register cluster</h1>
-        <p className="text-sm u-muted">
-          Connect a Kubernetes cluster to Inari. The agent dials out — no inbound access or
-          kubeconfig required.
-        </p>
-      </div>
+      <PageHeader
+        breadcrumb="Operate / Clusters / Register"
+        title="Register cluster"
+        lede="Connect a Kubernetes cluster to Inari. The agent dials out — no inbound access or kubeconfig required."
+      />
       <Stepper steps={STEPS} current={step} />
 
       {step === 0 && (
@@ -293,10 +293,10 @@ export function RegisterWizardPage() {
               </div>
               {submitError != null && <ActionErrorNotice error={submitError} fallback="Failed to register cluster" />}
               <div className="flex justify-end gap-2">
-                <Button variant="ghost" type="button" onClick={() => navigate(-1)}>
-                  Cancel
+                <Button variant="secondary" type="button" onClick={() => navigate(-1)}>
+                  <Icon name="chevron-left" size={16} /> Back
                 </Button>
-                <Button type="submit" disabled={submitting || !name}>
+                <Button variant="accent" type="submit" disabled={submitting || !name}>
                   {submitting ? "Registering…" : "Create registration token"}
                 </Button>
               </div>
