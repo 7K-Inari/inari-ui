@@ -159,7 +159,12 @@ function scenario(definition: Scenario): void {
     await expect(definition.ready(page)).toBeVisible();
     await audit(page);
 
-    if (test.info().project.name === "desktop") {
+    // Local nonvisual diagnostics must never create missing baselines. CI and
+    // the UI baselines workflow leave this unset and always exercise snapshots.
+    if (
+      test.info().project.name === "desktop" &&
+      process.env.M1W5_NONVISUAL !== "1"
+    ) {
       await expect(page).toHaveScreenshot(`${definition.id}.png`, {
         fullPage: true,
         animations: "disabled",
