@@ -76,6 +76,7 @@ export function GitSettingsPage() {
 
       {!error && loading && !repos && (
         <div className="space-y-2" aria-busy="true">
+          <span className="mono-label" role="status">Loading repositories…</span>
           {Array.from({ length: 4 }, (_, i) => (
             <Skeleton key={i} height={48} />
           ))}

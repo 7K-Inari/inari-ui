@@ -210,6 +210,28 @@ describe("GitSettingsPage (repo registry)", () => {
     });
   });
 
+  it("shows four skeleton rows with a visible loading status", async () => {
+    const { http, HttpResponse } = await import("msw");
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    mockServer.use(http.get("*/api/v1/tenants/acme/git-repos", async () => {
+      await gate;
+      return HttpResponse.json({ repos: [] });
+    }));
+    renderPage();
+    try {
+      const label = await screen.findByText("Loading repositories…");
+      expect(label).toHaveClass("mono-label");
+      expect(label).toHaveAttribute("role", "status");
+      const group = label.closest<HTMLElement>("[aria-busy='true']")!;
+      expect(group.querySelectorAll(".skeleton")).toHaveLength(4);
+    } finally {
+      release();
+    }
+    expect(await screen.findByText("No repositories registered")).toBeInTheDocument();
+    expect(screen.queryByText("Loading repositories…")).not.toBeInTheDocument();
+  });
+
   it("shows an empty state when no repos are registered", async () => {
     // globex has no repos — render with a different tenant mock.
     const tenantModule = await import("@/tenant/tenant-context");
