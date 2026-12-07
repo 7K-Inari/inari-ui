@@ -133,7 +133,12 @@ describe("GitSettingsPage (repo registry)", () => {
     renderPage();
     await screen.findByText("baseline");
     await user.click(screen.getByRole("button", { name: /register existing/i }));
-    expect(await screen.findByText(/register existing repository/i)).toBeInTheDocument();
+    const modal = await screen.findByRole("dialog", { name: /register existing repository/i });
+    expect(within(modal).getByRole("button", { name: "Cancel" })).toHaveClass("btn-secondary");
+    expect(within(modal).getByRole("button", { name: "Register Repo" })).toHaveClass("btn-glow-accent");
+    await user.click(within(modal).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: /register existing repository/i })).not.toBeInTheDocument());
+    expect(gitReposMockControl.getState().repos.acme).toHaveLength(3);
   });
 
   it("registers a new repo via the modal", async () => {
