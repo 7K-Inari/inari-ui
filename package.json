@@ -22,7 +22,7 @@
     "@rjsf/utils": "^6.8.0",
     "@rjsf/validator-ajv8": "^6.8.0",
     "@tailwindcss/vite": "^4.3.3",
-    "7k-design-system": "1.5.1-edge.aaee36b",
+    "7k-design-system": "1.5.2",
     "ajv": "^8.20.0",
     "keycloak-js": "^26.0.0",
     "lucide-react": "^1.56.0",
