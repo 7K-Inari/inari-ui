@@ -51,6 +51,7 @@ describe("ApprovalsConfigPage", () => {
     expect(screen.getAllByText("deploy").length).toBeGreaterThan(0);
     const link = screen.getByRole("link", { name: /approvals inbox/ });
     expect(link).toHaveAttribute("href", "/acme/approvals");
+    expect(link).toHaveClass("min-h-6", "inline-flex", "items-center");
   });
 
   it("saves edited thresholds via PUT", async () => {

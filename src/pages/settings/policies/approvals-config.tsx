@@ -107,7 +107,7 @@ export function ApprovalsConfigPage() {
         Pending requests are decided on the{" "}
         <Link
           to={tenantLink(tenant, "approvals")}
-          className="underline underline-offset-2 hover:u-fg"
+          className="min-h-6 inline-flex items-center underline underline-offset-2 hover:u-fg"
         >
           approvals inbox
         </Link>
