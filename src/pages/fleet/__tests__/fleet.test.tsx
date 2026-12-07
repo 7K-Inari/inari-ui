@@ -237,11 +237,55 @@ describe("RolloutDetailPage", () => {
       "/acme/fleet",
     );
 
-    const progress = screen.getByRole("progressbar");
+    const progress = screen.getByRole("progressbar", { name: "Rollout health" });
     expect(progress).toHaveAttribute("aria-valuenow", "1");
     expect(progress).toHaveAttribute("aria-valuemax", "3");
     expect(progress).toHaveClass("progress-accent");
     expect(screen.getByText("1/3 clusters healthy")).toBeInTheDocument();
+  });
+
+  it("handles zero targets while waiting for approval without a false percentage", async () => {
+    const { http, HttpResponse } = await import("msw");
+    const now = new Date().toISOString();
+    mockServer.use(
+      http.get("*/api/v1/tenants/acme/rollouts/ro-empty", () =>
+        HttpResponse.json({
+          rollout: {
+            id: "ro-empty",
+            orgId: "acme",
+            name: "empty rollout",
+            kind: "capability",
+            targetRef: "cert-manager",
+            desiredVersion: "1.16.2",
+            state: "waiting_approval",
+            stages: [
+              {
+                name: "approval-wave",
+                clusterSetIds: [],
+                maxConcurrency: "1",
+                beforeGate: { type: "approval" },
+              },
+            ],
+            currentStage: 0,
+            createdAt: now,
+          },
+        }),
+      ),
+      http.get("*/api/v1/tenants/acme/rollouts/ro-empty/targets", () =>
+        HttpResponse.json({ targets: [] }),
+      ),
+    );
+
+    renderFleet("/acme/fleet/rollouts/ro-empty");
+    expect(await screen.findByRole("heading", { name: "empty rollout" })).toBeInTheDocument();
+    expect(screen.getByText(/waiting on an approval gate/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Roll back" })).toBeInTheDocument();
+    expect(screen.getByText("0/0 clusters healthy")).toBeInTheDocument();
+
+    const progress = screen.getByRole("progressbar", { name: "Rollout health" });
+    expect(progress).toHaveAttribute("aria-valuenow", "0");
+    expect(progress).toHaveAttribute("aria-valuemax", "1");
+    expect(progress.firstChild).toHaveStyle({ width: "0%" });
   });
 
   it("shows live per-cluster stage status from targets and completes", async () => {

@@ -217,6 +217,7 @@ export function RolloutDetailPage() {
             value={healthy}
             max={Math.max(targets.length, 1)}
             variant="accent"
+            aria-label="Rollout health"
           />
           <p className="text-sm u-muted">
             {healthy}/{targets.length} clusters healthy
