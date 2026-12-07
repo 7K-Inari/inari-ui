@@ -491,7 +491,9 @@ test.describe("M1W5 approved design parity", () => {
     path: "/acme/cloud-accounts/ca-acme-prod",
     ready: (page) => page.getByRole("heading", { name: "123456789012", exact: true }),
     beforeCapture: async (page) => {
-      const link = page.getByRole("link", { name: "Cloud Accounts", exact: true });
+      const link = page
+        .getByRole("main")
+        .getByRole("link", { name: "Cloud Accounts", exact: true });
       await expect(link).toHaveAttribute("href", "/acme/cloud-accounts");
       const box = await link.boundingBox();
       expect(box).not.toBeNull();
