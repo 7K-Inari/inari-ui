@@ -93,7 +93,10 @@ export function CloudAccountDetailPage() {
       <div className="flex items-center justify-between">
         <div>
           <p className="text-xs u-muted">
-            <Link to={tenantLink(tenant, "cloud-accounts")} className="hover:underline">
+            <Link
+              to={tenantLink(tenant, "cloud-accounts")}
+              className="min-h-6 inline-flex items-center hover:underline"
+            >
               Cloud Accounts
             </Link>{" "}
             / <span className="font-mono">{account.accountId}</span>
@@ -223,6 +226,7 @@ export function CloudAccountDetailPage() {
                 <pre
                   className="max-h-72 overflow-auto rounded-md u-raised p-3 font-mono text-xs"
                   data-testid="provider-config-manifest"
+                  tabIndex={0}
                 >
                   {providerConfig.data}
                 </pre>
