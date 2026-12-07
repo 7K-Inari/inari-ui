@@ -22,7 +22,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test --update-snapshots=all
+      - run: npm run test:ui:update
       - name: commit updated baselines
         run: |
           set -euo pipefail
