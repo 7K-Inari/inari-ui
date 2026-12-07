@@ -40,8 +40,9 @@ function renderPage() {
 describe("AuditLogPage", () => {
   it("renders tenant-scoped audit events", async () => {
     renderPage();
-    expect(await screen.findByText("deploy.create")).toBeInTheDocument();
-    expect(screen.getByText("approval.decide")).toBeInTheDocument();
+    expect(screen.getByText("Govern / Audit Log")).toHaveClass("page-header-breadcrumb");
+    expect(await screen.findByText("deploy.create")).toHaveClass("badge-info");
+    expect(screen.getByText("approval.decide")).toHaveClass("badge-info");
     expect(screen.getByText("cloud-account.validate")).toBeInTheDocument();
     expect(screen.getByText("jane@acme.example")).toBeInTheDocument();
     expect(screen.getByText("instance/pg-orders")).toBeInTheDocument();
