@@ -490,6 +490,25 @@ test.describe("M1W5 approved design parity", () => {
     manifestIds: ["f86a119d-5cf8-800f-8008-d5ec67030f07"],
     path: "/acme/cloud-accounts/ca-acme-prod",
     ready: (page) => page.getByRole("heading", { name: "123456789012", exact: true }),
+    beforeCapture: async (page) => {
+      const link = page.getByRole("link", { name: "Cloud Accounts", exact: true });
+      await expect(link).toHaveAttribute("href", "/acme/cloud-accounts");
+      const box = await link.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.height).toBeGreaterThanOrEqual(24);
+    },
+    afterCapture: async (page) => {
+      const manifest = page.getByTestId("provider-config-manifest");
+      await expect(manifest).toHaveAttribute("tabindex", "0");
+      await page.keyboard.press("Tab");
+      await manifest.focus();
+      await expect(manifest).toBeFocused();
+      const focusVisible = await manifest.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return style.outlineStyle !== "none" || style.boxShadow !== "none";
+      });
+      expect(focusVisible).toBe(true);
+    },
   });
 
   scenario({
@@ -520,6 +539,15 @@ test.describe("M1W5 approved design parity", () => {
       manifestIds: [manifestId],
       path,
       ready: (page) => page.getByText(breadcrumb, { exact: true }),
+      beforeCapture: id === "settings-approvals"
+        ? async (page) => {
+            const link = page.getByRole("link", { name: /approvals inbox/i });
+            await expect(link).toHaveAttribute("href", "/acme/approvals");
+            const box = await link.boundingBox();
+            expect(box).not.toBeNull();
+            expect(box!.height).toBeGreaterThanOrEqual(24);
+          }
+        : undefined,
     });
   }
 
@@ -528,6 +556,14 @@ test.describe("M1W5 approved design parity", () => {
     manifestIds: ["f86a119d-5cf8-800f-8008-d5e2017c1146"],
     path: "/acme/settings/org/git",
     ready: (page) => text(page, "baseline"),
+    beforeCapture: async (page) => {
+      for (const name of ["baseline", "team-alpha-gitops", "team-beta-gitops"]) {
+        const trigger = page.getByRole("button", { name, exact: true });
+        const box = await trigger.boundingBox();
+        expect(box).not.toBeNull();
+        expect(box!.height).toBeGreaterThanOrEqual(24);
+      }
+    },
   });
 
   scenario({
