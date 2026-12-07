@@ -68,7 +68,7 @@ export function GitSettingsPage() {
       {error && (
         <Alert variant="danger">
           <span>Failed to load repositories: {error.message}</span>
-          <Button variant="secondary" size="sm" onClick={refetch}>
+          <Button variant="primary" size="sm" onClick={refetch}>
             Retry
           </Button>
         </Alert>

@@ -210,6 +210,26 @@ describe("GitSettingsPage (repo registry)", () => {
     });
   });
 
+  it("shows a danger error with a primary retry that recovers", async () => {
+    const { http, HttpResponse } = await import("msw");
+    let recover = false;
+    mockServer.use(http.get("*/api/v1/tenants/acme/git-repos", () => {
+      if (!recover) return HttpResponse.json({ message: "boom" }, { status: 500 });
+      return HttpResponse.json({ repos: [] });
+    }));
+    const user = userEvent.setup();
+    renderPage();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveClass("alert-danger");
+    expect(alert).toHaveTextContent("Failed to load repositories: boom");
+    const retry = within(alert).getByRole("button", { name: "Retry" });
+    expect(retry).toHaveClass("btn-primary", "btn-sm");
+    recover = true;
+    await user.click(retry);
+    expect(await screen.findByText("No repositories registered")).toBeInTheDocument();
+    expect(screen.queryByText(/Failed to load repositories:/)).not.toBeInTheDocument();
+  });
+
   it("shows four skeleton rows with a visible loading status", async () => {
     const { http, HttpResponse } = await import("msw");
     let release!: () => void;
