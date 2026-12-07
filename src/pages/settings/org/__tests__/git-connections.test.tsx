@@ -72,6 +72,7 @@ function renderPage(entry?: string) {
 describe("GitConnectionsPage", () => {
   it("lists providers and the connected account", async () => {
     renderPage();
+    expect(screen.getByText("Govern / Settings / Org / Git Connections")).toHaveClass("page-header-breadcrumb");
     expect(await screen.findByText("ada-dev")).toBeInTheDocument();
     expect(screen.getByText("GitHub")).toBeInTheDocument();
     expect(screen.getByText("GitLab")).toBeInTheDocument();

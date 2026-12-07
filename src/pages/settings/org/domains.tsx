@@ -12,7 +12,7 @@ import {
   CapabilityGate,
   useOrgCapabilities,
 } from "@/pages/settings/components/capability-gate";
-import { SettingsSectionHeader } from "@/pages/settings/components/section-header";
+import { PageHeader } from "@/components/page-header";
 import { useTenant } from "@/tenant/tenant-context";
 import { LoadingState } from "@/components/loading";
 
@@ -82,9 +82,10 @@ export function OrgDomainsPage() {
 
   return (
     <div className="space-y-4">
-      <SettingsSectionHeader
+      <PageHeader
+        breadcrumb="Govern / Settings / Org / Domains"
         title="Domains"
-        description="Email domains claimed by this organization. At login, users are routed to the organization SSO provider based on their email domain."
+        lede="Email domains claimed by this organization. At login, users are routed to the organization SSO provider based on their email domain."
         actions={
           <CapabilityGate
             capability="admin"

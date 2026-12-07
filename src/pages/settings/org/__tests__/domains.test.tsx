@@ -70,6 +70,7 @@ describe("OrgDomainsPage", () => {
   it("lists claimed domains with exact/wildcard badges", async () => {
     seedProvider();
     renderPage();
+    expect(screen.getByText("Govern / Settings / Org / Domains")).toHaveClass("page-header-breadcrumb");
     expect(await screen.findByText("acme.example")).toBeInTheDocument();
     expect(screen.getByText("*.subs.acme.example")).toBeInTheDocument();
     expect(screen.getByText("Exact")).toBeInTheDocument();
