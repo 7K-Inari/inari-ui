@@ -20,7 +20,7 @@ const stateCopy: Record<string, string> = {
   waiting_for_app: "Wait for the application instance ID or generated app commit.",
   render_pending: "Approved intent awaits the target-bound baseline pull request.",
   deploying: "The real companion is syncing. KRO/ArgoCD health does not unlock links.",
-  verification_pending: "The healthy companion awaits current folder, dashboard, datasource, access, and rule verification.",
+  verification_pending: "The healthy companion awaits current folder, dashboard, datasource, and rule verification.",
   verification_failed: "Verification failed. Previous evidence is invalid; retry when allowed.",
   expired: "Verification has expired. Run fresh verification.",
   stale: "The app, pack, target, or capability changed. Review changes and reverify.",
@@ -49,7 +49,6 @@ function ReadyVerification({ verification }: { verification: VerificationResult 
         <Badge variant="success">Folder</Badge>
         <Badge variant="success">{dashboardCount} dashboard{dashboardCount === 1 ? "" : "s"}</Badge>
         <Badge variant="success">{datasourceCount} datasource{datasourceCount === 1 ? "" : "s"}</Badge>
-        <Badge variant="success">Team access</Badge>
         <Badge variant="success">{ruleCount} rule{ruleCount === 1 ? "" : "s"}</Badge>
       </div>
     </div>
@@ -62,7 +61,6 @@ function VerificationEvidence({ verification }: { verification: VerificationResu
     { key: "folder", label: `Folder · ${checks.folder.name}`, state: checks.folder.state },
     ...(checks.dashboards ?? []).map((check) => ({ key: `dashboard-${check.uid}`, label: `Dashboard · ${check.title} (${check.uid})`, state: check.state })),
     ...(checks.datasources ?? []).map((check) => ({ key: `datasource-${check.logical}-${check.name}`, label: `Datasource · ${check.name} (${check.type})`, state: check.state })),
-    { key: "access", label: `Team access · ${checks.access.team}`, state: checks.access.state },
     ...(checks.rules ?? []).map((check) => ({ key: `rule-${check.file}-${check.evaluation}`, label: `Rule · ${check.file} (${check.evaluation})`, state: check.state })),
   ];
   return (

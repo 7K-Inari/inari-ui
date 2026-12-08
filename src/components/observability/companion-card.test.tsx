@@ -52,7 +52,6 @@ test("ready evidence includes target selection and every returned verification c
       folder: { name: "acme-inc/payments-api", uid: "folder-1", state: "passed" },
       dashboards: [{ title: "Service overview", uid: "payments-api-overview", slug: "overview", state: "passed" }],
       datasources: [{ logical: "prometheus", name: "metrics-central", type: "prometheus", state: "passed" }],
-      access: { team: "payments-api-maintainers", state: "passed" },
       rules: [{ file: "rules/availability.yaml", evaluation: "central", state: "passed" }],
     },
   };
@@ -64,7 +63,7 @@ test("ready evidence includes target selection and every returned verification c
   expect(screen.getAllByText("Folder").length).toBeGreaterThan(0);
   screen.getByText("1 dashboard");
   screen.getByText("1 datasource");
-  screen.getByText("Team access");
+  expect(screen.queryByText("Team access")).not.toBeInTheDocument();
   screen.getByText("1 rule");
 });
 test("skip offers later provision and none has no action", () => {
