@@ -4,40 +4,6 @@
  */
 
 export interface paths {
-    "/healthz": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Liveness probe */
-        get: operations["getHealth"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/readyz": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Readiness probe */
-        get: operations["getReady"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/catalog/sources": {
         parameters: {
             query?: never;
@@ -463,7 +429,8 @@ export interface paths {
         /** List org audit events, newest first (filterable by action and actor) */
         get: operations["listAuditEvents"];
         put?: never;
-        post?: never;
+        /** Append a generic audit event for an authorized machine service */
+        post: operations["ingestAuditEvent"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3050,18 +3017,9 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        HealthStatus: {
-            /** @enum {string} */
-            status: "ok";
-            version?: string;
-        };
         AWSSMProvider: {
             authSecretRef: components["schemas"]["SecretRef"];
             region: string;
-        };
-        AccessCheck: {
-            state: string;
-            team: string;
         };
         AccessInfoOutputBody: {
             /**
@@ -4472,6 +4430,32 @@ export interface components {
              */
             readonly $schema?: string;
             items: components["schemas"]["ApprovalRequest"][] | null;
+        };
+        IngestEventInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/IngestEventInputBody.json
+             */
+            readonly $schema?: string;
+            action: string;
+            actor: string;
+            eventId: string;
+            objectId: string;
+            objectType: string;
+            payload: {
+                [key: string]: unknown;
+            };
+        };
+        IngestEventOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/IngestEventOutputBody.json
+             */
+            readonly $schema?: string;
+            event: components["schemas"]["AuditEvent"];
+            replay: boolean;
         };
         InstanceObservability: {
             available: boolean;
@@ -6837,7 +6821,6 @@ export interface components {
             server: string;
         };
         VerificationChecks: {
-            access: components["schemas"]["AccessCheck"];
             dashboards: components["schemas"]["DashboardCheck"][] | null;
             datasources: components["schemas"]["DatasourceCheck"][] | null;
             folder: components["schemas"]["FolderCheck"];
@@ -6937,55 +6920,6 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    getHealth: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Service is alive. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthStatus"];
-                };
-            };
-        };
-    };
-    getReady: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Service is ready. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthStatus"];
-                };
-            };
-            /** @description Service is not ready. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthStatus"];
-                };
-            };
-        };
-    };
     listCatalogSources: {
         parameters: {
             query?: never;
@@ -8002,6 +7936,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ListEventsOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    ingestAuditEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IngestEventInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngestEventOutputBody"];
                 };
             };
             /** @description Error */
