@@ -1201,7 +1201,7 @@ test.describe("M1W5 deployment-time observability design parity", () => {
       ).toBeVisible();
       await expect(companion.getByText("LINKS 0", { exact: true })).toBeVisible();
       await expect(companion).toContainText(
-        "The healthy companion awaits current folder, dashboard, datasource, access, and rule verification.",
+        "The healthy companion awaits current folder, dashboard, datasource, and rule verification.",
       );
       await expect(companion).toContainText(APP_DIGEST);
       await expect(companion).toContainText(PACK_DIGEST);
