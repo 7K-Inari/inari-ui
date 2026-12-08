@@ -1,5 +1,93 @@
 # Changelog
 
+## [2.2.0](https://github.com/7K-Inari/inari-ui/compare/v2.1.1...v2.2.0) (2026-12-08)
+
+
+### Features
+
+* add accessible catalog detail tabs ([1239942](https://github.com/7K-Inari/inari-ui/commit/123994217c143e2668bd6c29344094bd71de174a))
+* add addon edit cancel action ([e1695c1](https://github.com/7K-Inari/inari-ui/commit/e1695c1bd9c2c0402e8293555ebb615694dbe6da))
+* add all-tenants organization action ([dded20d](https://github.com/7K-Inari/inari-ui/commit/dded20dea8b64ca4d03ec728c925eaf66de8c675))
+* add approved resources navigation routes ([1946c97](https://github.com/7K-Inari/inari-ui/commit/1946c97d2019a612752fe8fd611e43bc3fac2262))
+* add available-data template filtering ([62fee98](https://github.com/7K-Inari/inari-ui/commit/62fee98989cf2e149cc4e1a7114f83ec3b805866))
+* add deployment-time observability UX ([5e52767](https://github.com/7K-Inari/inari-ui/commit/5e52767a9885816d789568458222154fbf017b87))
+* add extension install shortcut ([c500e36](https://github.com/7K-Inari/inari-ui/commit/c500e3691792fc4273e18bf165f49f0a26b80cd2))
+* add fleet status summary ([c1ff157](https://github.com/7K-Inari/inari-ui/commit/c1ff1570c454856e04d8bea336d1cd73f58f67e2))
+* add graceful plan limit notices ([7aedec0](https://github.com/7K-Inari/inari-ui/commit/7aedec00c13777a64a3fefb90bfbb2a15b2f155b))
+* add graceful plan limit notices ([f155692](https://github.com/7K-Inari/inari-ui/commit/f155692e33e9a29a5a0a7522418567ce67b5d865))
+* add observability plan and companion components ([fb35d2e](https://github.com/7K-Inari/inari-ui/commit/fb35d2e70f62dba18311b4f634cda82ef40337e1))
+* add rollout health progress ([6de7722](https://github.com/7K-Inari/inari-ui/commit/6de7722d566837517446f93b77df1c3ee0ecfca8))
+* add verification policy and run status UI ([2efdb74](https://github.com/7K-Inari/inari-ui/commit/2efdb74c9cfafa1f1e79a545f448764267535c99))
+* adopt shared design system layout contracts ([eba5f21](https://github.com/7K-Inari/inari-ui/commit/eba5f2144782b98a990ba578fa629b1691bff2f4))
+* align access navigation ([a833afa](https://github.com/7K-Inari/inari-ui/commit/a833afa93d64ad6eab52b8b591756286a716b597))
+* align addon adoption dialog actions ([055b090](https://github.com/7K-Inari/inari-ui/commit/055b0904d12553fbf9a5ca9e8096409000a82cab))
+* align approval decision modal with approved design ([f35c336](https://github.com/7K-Inari/inari-ui/commit/f35c3364a03dea48cf1bb551704ee1e19d38d491))
+* align audit log presentation ([fb30f49](https://github.com/7K-Inari/inari-ui/commit/fb30f49e1115d01e0ef864232ad9bd6e1d8c97ac))
+* align catalog cards and error recovery ([25664b8](https://github.com/7K-Inari/inari-ui/commit/25664b854597268f246a2592df2f19a9597cf836))
+* align cloud account status header ([a2d0fea](https://github.com/7K-Inari/inari-ui/commit/a2d0fea3d83627379587e3be67f9735c5db02e85))
+* align cluster addons managed view ([a62604b](https://github.com/7K-Inari/inari-ui/commit/a62604b660bf3c704687308ee8d5dc4a05f2274b))
+* align cluster status presentation ([702b027](https://github.com/7K-Inari/inari-ui/commit/702b027f42eb6136a41b03160e7f14533d6ef038))
+* align deploy wizard actions and resource links ([9dd09df](https://github.com/7K-Inari/inari-ui/commit/9dd09df6c62046f2b9c82d2a1bcdf6fd1bec1381))
+* align empty git repository actions ([5df5263](https://github.com/7K-Inari/inari-ui/commit/5df5263d531a95ee93c5faf755bdea8afccf64ee))
+* align git repository defaults ([c9cecea](https://github.com/7K-Inari/inari-ui/commit/c9ceceadd0d82c038534896f3c3a62910c5d07cb))
+* align git repository retry action ([7e7fd59](https://github.com/7K-Inari/inari-ui/commit/7e7fd59e70627a44f46ef9c467ccef4023d69b4e))
+* align gitops template picker ([d7ead14](https://github.com/7K-Inari/inari-ui/commit/d7ead1473d959746066dbbd13d59d0ddf77d94e6))
+* align identity settings headers ([ea700de](https://github.com/7K-Inari/inari-ui/commit/ea700deac27492a755d4a7eca75361fa7a0e8946))
+* align notification and token headers ([12dd385](https://github.com/7K-Inari/inari-ui/commit/12dd3853642af7d03df2be588bc46839704da79d))
+* align observability screens with approved boards ([9d35d9a](https://github.com/7K-Inari/inari-ui/commit/9d35d9a19d0ef0221c5dc897b0f64f28d5117ec9))
+* align organization onboarding composition ([084e1d3](https://github.com/7K-Inari/inari-ui/commit/084e1d3e91e51c4ed15b41759b04b47f0ad39040))
+* align organization settings headers ([83350c8](https://github.com/7K-Inari/inari-ui/commit/83350c8f9a7287e3180460634d6bbebe5f5cd060))
+* align overview composition and resource links ([23e3cfa](https://github.com/7K-Inari/inari-ui/commit/23e3cfa709a8998dbea00090127373571c1227bb))
+* align platform header ([3adc28a](https://github.com/7K-Inari/inari-ui/commit/3adc28a7bfe6167108259557a42d2de64c267420))
+* align policy settings headers ([03e8b11](https://github.com/7K-Inari/inari-ui/commit/03e8b1146c8602358390f389f8916dc30824d1a5))
+* align register wizard with approved design ([1a3eeee](https://github.com/7K-Inari/inari-ui/commit/1a3eeeee48ae36d6966da5121d92224d3e7e1910))
+* align repo badges and delete return paths ([6204d22](https://github.com/7K-Inari/inari-ui/commit/6204d221de24753b3102dcd58e64ca553ae828d1))
+* align repository deletion dialogs ([a14a530](https://github.com/7K-Inari/inari-ui/commit/a14a530bf73c8cf47245e02cf3ce834bdbe45268))
+* align repository drawer actions ([7eeb741](https://github.com/7K-Inari/inari-ui/commit/7eeb741f13f84c0b36fcc9eaebd1527d563efba1))
+* align repository registration actions ([38f602d](https://github.com/7K-Inari/inari-ui/commit/38f602dcfff629476903b9702e45e3c9fc8015e2))
+* align resource filtering and route links ([841ff86](https://github.com/7K-Inari/inari-ui/commit/841ff86de0ab32214d28a1bb19c148918c535fc5))
+* align shell with approved topbar composition ([499ee32](https://github.com/7K-Inari/inari-ui/commit/499ee321c04ade13130251866c637a8338da7be8))
+* align tenant zones header ([80cadce](https://github.com/7K-Inari/inari-ui/commit/80cadcec0b21cab06a8f259568e147737018aa34))
+* clarify addon prune confirmation ([d43f8af](https://github.com/7K-Inari/inari-ui/commit/d43f8af87726454c0e03b14de9490529b32af9ff))
+* consume deploy artifact digest contract ([d59224e](https://github.com/7K-Inari/inari-ui/commit/d59224e6e5699a98fb3b1fb6ccf63e735ddc6794))
+* explain discovered addon adoption ([c3a2d9b](https://github.com/7K-Inari/inari-ui/commit/c3a2d9baf91445792dd16a1746ee64a47255572e))
+* **extensions:** preflight UI contract compatibility ([8808531](https://github.com/7K-Inari/inari-ui/commit/880853106dfa68aadf25ffbeeb5c319988b16b36))
+* **extensions:** preflight UI contract compatibility ([72cfe46](https://github.com/7K-Inari/inari-ui/commit/72cfe46031aaca2b4b0bf4a80da4ddcb0729d7f6))
+* finish observability template and mobile parity ([a99703b](https://github.com/7K-Inari/inari-ui/commit/a99703beeac42e3c709dfe69c8977ba549003f3d))
+* label git repository loading state ([831f226](https://github.com/7K-Inari/inari-ui/commit/831f226f6357651c559a87e58d5d480ea514a9be))
+* sync approved Penpot screens and design-system edges ([b55aed2](https://github.com/7K-Inari/inari-ui/commit/b55aed29523f907bfb0f1f9f01672d28ffb9a3c2))
+* transcribe observability review boards ([d7c832d](https://github.com/7K-Inari/inari-ui/commit/d7c832dba94e0f05012e5f61618b160669ee15d7))
+* **ui:** add verification policy and run status surfaces ([306ecfb](https://github.com/7K-Inari/inari-ui/commit/306ecfb0a00a93d58c2e708a051c6d505795a8a3))
+* wire deployment observability wizards ([f4cca44](https://github.com/7K-Inari/inari-ui/commit/f4cca44c3b14973449290fea564b970869a089d0))
+
+
+### Bug Fixes
+
+* align catalog chart action with approved design ([a520c97](https://github.com/7K-Inari/inari-ui/commit/a520c97ac41b2b7241d986fc47a82f3916f36777))
+* **api:** sync server 4.1.1 contract ([7dee208](https://github.com/7K-Inari/inari-ui/commit/7dee20867eff9f67d965d48a12260a1687705731))
+* **api:** sync server 4.1.1 contract ([d332390](https://github.com/7K-Inari/inari-ui/commit/d332390c7f027b9bd2ea1f3efaaa9f6534fa76e7))
+* enlarge approvals inbox mobile target ([822c951](https://github.com/7K-Inari/inari-ui/commit/822c95197ea66ff3f7925b49799ece9010f24c00))
+* enlarge repository row mobile targets ([088ff6d](https://github.com/7K-Inari/inari-ui/commit/088ff6db715d9fa152e643db836c74cf9de07520))
+* harden deliver filters and approval decisions ([527fade](https://github.com/7K-Inari/inari-ui/commit/527fade3f7274f4ba16dac73d0530820e3e53fb9))
+* improve cloud account detail accessibility ([6bcc297](https://github.com/7K-Inari/inari-ui/commit/6bcc2976b5d43629c60b239a27f40125c6c10481))
+* keep repo drawer open beneath delete modal ([92deb7e](https://github.com/7K-Inari/inari-ui/commit/92deb7e01bbbcbed6e8bab8cccb94ba3b731cce8))
+* name rollout health progress ([38cb76c](https://github.com/7K-Inari/inari-ui/commit/38cb76c6028824a55583910fc0350f048ef18a2e))
+* preserve literal resource search text ([35271ab](https://github.com/7K-Inari/inari-ui/commit/35271ab9e45ffd6b4f22380d2a394e0ac7e9233a))
+* preserve org defaults save errors ([3a06367](https://github.com/7K-Inari/inari-ui/commit/3a06367a5ff936fa2bbc313f0089bdeac2b8fda5))
+* refresh merged trusted source contract ([72c6bde](https://github.com/7K-Inari/inari-ui/commit/72c6bdec55283423855ed73434d0b8f75d9e2ceb))
+* remove duplicate repo option names ([baefb97](https://github.com/7K-Inari/inari-ui/commit/baefb975207a405aa05590bbe3cb3f69f550ea71))
+* reset observability selection on target change ([d4e2f26](https://github.com/7K-Inari/inari-ui/commit/d4e2f26dd13e2f72b825fb2ae4580557fed8fa43))
+* review edited existing-instance observability plans ([c0c7dbe](https://github.com/7K-Inari/inari-ui/commit/c0c7dbe283ab1676d9b61916f75c39f3def602fd))
+* show source health and package versions ([a8f6cb7](https://github.com/7K-Inari/inari-ui/commit/a8f6cb7f7fffa2daf344f6fbd13c60ce99516eb3))
+* show trusted source health and package versions ([c640977](https://github.com/7K-Inari/inari-ui/commit/c640977a66188eb62af54b5a65846133c9393d8f))
+* truncate long tenant context in shell ([c7a1439](https://github.com/7K-Inari/inari-ui/commit/c7a14394bf1305a58db0d14bf743655cc865c0c9))
+* **ui:** derive spec digest server-side and stabilize run status polling ([6b193c4](https://github.com/7K-Inari/inari-ui/commit/6b193c46374b247d1e36496a990f32030a3bc53a))
+
+
+### Code Refactoring
+
+* stabilize template and route composition ([e6c801d](https://github.com/7K-Inari/inari-ui/commit/e6c801dba6f080c5874f9ea5e4cf8d5d162ea42c))
+
 ## [2.1.1](https://github.com/7K-Inari/inari-ui/compare/v2.1.0...v2.1.1) (2026-11-14)
 
 
