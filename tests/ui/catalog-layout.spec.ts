@@ -41,7 +41,9 @@ test("catalog uses a compact filter row and semantic card metadata", async ({ pa
     };
   });
   expect(Math.abs(sourceLayout.available - sourceLayout.occupied)).toBeLessThanOrEqual(1);
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(10, 10, 13)");
   const firstCard = page.locator(".catalog-card").first();
+  await expect(firstCard).toHaveCSS("background-color", "rgb(19, 19, 24)");
   await expect(firstCard.locator(".catalog-card-desc")).toHaveCSS("-webkit-line-clamp", "2");
   expect(await firstCard.locator(".badge-neutral").count()).toBeGreaterThan(0);
 

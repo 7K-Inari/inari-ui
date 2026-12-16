@@ -19,7 +19,7 @@
 
 /* App-level layout pieces built on 7k-design-system tokens */
 body {
-  background: var(--bg-void);
+  background: var(--bg-base);
   color: var(--text-primary);
 }
 
