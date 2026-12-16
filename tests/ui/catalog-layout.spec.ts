@@ -26,6 +26,17 @@ test("catalog uses a compact filter row and semantic card metadata", async ({ pa
   await expect(allSources).toHaveAttribute("aria-pressed", "true");
   await expect(allSources).toHaveCSS("border-top-color", "rgb(238, 86, 13)");
   await expect(allSources).toHaveCSS("color", "rgb(238, 86, 13)");
+  await expect(allSources).toHaveCSS("flex-grow", "1");
+  await expect(selects.first()).toHaveCSS("flex-grow", "1");
+  const sourceLayout = await filter.locator(".tag-group").evaluate((group) => {
+    const children = Array.from(group.children).map((child) => child.getBoundingClientRect());
+    const gap = Number.parseFloat(getComputedStyle(group).columnGap);
+    return {
+      available: group.getBoundingClientRect().width,
+      occupied: children.reduce((sum, child) => sum + child.width, 0) + gap * (children.length - 1),
+    };
+  });
+  expect(Math.abs(sourceLayout.available - sourceLayout.occupied)).toBeLessThanOrEqual(1);
   const firstCard = page.locator(".catalog-card").first();
   await expect(firstCard.locator(".catalog-card-desc")).toHaveCSS("-webkit-line-clamp", "2");
   expect(await firstCard.locator(".badge-neutral").count()).toBeGreaterThan(0);

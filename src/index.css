@@ -364,9 +364,14 @@ body {
   border-color: var(--brand-primary);
   color: var(--brand-primary);
 }
+.catalog-filter-bar .tag-group .tag {
+  flex: 1 1 0;
+  justify-content: center;
+  min-width: max-content;
+}
 .catalog-filter-bar .filter-bar-select {
   order: 1;
-  flex: 0 1 160px;
+  flex: 1 1 0;
   min-width: 140px;
 }
 .catalog-filter-bar > .btn {
