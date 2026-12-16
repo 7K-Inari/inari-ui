@@ -32,6 +32,12 @@ test("catalog uses a compact filter row and semantic card metadata", async ({ pa
   await expect(gridView).toHaveAttribute("aria-pressed", "true");
   await expect(gridView).toHaveClass(/btn-primary/);
   await expect(gridView).toHaveCSS("border-top-color", "rgb(238, 86, 13)");
+  const gridRect = await gridView.boundingBox();
+  const sourceRect = await allSources.boundingBox();
+  expect(gridRect).not.toBeNull();
+  expect(sourceRect).not.toBeNull();
+  expect(sourceRect!.height).toBe(40);
+  expect(sourceRect!.height).toBe(gridRect!.height);
   const sourceLayout = await filter.locator(".tag-group").evaluate((group) => {
     const children = Array.from(group.children).map((child) => child.getBoundingClientRect());
     const gap = Number.parseFloat(getComputedStyle(group).columnGap);

@@ -355,6 +355,8 @@ body {
   flex: 1 1 auto;
 }
 .catalog-filter-bar .tag {
+  min-height: 40px;
+  padding: 0 var(--space-4);
   background: var(--bg-raised);
   color: var(--text-secondary);
   border: 1px solid var(--border-strong);
