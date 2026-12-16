@@ -4,26 +4,16 @@
 @import 'tailwindcss';
 @config '../tailwind.config.ts';
 
-/*
-  The default border color has changed to `currentcolor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
-
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
+/* Tailwind v4 defaults bare borders to currentColor. Keep border widths
+   compatible while routing their color through the active DS theme instead of
+   the old light-gray fallback that produces white outlines on dark panels. */
 @layer base {
-  :root {
-    /* v3's preflight default border color (gray-200); without this the v4
-       fallback (currentcolor) shifts every bare `border` element. */
-    --color-gray-200: #e5e7eb;
-  }
   *,
   ::after,
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-gray-200, #e5e7eb);
+    border-color: var(--border-default);
   }
 }
 
@@ -31,6 +21,31 @@
 body {
   background: var(--bg-void);
   color: var(--text-primary);
+}
+
+/* DS cards supply the surface; Inari's approved screens compose them with a
+   consistent 16px inset. Lists and empty states inside a panel use semantic
+   dividers rather than the legacy paper-white standalone-list treatment. */
+.card {
+  padding: var(--space-4);
+}
+.card .list {
+  border: 0;
+  background: transparent;
+}
+.card .list-item {
+  padding: 12px 0;
+  border-bottom-color: var(--border-default);
+  color: var(--text-primary);
+}
+.card .list > li:not(:last-child) > .list-item {
+  border-bottom: 1px solid var(--border-default);
+}
+.card .list-item:hover {
+  background: var(--bg-translucent);
+}
+.card .empty {
+  border: 1px dashed var(--border-strong);
 }
 
 /* Generic page-header/filter composition lives in the design system.
@@ -598,6 +613,33 @@ button.menu-item {
   .stat-row {
     grid-template-columns: repeat(4, 1fr);
   }
+  .stat-row-two {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.stat-card {
+  position: relative;
+  min-height: 90px;
+  padding: 16px 16px 24px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+.stat-card::after {
+  content: "";
+  position: absolute;
+  left: 16px;
+  bottom: 12px;
+  width: 24px;
+  height: 2px;
+  background: var(--brand-primary);
+}
+.stat-card .stat-value,
+.stat-card.stat-accent .stat-value {
+  color: var(--text-primary);
+}
+.stat-card .stat-label {
+  color: var(--text-tertiary);
 }
 .mono-data {
   font-family: var(--font-mono);

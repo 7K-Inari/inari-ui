@@ -350,6 +350,51 @@ test.describe("M1W5 approved design parity", () => {
     manifestIds: ["f86a119d-5cf8-800f-8008-d5e474df085f"],
     path: "/all/overview",
     ready: (page) => page.getByRole("heading", { name: "All tenants", exact: true }),
+    beforeCapture: async (page) => {
+      const statRow = page.getByTestId("all-tenants-stat-row");
+      const gridTracks = await statRow.evaluate((element) =>
+        getComputedStyle(element).gridTemplateColumns.split(" ").filter(Boolean),
+      );
+      expect(gridTracks).toHaveLength(2);
+      const stats = statRow.locator(".stat");
+      await expect(stats).toHaveCount(2);
+      await expect(stats.first()).toHaveClass(/stat-card/);
+      await expect(stats.first()).toHaveCSS("background-color", "rgb(19, 19, 24)");
+      await expect(stats.first()).toHaveCSS("padding-top", "16px");
+      const accent = await stats.first().evaluate((element) => {
+        const style = getComputedStyle(element, "::after");
+        return { background: style.backgroundColor, height: style.height };
+      });
+      expect(accent).toEqual({ background: "rgb(238, 86, 13)", height: "2px" });
+
+      const panel = page.getByTestId("tenant-list-panel");
+      await expect(panel).toHaveClass(/card-static/);
+      await expect(panel).toHaveCSS("background-color", "rgb(19, 19, 24)");
+      await expect(panel).toHaveCSS("padding", "16px");
+      await expect(panel).toHaveCSS("border-top-color", "rgba(255, 255, 255, 0.1)");
+      await expect(panel.locator("ul.list")).toHaveCSS("border-top-width", "0px");
+      await expect(panel.locator(".badge-neutral")).toHaveCount(2);
+      const tenantRows = panel.locator("ul.list > li");
+      await expect(tenantRows).toHaveCount(2);
+      await expect(tenantRows.nth(0).locator(".list-item")).toHaveCSS(
+        "border-bottom-width",
+        "1px",
+      );
+      await expect(tenantRows.nth(1).locator(".list-item")).toHaveCSS(
+        "border-bottom-width",
+        "0px",
+      );
+
+      const borderColor = await page.evaluate(() => {
+        const probe = document.createElement("div");
+        probe.className = "border";
+        document.body.appendChild(probe);
+        const value = getComputedStyle(probe).borderTopColor;
+        probe.remove();
+        return value;
+      });
+      expect(borderColor).toBe("rgba(255, 255, 255, 0.1)");
+    },
   });
 
   scenario({

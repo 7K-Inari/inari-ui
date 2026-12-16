@@ -426,19 +426,22 @@ export function FleetOverviewPage() {
 
       <div className="stat-row" data-testid="fleet-stat-row">
         <Stat
+          className="stat-card"
           value={clusters.data !== null && !clusters.error ? clusters.data.length : "—"}
           label="Clusters"
         />
         <Stat
+          className="stat-card"
           value={clusterSets.data !== null && !clusterSets.error ? clusterSets.data.length : "—"}
           label="Cluster Sets"
         />
         <Stat
+          className="stat-card"
           value={activeRollouts?.length ?? "—"}
           label="Rolling updates"
           accent={activeRollouts !== null && activeRollouts.length > 0}
         />
-        <Stat value={unresolvedDrift?.length ?? "—"} label="Drifted" />
+        <Stat className="stat-card" value={unresolvedDrift?.length ?? "—"} label="Drifted" />
       </div>
 
       <div className="tabs" role="tablist" aria-label="Fleet sections">

@@ -51,6 +51,11 @@ describe("FleetOverviewPage", () => {
       expect(fleetStat("Drifted")).toHaveTextContent("2");
     });
     expect(fleetStat("Rolling updates")).toHaveClass("stat-accent");
+    expect(
+      Array.from(screen.getByTestId("fleet-stat-row").children).every((stat) =>
+        stat.classList.contains("stat-card"),
+      ),
+    ).toBe(true);
     expect(screen.getByRole("tab", { name: "ClusterSets" })).toHaveClass(
       "tab",
       "tab-accent",

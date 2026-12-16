@@ -37,9 +37,9 @@ export function AllTenantsHome() {
         title="All tenants"
         actions={<Link to="/create-organization" className="btn btn-accent">Create organization</Link>}
       />
-      <div className="stat-row" data-testid="all-tenants-stat-row">
-        <Stat value={tenants.length} label="Tenants" />
-        <Stat value={pending} label="Pending approvals" accent={pending > 0} />
+      <div className="stat-row stat-row-two" data-testid="all-tenants-stat-row">
+        <Stat className="stat-card" value={tenants.length} label="Tenants" />
+        <Stat className="stat-card" value={pending} label="Pending approvals" accent={pending > 0} />
       </div>
       <TenantStrip state={tenantsState} />
       {tenants.length > 0 && (
