@@ -25,7 +25,12 @@ export function TenantSwitcher() {
     icon: React.ReactNode,
     text: string,
   ) => (
-    <button type="button" role="menuitem" className="menu-item" onClick={onSelect}>
+    <button
+      type="button"
+      role="menuitem"
+      className={`menu-item${active ? " active" : ""}`}
+      onClick={onSelect}
+    >
       {icon}
       <span className="tenant-switcher-item-label">{text}</span>
       {active && <Check size={14} className="tenant-switcher-check" aria-hidden="true" />}
