@@ -137,7 +137,9 @@ describe("CatalogBrowsePage", () => {
     renderPage();
     await screen.findAllByText("PostgreSQL on AWS");
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Grid view")).toHaveClass("btn-primary");
     await user.click(screen.getByLabelText("List view"));
+    expect(screen.getByLabelText("List view")).toHaveClass("btn-primary");
     expect(await screen.findByRole("table")).toBeInTheDocument();
     expect(screen.getAllByText("database").length).toBeGreaterThan(0);
     await user.click(screen.getByLabelText("Grid view"));

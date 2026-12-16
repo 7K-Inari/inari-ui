@@ -153,7 +153,7 @@ export function CatalogBrowsePage() {
         <div className="btn-group filter-bar-view" role="group" aria-label="View mode">
           <button
             type="button"
-            className={`btn btn-icon ${state.view === "grid" ? "btn-secondary" : "btn-ghost"}`}
+            className={`btn btn-icon ${state.view === "grid" ? "btn-primary" : "btn-ghost"}`}
             aria-label="Grid view"
             aria-pressed={state.view === "grid"}
             onClick={() => update({ view: "grid" })}
@@ -162,7 +162,7 @@ export function CatalogBrowsePage() {
           </button>
           <button
             type="button"
-            className={`btn btn-icon ${state.view === "list" ? "btn-secondary" : "btn-ghost"}`}
+            className={`btn btn-icon ${state.view === "list" ? "btn-primary" : "btn-ghost"}`}
             aria-label="List view"
             aria-pressed={state.view === "list"}
             onClick={() => update({ view: "list" })}
