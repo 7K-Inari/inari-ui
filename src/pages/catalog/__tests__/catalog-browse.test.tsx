@@ -49,6 +49,20 @@ describe("CatalogBrowsePage", () => {
     expect(screen.getAllByText("Platform").length).toBeGreaterThan(0);
   });
 
+  it("uses the catalog-specific compact filter and semantic card metadata", async () => {
+    const { container } = renderPage();
+    await screen.findAllByText("PostgreSQL on AWS");
+
+    expect(container.querySelector(".filter-bar")).toHaveClass("catalog-filter-bar");
+    expect(container.querySelectorAll(".filter-bar-select")).toHaveLength(3);
+
+    const titles = screen.getAllByRole("link", { name: "PostgreSQL on AWS" });
+    const coreTitle = titles.find((link) => link.getAttribute("href") === "/acme/catalog/core/postgresql-aws")!;
+    const card = coreTitle.closest<HTMLElement>(".catalog-card")!;
+    expect(within(card).getByText("stable")).toHaveClass("badge", "badge-neutral");
+    expect(within(card).getByText("database")).toHaveClass("badge", "badge-neutral");
+  });
+
   it("keeps direct OCI deployment as a secondary tenant-scoped action", async () => {
     renderPage();
     await screen.findAllByText("PostgreSQL on AWS");

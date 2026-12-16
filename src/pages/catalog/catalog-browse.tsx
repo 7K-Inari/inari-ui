@@ -7,7 +7,7 @@ import type { CatalogFilters } from "@/api/catalog";
 import { listClusters } from "@/api/clusters";
 import { useAsyncResource } from "@/api/hooks";
 import type { CatalogItemSummary, CatalogSort } from "@/api/types";
-import { Alert, Button, Card, Skeleton } from "7k-design-system/react";
+import { Alert, Badge, Button, Card, Skeleton } from "7k-design-system/react";
 
 import { FilterBar } from "@/components/filter-bar";
 import { SourceBadge } from "@/components/catalog/source-badge";
@@ -109,6 +109,7 @@ export function CatalogBrowsePage() {
       <PageHeader breadcrumb="Deliver / Catalog" title="Catalog" stackActionsOnMobile actions={<Link className="btn btn-secondary btn-accent-outline w-full sm:w-auto" to={tenantLink(tenant, "catalog/deploy-chart")}>Deploy OCI chart</Link>} />
 
       <FilterBar
+        className="catalog-filter-bar"
         searchParam="q"
         searchPlaceholder="Search catalog…"
         searchAriaLabel="Search catalog"
@@ -282,17 +283,17 @@ function CatalogCard({ item, tenant }: { item: CatalogItemSummary; tenant: strin
         <p className="catalog-card-desc">{item.description}</p>
         <div className="catalog-card-meta">
           {item.scope && <TemplateScopeBadge scope={item.scope} />}
-          {item.category && <span className="tag">{item.category}</span>}
+          {item.category && <Badge variant="neutral">{item.category}</Badge>}
           {item.latestVersion ? (
             <>
               <span className="code-inline">v{item.latestVersion}</span>
-              {item.latestChannel && <span className="tag">{item.latestChannel}</span>}
+              {item.latestChannel && <Badge variant="neutral">{item.latestChannel}</Badge>}
             </>
           ) : (
             <span aria-label="no version published">—</span>
           )}
         </div>
-        <div className="mt-auto space-y-3 pt-3">
+        <div className="mt-auto space-y-3">
           <CatalogCardSlots item={item} />
           <div className="flex items-center justify-between gap-2">
             <span className="mono-caption">

@@ -26,6 +26,7 @@ interface FilterBarProps {
   tags?: { param: string; items: FilterBarTag[] };
   selects?: FilterBarSelect[];
   children?: React.ReactNode;
+  className?: string;
 }
 
 export function FilterBar({
@@ -37,6 +38,7 @@ export function FilterBar({
   tags,
   selects = [],
   children,
+  className,
 }: FilterBarProps) {
   const [params, setParams] = useSearchParams();
 
@@ -76,11 +78,12 @@ export function FilterBar({
   };
 
   return (
-    <div className="filter-bar">
+    <div className={`filter-bar${className ? ` ${className}` : ""}`}>
       {tags && (
         <div className="tag-group" role="group" aria-label="Quick filters">
           {tags.items.map((t) => {
-            const active = (params.get(tags.param) ?? "") === t.value;
+            const selected = params.get(tags.param);
+            const active = t.value === "all" ? !selected || selected === "all" : selected === t.value;
             return (
               <button
                 key={t.value}
@@ -112,21 +115,22 @@ export function FilterBar({
         />
       </div>
       {selects.map((s) => (
-        <Select
-          key={s.param}
-          value={params.get(s.param) ?? "all"}
-          onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-            setParam(s.param, e.target.value)
-          }
-          aria-label={s.label}
-        >
-          <option value="all">{s.allLabel ?? s.label}</option>
-          {s.options.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </Select>
+        <div key={s.param} className="filter-bar-select">
+          <Select
+            value={params.get(s.param) ?? "all"}
+            onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
+              setParam(s.param, e.target.value)
+            }
+            aria-label={s.label}
+          >
+            <option value="all">{s.allLabel ?? s.label}</option>
+            {s.options.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </Select>
+        </div>
       ))}
       {children}
       {activeCount > 0 && (

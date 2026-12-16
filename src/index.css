@@ -273,9 +273,11 @@ body {
 }
 .catalog-card-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
+  padding-bottom: 8px;
 }
 .catalog-card-title {
   font-weight: 600;
@@ -286,11 +288,25 @@ body {
   flex-direction: column;
   gap: 12px;
   flex: 1;
+  padding: 12px 0 0;
 }
 .catalog-card-desc {
+  margin: 0;
   font-size: 0.875rem;
+  line-height: 1.5;
   color: var(--text-secondary);
   flex: 1;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.catalog-card .code-inline {
+  padding: 1px 6px;
+  background: var(--bg-raised);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
 }
 .catalog-card-meta {
   display: flex;
@@ -322,6 +338,39 @@ body {
 }
 .filter-bar-view {
   margin-left: auto;
+}
+/* Catalog uses a full-width search row, then a compact row of view/source/
+   facet controls. Other FilterBar consumers keep the generic DS layout. */
+.catalog-filter-bar .filter-bar-search {
+  order: -2;
+  flex: 0 0 100%;
+  max-width: none;
+}
+.catalog-filter-bar .filter-bar-view {
+  order: -1;
+  margin-left: 0;
+}
+.catalog-filter-bar .tag-group {
+  order: 0;
+  flex: 1 1 auto;
+}
+.catalog-filter-bar .tag {
+  background: var(--bg-raised);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-strong);
+}
+.catalog-filter-bar .tag[aria-pressed="true"] {
+  background: var(--brand-primary-subtle);
+  border-color: var(--brand-primary);
+  color: var(--brand-primary);
+}
+.catalog-filter-bar .filter-bar-select {
+  order: 1;
+  flex: 0 1 160px;
+  min-width: 140px;
+}
+.catalog-filter-bar > .btn {
+  order: 2;
 }
 .settings-layout {
   display: flex;
