@@ -268,8 +268,18 @@ body {
   }
 }
 .catalog-card {
+  position: relative;
   display: flex;
   flex-direction: column;
+}
+.catalog-card::before {
+  content: "";
+  position: absolute;
+  top: 16px;
+  left: 0;
+  width: 2px;
+  height: 16px;
+  background: var(--brand-primary);
 }
 .catalog-card-header {
   display: flex;
@@ -277,18 +287,27 @@ body {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  padding-bottom: 8px;
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 .catalog-card-title {
-  font-weight: 600;
-  font-size: 16px;
+  color: var(--text-primary);
+  font-size: var(--text-h4);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.catalog-card-title:hover {
+  color: var(--brand-secondary);
 }
 .catalog-card-body {
   display: flex;
   flex-direction: column;
   gap: 12px;
   flex: 1;
-  padding: 12px 0 0;
+  padding: 8px 0 0;
 }
 .catalog-card-desc {
   margin: 0;
@@ -301,19 +320,14 @@ body {
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
-.catalog-card .code-inline {
-  padding: 1px 6px;
-  background: var(--bg-raised);
-  color: var(--text-secondary);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
-}
 .catalog-card-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  font-family: var(--font-mono);
   font-size: 12px;
+  line-height: 1.5;
   color: var(--text-tertiary);
 }
 .catalog-detail-tags {
@@ -340,7 +354,11 @@ body {
   margin-left: auto;
 }
 /* Catalog uses a full-width search row, then a compact row of view/source/
-   facet controls. Other FilterBar consumers keep the generic DS layout. */
+   facet controls. The toolbar scrolls with results instead of sticking over
+   cards; other FilterBar consumers keep the generic sticky shell behavior. */
+.catalog-filter-bar {
+  position: static;
+}
 .catalog-filter-bar .filter-bar-search {
   order: -2;
   flex: 0 0 100%;

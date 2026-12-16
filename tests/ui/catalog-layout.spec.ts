@@ -50,8 +50,15 @@ test("catalog uses a compact filter row and semantic card metadata", async ({ pa
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(10, 10, 13)");
   const firstCard = page.locator(".catalog-card").first();
   await expect(firstCard).toHaveCSS("background-color", "rgb(19, 19, 24)");
+  await expect(firstCard.locator(".catalog-card-source")).toHaveText("platform");
+  await expect(firstCard.locator(".catalog-card-title")).toHaveCSS("font-size", "24px");
+  await expect(firstCard.locator(".catalog-card-title")).toHaveCSS("color", "rgb(250, 250, 251)");
+  const cardAccent = await firstCard.evaluate((element) => {
+    const style = getComputedStyle(element, "::before");
+    return { background: style.backgroundColor, width: style.width, height: style.height };
+  });
+  expect(cardAccent).toEqual({ background: "rgb(238, 86, 13)", width: "2px", height: "16px" });
   await expect(firstCard.locator(".catalog-card-desc")).toHaveCSS("-webkit-line-clamp", "2");
-  expect(await firstCard.locator(".badge-neutral").count()).toBeGreaterThan(0);
 
   if ((page.viewportSize()?.width ?? 0) >= 1024) {
     const controls = [
@@ -84,4 +91,20 @@ test("catalog uses a compact filter row and semantic card metadata", async ({ pa
     animations: "disabled",
     maxDiffPixelRatio: 0.01,
   });
+
+  // The content pane, not the window, owns scrolling. Catalog filters must
+  // leave with the page instead of sticking over the scrolled result cards.
+  await expect(filter).toHaveCSS("position", "static");
+  const content = page.locator(".app-content");
+  await content.evaluate((element) => {
+    element.scrollTop = 0;
+  });
+  const initialY = (await filter.boundingBox())!.y;
+  await content.evaluate((element) => {
+    element.scrollTop = 1000;
+  });
+  const scrollTop = await content.evaluate((element) => element.scrollTop);
+  const scrolledY = (await filter.boundingBox())!.y;
+  expect(scrollTop).toBeGreaterThan(0);
+  expect(scrolledY).toBeCloseTo(initialY - scrollTop, 1);
 });

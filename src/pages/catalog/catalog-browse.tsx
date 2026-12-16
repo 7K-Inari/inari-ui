@@ -7,7 +7,7 @@ import type { CatalogFilters } from "@/api/catalog";
 import { listClusters } from "@/api/clusters";
 import { useAsyncResource } from "@/api/hooks";
 import type { CatalogItemSummary, CatalogSort } from "@/api/types";
-import { Alert, Badge, Button, Card, Skeleton } from "7k-design-system/react";
+import { Alert, Button, Card, Skeleton } from "7k-design-system/react";
 
 import { FilterBar } from "@/components/filter-bar";
 import { SourceBadge } from "@/components/catalog/source-badge";
@@ -271,27 +271,28 @@ export function CatalogBrowsePage() {
 }
 
 function CatalogCard({ item, tenant }: { item: CatalogItemSummary; tenant: string }) {
+  const metadata = [
+    item.category,
+    item.name,
+    item.latestVersion ? `v${item.latestVersion}` : null,
+    item.latestChannel,
+  ].filter((value): value is string => Boolean(value));
+
   return (
     <Card className="catalog-card">
       <div className="card-header catalog-card-header">
-        <Link to={tenantLink(tenant, `catalog/${item.id}`)} className="table-link catalog-card-title">
-          {item.displayName}
-        </Link>
-        <SourceBadge source={item.source} sourceId={item.sourceId} trustTier={item.trustTier} unsigned={item.unsigned} sourceState={item.sourceState} />
+        <span className="mono-label catalog-card-source">{item.source}</span>
+        <SourceBadge sourceId={item.sourceId} trustTier={item.trustTier} unsigned={item.unsigned} sourceState={item.sourceState} />
       </div>
       <div className="card-body catalog-card-body">
+        <Link to={tenantLink(tenant, `catalog/${item.id}`)} className="catalog-card-title">
+          {item.displayName}
+        </Link>
         <p className="catalog-card-desc">{item.description}</p>
         <div className="catalog-card-meta">
           {item.scope && <TemplateScopeBadge scope={item.scope} />}
-          {item.category && <Badge variant="neutral">{item.category}</Badge>}
-          {item.latestVersion ? (
-            <>
-              <span className="code-inline">v{item.latestVersion}</span>
-              {item.latestChannel && <Badge variant="neutral">{item.latestChannel}</Badge>}
-            </>
-          ) : (
-            <span aria-label="no version published">—</span>
-          )}
+          {metadata.length > 0 && <span>{metadata.join(" · ")}</span>}
+          {!item.latestVersion && <span aria-label="no version published">—</span>}
         </div>
         <div className="mt-auto space-y-3">
           <CatalogCardSlots item={item} />
