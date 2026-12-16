@@ -24,10 +24,10 @@ afterEach(() => {
 });
 afterAll(() => mockServer.close());
 
-function renderWizard() {
+function renderWizard(path = "/acme/catalog/core/postgresql-aws/deploy?version=1.4.0") {
   return render(
     <MemoryRouter
-      initialEntries={["/acme/catalog/core/postgresql-aws/deploy?version=1.4.0"]}
+      initialEntries={[path]}
     >
       <Routes>
         <Route path="/:tenant/catalog/:itemId/deploy" element={<DeployWizardPage />} />
@@ -87,6 +87,20 @@ describe("DeployWizardPage", () => {
     expect(await screen.findByText("Package version")).toBeInTheDocument();
     expect(screen.getByText("1.4.0-build.5")).toBeInTheDocument();
     expect(screen.getByText("Stale source")).toBeInTheDocument();
+  });
+
+  it("uses the approval-specific review notice and submit action", async () => {
+    const user = userEvent.setup();
+    renderWizard("/acme/catalog/cat-keycloak-realm/deploy");
+    await screen.findByLabelText(/Display name/);
+    await user.type(screen.getByLabelText("Instance name"), "production-realm");
+    await user.selectOptions(screen.getByLabelText("Target cluster"), "cl-eks-prod");
+    await user.type(screen.getByLabelText(/Display name/), "Production realm");
+    await user.click(screen.getByRole("button", { name: "Next" }));
+
+    expect(await screen.findByRole("heading", { name: "Review" })).toBeInTheDocument();
+    expect(screen.getByText("Production policy: this deploy will be routed to the approvals queue.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Submit for approval" })).toHaveClass("btn-accent");
   });
 
   it("walks configure → review → submit → live status to healthy", async () => {

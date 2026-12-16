@@ -1,7 +1,7 @@
 import * as React from "react";
 
 interface PageHeaderProps {
-  breadcrumb: string;
+  breadcrumb: React.ReactNode;
   title: React.ReactNode;
   lede?: string;
   actions?: React.ReactNode;

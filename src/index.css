@@ -128,6 +128,69 @@ body {
 .wizard-observability {
   max-width: 800px;
 }
+/* The app-content direct-child width rule is more specific than the base
+   wizard width. Keep the deploy frame at its designed compact width. */
+.app-content > .deploy-wizard {
+  max-width: 720px;
+}
+.app-content > .deploy-wizard.wizard-observability {
+  max-width: 800px;
+}
+.deploy-wizard-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: inherit;
+  text-decoration: none;
+}
+.deploy-wizard-back:hover {
+  color: var(--text-primary);
+}
+@media (max-width: 1023px) {
+  .deploy-wizard-back {
+    min-height: 24px;
+  }
+}
+.deploy-wizard .stepper {
+  width: min(100%, 320px);
+}
+.deploy-wizard .step {
+  min-width: 0;
+}
+.deploy-wizard .step:not(:last-child)::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  margin: 0 8px;
+  background: var(--border-default);
+}
+.deploy-wizard .step.completed {
+  color: var(--status-success);
+}
+.deploy-wizard .step.completed::before {
+  color: var(--status-success);
+  background: transparent;
+  border-color: var(--status-success);
+}
+.deploy-wizard .step.completed::after {
+  background: var(--status-success);
+}
+.deploy-wizard-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.deploy-wizard-digest {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.deploy-wizard .wizard-actions {
+  justify-content: flex-start;
+}
 .wizard-body {
   display: flex;
   flex-direction: column;
@@ -178,6 +241,25 @@ body {
 .wizard-review dd {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+.deploy-wizard .wizard-review {
+  column-gap: 24px;
+  row-gap: 0;
+}
+.deploy-wizard .wizard-review dt {
+  font-size: var(--text-mono-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.deploy-wizard .wizard-review dd {
+  color: var(--text-primary);
+}
+@media (min-width: 640px) {
+  .deploy-wizard .wizard-review dt,
+  .deploy-wizard .wizard-review dd {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
 }
 .observability-actions:empty {
   display: none;

@@ -108,3 +108,49 @@ test("catalog uses a compact filter row and semantic card metadata", async ({ pa
   expect(scrollTop).toBeGreaterThan(0);
   expect(scrolledY).toBeCloseTo(initialY - scrollTop, 1);
 });
+
+test("deploy wizard keeps the designed compact frame through configure and review", async ({ page }) => {
+  await page.clock.install({ now: FIXED_NOW });
+  await page.route("**/extensions/**/remoteEntry.js", (route) =>
+    route.fulfill({ status: 404, body: "not found" }),
+  );
+  await page.goto("/acme/catalog/core/postgresql-aws/deploy?version=1.4.0", {
+    waitUntil: "networkidle",
+  });
+  await expect(page.getByRole("heading", { name: "Deploy PostgreSQL on AWS", exact: true })).toBeVisible();
+  await expect(page.getByLabel(/PostgreSQL engine version/)).toBeVisible();
+
+  const wizard = page.locator(".deploy-wizard");
+  const wizardRect = await wizard.boundingBox();
+  expect(wizardRect).not.toBeNull();
+  expect(wizardRect!.width).toBeLessThanOrEqual(720);
+  if ((page.viewportSize()?.width ?? 0) >= 1024) {
+    expect(wizardRect!.width).toBeCloseTo(720, 0);
+  }
+  const cardRect = await wizard.locator(":scope > .card").boundingBox();
+  expect(cardRect).not.toBeNull();
+  expect(cardRect!.width).toBeCloseTo(wizardRect!.width, 0);
+  const stepperRect = await wizard.getByRole("list", { name: "Wizard progress" }).boundingBox();
+  expect(stepperRect).not.toBeNull();
+  expect(stepperRect!.width).toBeCloseTo(Math.min(wizardRect!.width, 320), 0);
+  await expect(page.getByRole("link", { name: "Back to catalog item" })).toHaveAttribute(
+    "href",
+    "/acme/catalog/core/postgresql-aws",
+  );
+  await expect(wizard.locator(".wizard-actions")).toHaveCSS("justify-content", /^(?:flex|flow)-start$/);
+
+  await page.getByLabel("Instance name", { exact: true }).fill("orders-db");
+  await page.getByLabel("Target cluster", { exact: true }).selectOption("cl-eks-prod");
+  await page.getByLabel(/PostgreSQL engine version/).fill("16");
+  await page.getByLabel(/Storage \(Gi\)/).fill("100");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Review", exact: true })).toBeVisible();
+  await expect(wizard.locator(".deploy-wizard-meta")).toHaveCount(0);
+  await expect(wizard.locator(".wizard-actions")).toHaveCSS("justify-content", /^(?:flex|flow)-start$/);
+  expect((await wizard.boundingBox())!.width).toBeCloseTo(wizardRect!.width, 0);
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+});
