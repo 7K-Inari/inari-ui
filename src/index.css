@@ -263,6 +263,21 @@ body {
   }
 }
 
+.git-repositories-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.git-repositories-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.git-repositories-card .table thead th {
+  border-bottom: 2px solid var(--bg-raised);
+}
+
 /* Token-based u-* utilities live in 7k-design-system (css/utilities.css). */
 
 /* Mobile tap targets (WCAG 2.5.8): interactive elements ≥24px on small

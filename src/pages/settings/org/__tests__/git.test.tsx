@@ -47,8 +47,11 @@ function renderPage() {
 describe("GitSettingsPage (repo registry)", () => {
   it("lists the org's git repos with scope/policy/default badges", async () => {
     renderPage();
-    expect(screen.getByText("Govern / Settings / Org / Git")).toHaveClass("page-header-breadcrumb");
+    expect(screen.getByText("Govern / Settings / Org / Git").closest(".page-header-breadcrumb")).not.toBeNull();
+    expect(screen.getByRole("link", { name: "Back to overview" })).toHaveAttribute("href", "/acme/overview");
+    expect(screen.getByRole("heading", { name: "Git repositories" })).toBeInTheDocument();
     expect(await screen.findByText("baseline")).toBeInTheDocument();
+    expect(document.querySelector(".git-repositories-card > .datatable")).not.toBeNull();
     expect(screen.getByRole("button", { name: "+ Register Existing" })).toHaveClass("btn-ghost", "btn-sm");
     expect(screen.getByText("team-alpha-gitops")).toBeInTheDocument();
     expect(screen.getByText("team-beta-gitops")).toBeInTheDocument();
