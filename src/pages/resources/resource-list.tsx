@@ -261,7 +261,7 @@ export function ResourceListPage() {
         )}
 
         {error && (
-          <Card className={isDeploys ? undefined : "resources-state-card"}>
+          <Card>
             <div className="card-body">
               Failed to load resources: {error.message}
             </div>
@@ -275,7 +275,7 @@ export function ResourceListPage() {
         )}
 
         {!error && resources && visible.length === 0 && (
-          <Card className={isDeploys ? undefined : "resources-state-card resources-empty-card"}>
+          <Card className={isDeploys ? undefined : "resources-empty-card"}>
             <div className="card-body">
               <p className="text-sm u-muted">
                 {resources.length === 0

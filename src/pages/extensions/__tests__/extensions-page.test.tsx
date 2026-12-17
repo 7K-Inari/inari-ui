@@ -162,6 +162,41 @@ describe("ExtensionsPage", () => {
     expect((await screen.findAllByText("cost-ext")).length).toBeGreaterThan(0);
   });
 
+  it("keeps the install modal open while registration is submitting", async () => {
+    const { http, HttpResponse } = await import("msw");
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    mockServer.use(
+      http.get("*/extensions/slow-ext/remoteEntry.js", async () => {
+        await gate;
+        return new HttpResponse("// remoteEntry", { status: 200 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findAllByText("inari-ext-argocd");
+    const dialog = await openInstallForm(user);
+    await user.type(screen.getByLabelText("Name"), "slow-ext");
+    await user.type(
+      screen.getByLabelText("remoteEntry URL / OCI reference"),
+      "/extensions/slow-ext/remoteEntry.js",
+    );
+    await user.click(screen.getByRole("button", { name: "Add remote" }));
+    expect(await screen.findByRole("button", { name: "Adding…" })).toBeDisabled();
+
+    try {
+      await user.keyboard("{Escape}");
+      expect(dialog).toBeInTheDocument();
+      await user.click(dialog.parentElement!);
+      expect(dialog).toBeInTheDocument();
+    } finally {
+      release();
+    }
+
+    expect((await screen.findAllByText("slow-ext")).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("dialog", { name: "Install extension" })).not.toBeInTheDocument();
+  });
+
   it("surfaces server validation errors when adding a remote", async () => {
     const { http, HttpResponse } = await import("msw");
     mockServer.use(

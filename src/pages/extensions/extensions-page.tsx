@@ -76,10 +76,12 @@ function ExtensionRowMenu({ label, actionLabel, onAction }: {
 function AddRemoteForm({
   onAdded,
   onCancel,
+  onSubmittingChange,
   nameInputRef,
 }: {
   onAdded: () => void;
   onCancel: () => void;
+  onSubmittingChange: (submitting: boolean) => void;
   nameInputRef: React.RefObject<HTMLInputElement | null>;
 }) {
   const { token } = useAuth();
@@ -96,6 +98,7 @@ function AddRemoteForm({
       onSubmit={async (e) => {
         e.preventDefault();
         setSubmitting(true);
+        onSubmittingChange(true);
         setError(null);
         setNotice(null);
         try {
@@ -130,6 +133,7 @@ function AddRemoteForm({
           );
         } finally {
           setSubmitting(false);
+          onSubmittingChange(false);
         }
       }}
     >
@@ -180,6 +184,7 @@ export function ExtensionsPage() {
   const { entries, loading, reload } = useExtensions();
   const [actionError, setActionError] = React.useState<string | null>(null);
   const [installOpen, setInstallOpen] = React.useState(false);
+  const [installSubmitting, setInstallSubmitting] = React.useState(false);
   const nameInputRef = React.useRef<HTMLInputElement>(null);
 
   const backend = useAsyncResource(
@@ -208,6 +213,10 @@ export function ExtensionsPage() {
   React.useEffect(() => {
     if (installOpen) nameInputRef.current?.focus();
   }, [installOpen]);
+
+  const closeInstall = () => {
+    if (!installSubmitting) setInstallOpen(false);
+  };
 
   return (
     <div className="space-y-6 extensions-page">
@@ -383,7 +392,7 @@ export function ExtensionsPage() {
 
       <Modal
         open={installOpen}
-        onClose={() => setInstallOpen(false)}
+        onClose={closeInstall}
         aria-label="Install extension"
       >
         <div className="decision-modal">
@@ -398,7 +407,8 @@ export function ExtensionsPage() {
               reload();
               setInstallOpen(false);
             }}
-            onCancel={() => setInstallOpen(false)}
+            onCancel={closeInstall}
+            onSubmittingChange={setInstallSubmitting}
             nameInputRef={nameInputRef}
           />
         </div>
