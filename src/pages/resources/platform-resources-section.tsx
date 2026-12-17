@@ -119,12 +119,12 @@ export function PlatformResourcesSection() {
   ];
 
   return (
-    <section className="space-y-3" aria-label="Platform resources">
+    <section className="space-y-3 platform-resources-section" aria-label="Platform resources">
       <div className="flex items-baseline justify-between gap-4">
         <h2 className="mono-label">Platform resources</h2>
         <Link
           to={tenantLink(tenant, "clusters")}
-          className="mono-label u-accent inline-block -my-1.5 py-1.5"
+          className="mono-label platform-resources-link inline-block -my-1.5 py-1.5"
         >
           Addons page →
         </Link>
@@ -158,7 +158,9 @@ export function PlatformResourcesSection() {
         </Card>
       )}
       {data && data.length > 0 && (
-        <DataTable<TenantPlatformResource> columns={columns} rows={data} rowKey="id" />
+        <Card className="resources-table-card platform-resources-card">
+          <DataTable<TenantPlatformResource> columns={columns} rows={data} rowKey="id" />
+        </Card>
       )}
     </section>
   );

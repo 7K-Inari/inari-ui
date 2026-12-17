@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -42,18 +42,30 @@ function renderPage(loader: ExtensionLoader = stubLoader) {
   );
 }
 
+async function openInstallForm(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: "Install extension" }));
+  return screen.findByRole("dialog", { name: "Install extension" });
+}
+
+async function rotateBackendIdentity(user: ReturnType<typeof userEvent.setup>) {
+  await screen.findByText("Running");
+  await user.click(screen.getByRole("button", {
+    name: "Backend extension actions for inari-ext-argocd",
+  }));
+  await user.click(screen.getByRole("menuitem", { name: "Rotate identity" }));
+}
+
 describe("ExtensionsPage", () => {
   it("lists installed UI extensions with slot kinds and load state", async () => {
     renderPage();
     expect((await screen.findAllByText("inari-ext-argocd")).length).toBeGreaterThan(0);
     expect(screen.getByText("cluster-tab")).toBeInTheDocument();
     expect(screen.getAllByText("instance-action")).toHaveLength(2);
-    // "ready" appears both as the load-state badge and the backend registry
-    // state column.
-    expect((await screen.findAllByText("ready")).length).toBeGreaterThan(0);
+    expect(await screen.findByText("Loaded")).toBeInTheDocument();
+    expect(document.querySelectorAll(".extensions-grid > .extension-card")).toHaveLength(2);
   });
 
-  it("focuses the existing registration form without mutations on repeated Install clicks", async () => {
+  it("focuses the registration modal without mutations on repeated open/close", async () => {
     const { http, HttpResponse } = await import("msw");
     let mutationCalls = 0;
     const unexpectedMutation = () => {
@@ -68,10 +80,18 @@ describe("ExtensionsPage", () => {
     const user = userEvent.setup();
     renderPage();
     await screen.findAllByText("inari-ext-argocd");
-    expect(screen.getByText("Govern / Extensions")).toHaveClass("page-header-breadcrumb");
+    expect(screen.getByText("Govern / Extensions").closest(".page-header-breadcrumb")).not.toBeNull();
+    expect(screen.getByRole("link", { name: "Back to overview" })).toHaveAttribute(
+      "href",
+      "/acme/overview",
+    );
     const install = screen.getByRole("button", { name: "Install extension" });
-    expect(install).toHaveClass("btn-accent");
-    await user.dblClick(install);
+    expect(install).toHaveClass("btn-glow-accent");
+
+    const dialog = await openInstallForm(user);
+    expect(screen.getByLabelText("Name")).toHaveFocus();
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await openInstallForm(user);
     expect(screen.getByLabelText("Name")).toHaveFocus();
     expect(screen.getAllByText("inari-ext-argocd").length).toBeGreaterThan(0);
     expect(mutationCalls).toBe(0);
@@ -108,17 +128,18 @@ describe("ExtensionsPage", () => {
       },
     ));
     renderPage(incompatibleLoader);
-    expect(await screen.findByText("incompatible")).toBeInTheDocument();
+    expect(await screen.findByText("Incompatible")).toBeInTheDocument();
     expect(screen.getAllByText(/inari.ui.v1/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/>=0.1.8 <2.0.0/).length).toBeGreaterThan(0);
     expect(screen.getByText("contract_unsupported")).toBeInTheDocument();
     expect(screen.getByText(/plugin reports inari.plugin.v2/)).toBeInTheDocument();
   });
 
-  it("lists backend extensions with health", async () => {
+  it("lists backend extensions with running state and version", async () => {
     renderPage();
     expect(await screen.findByText("Backend extensions")).toBeInTheDocument();
-    expect(await screen.findByText("healthy")).toBeInTheDocument();
+    expect(await screen.findByText("Running")).toBeInTheDocument();
+    expect(screen.getByText("0.1.0")).toBeInTheDocument();
   });
 
   it("adds a remote via the form", async () => {
@@ -131,6 +152,7 @@ describe("ExtensionsPage", () => {
     const user = userEvent.setup();
     renderPage();
     await screen.findAllByText("inari-ext-argocd");
+    await openInstallForm(user);
     await user.type(screen.getByLabelText("Name"), "cost-ext");
     await user.type(
       screen.getByLabelText("remoteEntry URL / OCI reference"),
@@ -138,6 +160,41 @@ describe("ExtensionsPage", () => {
     );
     await user.click(screen.getByRole("button", { name: "Add remote" }));
     expect((await screen.findAllByText("cost-ext")).length).toBeGreaterThan(0);
+  });
+
+  it("keeps the install modal open while registration is submitting", async () => {
+    const { http, HttpResponse } = await import("msw");
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    mockServer.use(
+      http.get("*/extensions/slow-ext/remoteEntry.js", async () => {
+        await gate;
+        return new HttpResponse("// remoteEntry", { status: 200 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findAllByText("inari-ext-argocd");
+    const dialog = await openInstallForm(user);
+    await user.type(screen.getByLabelText("Name"), "slow-ext");
+    await user.type(
+      screen.getByLabelText("remoteEntry URL / OCI reference"),
+      "/extensions/slow-ext/remoteEntry.js",
+    );
+    await user.click(screen.getByRole("button", { name: "Add remote" }));
+    expect(await screen.findByRole("button", { name: "Adding…" })).toBeDisabled();
+
+    try {
+      await user.keyboard("{Escape}");
+      expect(dialog).toBeInTheDocument();
+      await user.click(dialog.parentElement!);
+      expect(dialog).toBeInTheDocument();
+    } finally {
+      release();
+    }
+
+    expect((await screen.findAllByText("slow-ext")).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("dialog", { name: "Install extension" })).not.toBeInTheDocument();
   });
 
   it("surfaces server validation errors when adding a remote", async () => {
@@ -148,6 +205,7 @@ describe("ExtensionsPage", () => {
     const user = userEvent.setup();
     renderPage();
     await screen.findAllByText("inari-ext-argocd");
+    await openInstallForm(user);
     await user.type(screen.getByLabelText("Name"), "Bad Name");
     await user.type(screen.getByLabelText("remoteEntry URL / OCI reference"), "/x.js");
     await user.click(screen.getByRole("button", { name: "Add remote" }));
@@ -173,6 +231,7 @@ describe("ExtensionsPage", () => {
     const user = userEvent.setup();
     renderPage();
     await screen.findAllByText("inari-ext-argocd");
+    await openInstallForm(user);
     await user.type(screen.getByLabelText("Name"), "dead-ext");
     await user.type(
       screen.getByLabelText("remoteEntry URL / OCI reference"),
@@ -195,6 +254,7 @@ describe("ExtensionsPage", () => {
     const user = userEvent.setup();
     renderPage();
     await screen.findAllByText("inari-ext-argocd");
+    await openInstallForm(user);
     await user.type(screen.getByLabelText("Name"), "down-ext");
     await user.type(
       screen.getByLabelText("remoteEntry URL / OCI reference"),
@@ -217,6 +277,7 @@ describe("ExtensionsPage", () => {
     const user = userEvent.setup();
     renderPage();
     await screen.findAllByText("inari-ext-argocd");
+    await openInstallForm(user);
     await user.type(screen.getByLabelText("Name"), "dead-rel");
     await user.type(
       screen.getByLabelText("remoteEntry URL / OCI reference"),
@@ -231,8 +292,7 @@ describe("ExtensionsPage", () => {
   it("rotates a backend extension identity and shows the one-time secret", async () => {
     const user = userEvent.setup();
     renderPage();
-    await screen.findByText("healthy");
-    await user.click(screen.getByRole("button", { name: "Rotate identity" }));
+    await rotateBackendIdentity(user);
     const statuses = await screen.findAllByRole("status");
     expect(statuses.some((el) => el.textContent?.includes("mock-one-time-secret"))).toBe(true);
   });
@@ -249,8 +309,7 @@ describe("ExtensionsPage", () => {
     );
     const user = userEvent.setup();
     renderPage();
-    await screen.findByText("healthy");
-    await user.click(screen.getByRole("button", { name: "Rotate identity" }));
+    await rotateBackendIdentity(user);
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("rotation already in progress");
     expect(
@@ -266,8 +325,7 @@ describe("ExtensionsPage", () => {
   it("clears the previous secret when a subsequent rotation fails", async () => {
     const user = userEvent.setup();
     renderPage();
-    await screen.findByText("healthy");
-    await user.click(screen.getByRole("button", { name: "Rotate identity" }));
+    await rotateBackendIdentity(user);
     const statuses = await screen.findAllByRole("status");
     expect(statuses.some((el) => el.textContent?.includes("mock-one-time-secret"))).toBe(true);
 
@@ -280,7 +338,7 @@ describe("ExtensionsPage", () => {
         ),
       ),
     );
-    await user.click(screen.getByRole("button", { name: "Rotate identity" }));
+    await rotateBackendIdentity(user);
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "rotation already in progress",
     );
@@ -295,7 +353,10 @@ describe("ExtensionsPage", () => {
     const user = userEvent.setup();
     renderPage();
     await screen.findAllByText("inari-ext-argocd");
-    await user.click(screen.getByRole("button", { name: "Remove" }));
+    await user.click(screen.getByRole("button", {
+      name: "UI extension actions for inari-ext-argocd",
+    }));
+    await user.click(screen.getByRole("menuitem", { name: "Remove" }));
     await screen.findByText(/No UI extensions installed/);
     // Only the backend extensions table still references the name.
     expect(screen.queryAllByText("inari-ext-argocd")).toHaveLength(1);

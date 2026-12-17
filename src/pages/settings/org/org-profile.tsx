@@ -60,7 +60,10 @@ function OrgProfileForm({
       )}
 
       <Card>
-        <div className="card-body">
+        <div className="card-header">
+          <h2 className="text-base font-medium">Organization settings</h2>
+        </div>
+        <div className="card-body pt-4">
           <form className="max-w-xl space-y-3" onSubmit={submit}>
             <div className="space-y-1.5">
               <label className="form-label" htmlFor="org-slug">Slug</label>

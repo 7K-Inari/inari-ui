@@ -1,22 +1,24 @@
 import * as React from "react";
+import { ChevronLeft } from "lucide-react";
+import { Link } from "react-router-dom";
 
 import {
   addUiExtension,
   listBackendExtensions,
   removeUiExtension,
   rotateExtensionIdentity,
+  type BackendExtensionViewModel,
   type ExtensionCredentials,
 } from "@/api/extensions";
 import { useAsyncResource } from "@/api/hooks";
 import { useAuth } from "@/auth/auth-context";
-import { Badge } from "7k-design-system/react";
-import { Button } from "7k-design-system/react";
-import { Card } from "7k-design-system/react";
-import { Input } from "7k-design-system/react";
+import { Badge, Button, Card, Input, Modal } from "7k-design-system/react";
 import { ApiError } from "@/api/client";
+import { Dropdown } from "@/components/dropdown";
 import { checkRemoteEntryHealth } from "@/ext/load-extension";
 import { useExtensions, type ExtensionLoadState } from "@/ext/registry";
 import { useTenant } from "@/tenant/tenant-context";
+import { tenantLink } from "@/tenant/tenant-link";
 import { LoadingState } from "@/components/loading";
 import { PageHeader } from "@/components/page-header";
 
@@ -27,11 +29,59 @@ const STATE_VARIANT: Record<ExtensionLoadState, "neutral" | "success" | "danger"
   incompatible: "danger",
 };
 
+const STATE_LABEL: Record<ExtensionLoadState, string> = {
+  loading: "Loading",
+  ready: "Loaded",
+  failed: "Failed",
+  incompatible: "Incompatible",
+};
+
+function backendState(extension: BackendExtensionViewModel): {
+  label: string;
+  variant: "success" | "danger" | "neutral";
+} {
+  if (extension.state === "ready") return { label: "Running", variant: "success" };
+  if (extension.state === "degraded") return { label: "degraded", variant: "danger" };
+  return { label: extension.state, variant: "neutral" };
+}
+
+function ExtensionRowMenu({ label, actionLabel, onAction }: {
+  label: string;
+  actionLabel: string;
+  onAction: () => Promise<void>;
+}) {
+  return (
+    <Dropdown
+      label={label}
+      align="end"
+      trigger={<Button variant="ghost" size="sm">⋯</Button>}
+    >
+      {(close) => (
+        <button
+          type="button"
+          className="menu-item"
+          role="menuitem"
+          onClick={() => {
+            close();
+            void onAction();
+          }}
+        >
+          {actionLabel}
+        </button>
+      )}
+    </Dropdown>
+  );
+}
+
 function AddRemoteForm({
   onAdded,
+  onCancel,
+  onSubmittingChange,
   nameInputRef,
 }: {
   onAdded: () => void;
+  onCancel: () => void;
+  onSubmittingChange: (submitting: boolean) => void;
   nameInputRef: React.RefObject<HTMLInputElement | null>;
 }) {
   const { token } = useAuth();
@@ -44,10 +94,11 @@ function AddRemoteForm({
 
   return (
     <form
-      className="flex flex-wrap items-end gap-3"
+      className="stack extension-install-form"
       onSubmit={async (e) => {
         e.preventDefault();
         setSubmitting(true);
+        onSubmittingChange(true);
         setError(null);
         setNotice(null);
         try {
@@ -82,10 +133,11 @@ function AddRemoteForm({
           );
         } finally {
           setSubmitting(false);
+          onSubmittingChange(false);
         }
       }}
     >
-      <div className="space-y-1.5">
+      <div>
         <label className="form-label" htmlFor="ext-name">Name</label>
         <Input
           ref={nameInputRef}
@@ -96,7 +148,7 @@ function AddRemoteForm({
           required
         />
       </div>
-      <div className="min-w-64 space-y-1.5">
+      <div>
         <label className="form-label" htmlFor="ext-entry">remoteEntry URL / OCI reference</label>
         <Input
           id="ext-entry"
@@ -106,9 +158,6 @@ function AddRemoteForm({
           required
         />
       </div>
-      <Button type="submit" disabled={submitting}>
-        {submitting ? "Adding…" : "Add remote"}
-      </Button>
       {error && (
         <p className="w-full text-sm u-danger" role="alert">
           {error}
@@ -119,6 +168,12 @@ function AddRemoteForm({
           {notice}
         </p>
       )}
+      <div className="extension-install-actions">
+        <Button variant="ghost" onClick={onCancel} disabled={submitting}>Cancel</Button>
+        <Button type="submit" variant="accent" disabled={submitting}>
+          {submitting ? "Adding…" : "Add remote"}
+        </Button>
+      </div>
     </form>
   );
 }
@@ -126,8 +181,10 @@ function AddRemoteForm({
 export function ExtensionsPage() {
   const { token } = useAuth();
   const { tenant } = useTenant();
-  const { entries, reload } = useExtensions();
+  const { entries, loading, reload } = useExtensions();
   const [actionError, setActionError] = React.useState<string | null>(null);
+  const [installOpen, setInstallOpen] = React.useState(false);
+  const [installSubmitting, setInstallSubmitting] = React.useState(false);
   const nameInputRef = React.useRef<HTMLInputElement>(null);
 
   const backend = useAsyncResource(
@@ -147,167 +204,153 @@ export function ExtensionsPage() {
     setRotateError(null);
   }, [tenant]);
 
+  // Refresh the registry when the management page is opened after client-side
+  // navigation; the shell otherwise keeps the previous route's cached list.
+  React.useEffect(() => {
+    reload();
+  }, [reload]);
+
+  React.useEffect(() => {
+    if (installOpen) nameInputRef.current?.focus();
+  }, [installOpen]);
+
+  const closeInstall = () => {
+    if (!installSubmitting) setInstallOpen(false);
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 extensions-page">
       <PageHeader
-        breadcrumb="Govern / Extensions"
+        breadcrumb={
+          <Link
+            to={tenantLink(tenant, "overview")}
+            className="breadcrumb-back"
+            aria-label="Back to overview"
+          >
+            <ChevronLeft size={14} aria-hidden="true" />
+            <span>Govern / Extensions</span>
+          </Link>
+        }
         title="Extensions"
-        lede="Installed UI remotes (Module Federation) and backend plugins for this tenant."
+        stackActionsOnMobile
         actions={
-          <Button variant="accent" onClick={() => nameInputRef.current?.focus()}>
+          <Button variant="glow-accent" onClick={() => setInstallOpen(true)}>
             Install extension
           </Button>
         }
       />
 
-      <Card>
-        <div className="card-header">
-          <h2 className="mono-label">UI extensions</h2>
-        </div>
-        <div className="card-body">
-          {entries.length === 0 ? (
-            <p className="text-sm u-muted">
-              No UI extensions installed. Add a remote below.
-            </p>
-          ) : (
-            <table className="w-full text-sm">
-              <thead className="text-left text-xs u-muted">
-                <tr>
-                  <th className="py-1 pr-4 font-medium">Name</th>
-                  <th className="py-1 pr-4 font-medium">Version</th>
-                  <th className="py-1 pr-4 font-medium">Slots</th>
-                  <th className="py-1 pr-4 font-medium">State</th>
-                  <th className="py-1 font-medium" />
-                </tr>
-              </thead>
-              <tbody>
+      <div className="extensions-grid">
+        <Card className="extension-card">
+          <div className="card-header">
+            <h2 className="mono-label">UI extensions</h2>
+          </div>
+          <div className="card-body extension-card-body">
+            {loading && entries.length === 0 ? (
+              <LoadingState label="Loading UI extensions…" />
+            ) : entries.length === 0 ? (
+              <p className="text-sm u-muted">No UI extensions installed.</p>
+            ) : (
+              <ul className="extension-list">
                 {entries.map((entry) => (
-                  <tr key={entry.remote.name} className="border-t">
-                    <td className="py-2 pr-4">
-                      <span className="font-medium">
-                        {entry.remote.title ?? entry.remote.name}
-                      </span>{" "}
-                      <span className="font-mono text-xs u-muted">
-                        {entry.remote.name}
-                      </span>
-                    </td>
-                    <td className="py-2 pr-4 font-mono text-xs">{entry.remote.version}</td>
-                    <td className="py-2 pr-4">
-                      <div className="flex flex-wrap gap-1">
-                        {entry.remote.slots.map((s) => (
-                          <Badge key={`${s.kind}/${s.name}`} variant="neutral">
-                            {s.kind}
+                  <li key={entry.remote.name} className="extension-row">
+                    <div className="extension-row-content">
+                      <span className="extension-name">{entry.remote.name}</span>
+                      <div className="extension-slots">
+                        {entry.remote.slots.map((slot) => (
+                          <Badge key={`${slot.kind}/${slot.name}`} variant="neutral">
+                            {slot.kind}
                           </Badge>
                         ))}
                       </div>
-                    </td>
-                    <td className="py-2 pr-4">
-                      <Badge variant={STATE_VARIANT[entry.state]}>{entry.state}</Badge>
+                      <Badge variant={STATE_VARIANT[entry.state]}>
+                        {STATE_LABEL[entry.state]}
+                      </Badge>
                       {entry.errorStatus !== undefined && (
-                        <Badge variant="neutral" className="ml-1">
-                          HTTP {entry.errorStatus}
-                        </Badge>
+                        <Badge variant="neutral">HTTP {entry.errorStatus}</Badge>
                       )}
                       {entry.compatibility && (
-                        <p className="mt-1 text-xs u-danger">
+                        <p className="extension-details text-xs u-danger">
                           Required: {entry.compatibility.required.hostApis.join(", ")}; SDK {entry.compatibility.required.sdkRange}
                         </p>
                       )}
                       {entry.error && (
-                        <p className="mt-1 text-xs u-danger">{entry.error}</p>
+                        <p className="extension-details text-xs u-danger">{entry.error}</p>
                       )}
                       {entry.warning && (
-                        <p className="mt-1 text-xs u-muted">{entry.warning}</p>
+                        <p className="extension-details text-xs u-muted">{entry.warning}</p>
                       )}
-                    </td>
-                    <td className="py-2 text-right">
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={async () => {
-                          setActionError(null);
-                          try {
-                            await removeUiExtension(token, tenant, entry.remote.name);
-                            reload();
-                          } catch (err) {
-                            setActionError(
-                              err instanceof ApiError
-                                ? err.message
-                                : "Failed to remove extension",
-                            );
-                          }
-                        }}
-                      >
-                        Remove
-                      </Button>
-                    </td>
-                  </tr>
+                    </div>
+                    <ExtensionRowMenu
+                      label={`UI extension actions for ${entry.remote.name}`}
+                      actionLabel="Remove"
+                      onAction={async () => {
+                        setActionError(null);
+                        try {
+                          await removeUiExtension(token, tenant, entry.remote.name);
+                          reload();
+                        } catch (err) {
+                          setActionError(
+                            err instanceof ApiError
+                              ? err.message
+                              : "Failed to remove extension",
+                          );
+                        }
+                      }}
+                    />
+                  </li>
                 ))}
-              </tbody>
-            </table>
-          )}
-          {actionError && (
-            <p className="text-sm u-danger" role="alert">
-              {actionError}
-            </p>
-          )}
-          <AddRemoteForm onAdded={reload} nameInputRef={nameInputRef} />
-        </div>
-      </Card>
+              </ul>
+            )}
+            {actionError && (
+              <p className="text-sm u-danger" role="alert">
+                {actionError}
+              </p>
+            )}
+          </div>
+        </Card>
 
-      <Card>
-        <div className="card-header">
-          <h2 className="mono-label">Backend extensions</h2>
-        </div>
-        <div className="card-body">
-          {backend.loading && !backend.data ? (
-            <LoadingState label="Loading backend extensions…" />
-          ) : (backend.data ?? []).length === 0 ? (
-            <p className="text-sm u-muted">No backend extensions installed.</p>
-          ) : (
-            <table className="w-full text-sm">
-              <thead className="text-left text-xs u-muted">
-                <tr>
-                  <th className="py-1 pr-4 font-medium">Name</th>
-                  <th className="py-1 pr-4 font-medium">Version</th>
-                  <th className="py-1 pr-4 font-medium">State</th>
-                  <th className="py-1 pr-4 font-medium">Health</th>
-                  <th className="py-1 font-medium" />
-                </tr>
-              </thead>
-              <tbody>
-                {(backend.data ?? []).map((ext) => (
-                  <tr key={ext.id} className="border-t">
-                    <td className="py-2 pr-4 font-mono text-xs">{ext.name}</td>
-                    <td className="py-2 pr-4 font-mono text-xs">{ext.version}</td>
-                    <td className="py-2 pr-4 font-mono text-xs u-muted">
-                      {ext.state}
-                    </td>
-                    <td className="py-2 pr-4">
-                      <Badge variant={ext.healthy ? "success" : "danger"}>
-                        {ext.healthy ? "healthy" : "unhealthy"}
-                      </Badge>
-                      {ext.degradedReason && (
-                        <Badge variant="neutral" className="ml-1">{ext.degradedReason}</Badge>
-                      )}
-                      {ext.degradedDetail && (
-                        <p className="mt-1 text-xs u-danger">{ext.degradedDetail}</p>
-                      )}
-                    </td>
-                    <td className="py-2 text-right">
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={async () => {
+        <Card className="extension-card">
+          <div className="card-header">
+            <h2 className="mono-label">Backend extensions</h2>
+          </div>
+          <div className="card-body extension-card-body">
+            {backend.loading && !backend.data ? (
+              <LoadingState label="Loading backend extensions…" />
+            ) : (backend.data ?? []).length === 0 ? (
+              <p className="text-sm u-muted">No backend extensions installed.</p>
+            ) : (
+              <ul className="extension-list">
+                {(backend.data ?? []).map((extension) => {
+                  const state = backendState(extension);
+                  return (
+                    <li key={extension.id} className="extension-row">
+                      <div className="extension-row-content">
+                        <span className="extension-name">{extension.name}</span>
+                        <Badge variant={state.variant}>{state.label}</Badge>
+                        <span className="extension-version">{extension.version}</span>
+                        {extension.degradedReason && (
+                          <Badge variant="neutral">{extension.degradedReason}</Badge>
+                        )}
+                        {extension.degradedDetail && (
+                          <p className="extension-details text-xs u-danger">
+                            {extension.degradedDetail}
+                          </p>
+                        )}
+                      </div>
+                      <ExtensionRowMenu
+                        label={`Backend extension actions for ${extension.name}`}
+                        actionLabel="Rotate identity"
+                        onAction={async () => {
                           setRotateError(null);
                           setRotated(null);
                           try {
                             const credentials = await rotateExtensionIdentity(
                               token,
                               tenant,
-                              ext.id,
+                              extension.id,
                             );
-                            setRotated({ name: ext.name, credentials });
+                            setRotated({ name: extension.name, credentials });
                           } catch (err) {
                             setRotateError(
                               err instanceof ApiError
@@ -316,38 +359,60 @@ export function ExtensionsPage() {
                             );
                           }
                         }}
-                      >
-                        Rotate identity
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-          {rotateError && (
-            <p className="mt-3 text-sm u-danger" role="alert">
-              {rotateError}
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {rotateError && (
+              <p className="mt-3 text-sm u-danger" role="alert">
+                {rotateError}
+              </p>
+            )}
+            {rotated && (
+              <div
+                className="rounded-md border u-border u-raised/40 p-3 text-sm"
+                role="status"
+              >
+                <p className="font-medium">
+                  New identity secret for {rotated.name} — shown once, store it now:
+                </p>
+                <p className="mt-1 font-mono text-xs">
+                  clientId: {rotated.credentials.clientId}
+                </p>
+                <p className="font-mono text-xs">
+                  secret: {rotated.credentials.secret}
+                </p>
+              </div>
+            )}
+          </div>
+        </Card>
+      </div>
+
+      <Modal
+        open={installOpen}
+        onClose={closeInstall}
+        aria-label="Install extension"
+      >
+        <div className="decision-modal">
+          <div>
+            <h2 className="mono-label">Install UI extension</h2>
+            <p className="text-sm u-muted">
+              Register a Module Federation remote or OCI reference for this tenant.
             </p>
-          )}
-          {rotated && (
-            <div
-              className="rounded-md border u-border u-raised/40 p-3 text-sm"
-              role="status"
-            >
-              <p className="font-medium">
-                New identity secret for {rotated.name} — shown once, store it now:
-              </p>
-              <p className="mt-1 font-mono text-xs">
-                clientId: {rotated.credentials.clientId}
-              </p>
-              <p className="font-mono text-xs">
-                secret: {rotated.credentials.secret}
-              </p>
-            </div>
-          )}
+          </div>
+          <AddRemoteForm
+            onAdded={() => {
+              reload();
+              setInstallOpen(false);
+            }}
+            onCancel={closeInstall}
+            onSubmittingChange={setInstallSubmitting}
+            nameInputRef={nameInputRef}
+          />
         </div>
-      </Card>
+      </Modal>
     </div>
   );
 }

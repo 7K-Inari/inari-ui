@@ -44,6 +44,9 @@ describe("OrgProfilePage", () => {
     renderPage();
     expect(screen.getByText("Govern / Settings / Org / Profile")).toHaveClass("page-header-breadcrumb");
     expect(await screen.findByLabelText("Display name")).toHaveValue("Acme Corp");
+    expect(
+      screen.getByRole("heading", { name: "Organization settings" }).closest(".card-header"),
+    ).not.toBeNull();
     expect(screen.getByLabelText("Slug")).toHaveValue("acme");
     expect(screen.getByLabelText("Slug")).toBeDisabled();
   });

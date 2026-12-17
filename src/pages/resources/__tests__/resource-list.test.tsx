@@ -59,6 +59,18 @@ describe("ResourceListPage", () => {
     expect(screen.getByText("Deliver / Deploys")).toBeInTheDocument();
   });
 
+  it("uses the shared Resources header and approved card surfaces", async () => {
+    renderPage("/acme/resources");
+    expect(await screen.findByRole("heading", { name: "Resources" })).toBeInTheDocument();
+    expect(screen.getByText("Operate / Resources")).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "orders-db" })).toBeInTheDocument();
+
+    const platform = screen.getByRole("region", { name: "Platform resources" });
+    expect(platform.querySelector(".platform-resources-card > .datatable")).not.toBeNull();
+    expect(document.querySelector(".resources-instances-card > .datatable")).not.toBeNull();
+    expect(document.querySelector(".resources-filters")).toBeInTheDocument();
+  });
+
   it("lists tenant instances with health, status, cluster and owner team", async () => {
     renderPage();
     expect(await screen.findByText("orders-db")).toBeInTheDocument();

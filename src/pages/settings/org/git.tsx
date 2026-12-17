@@ -1,4 +1,5 @@
 import * as React from "react";
+import { ChevronLeft } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { useAsyncResource } from "@/api/hooks";
@@ -47,9 +48,18 @@ export function GitSettingsPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        breadcrumb="Govern / Settings / Org / Git"
+        breadcrumb={
+          <Link
+            to={tenantLink(tenant, "overview")}
+            className="breadcrumb-back"
+            aria-label="Back to overview"
+          >
+            <ChevronLeft size={14} aria-hidden="true" />
+            <span>Govern / Settings / Org / Git</span>
+          </Link>
+        }
         title="Git"
-        lede="GitOps state repositories and commit policies for this organization."
+        lede="Manage state repositories and commit policies for this organization."
         actions={
           <div className="flex items-center gap-2">
             {!canWriteSettings && (
@@ -64,6 +74,16 @@ export function GitSettingsPage() {
           </div>
         }
       />
+
+      <section className="git-repositories-section" aria-label="Git repositories">
+        <div className="git-repositories-heading">
+          <h2 className="mono-label">Git repositories</h2>
+          {!error && repos && repos.length > 0 && (
+            <Button variant="ghost" size="sm" onClick={() => setRegisterOpen(true)}>
+              + Register Existing
+            </Button>
+          )}
+        </div>
 
       {error && (
         <Alert variant="danger">
@@ -106,19 +126,15 @@ export function GitSettingsPage() {
       )}
 
       {!error && repos && repos.length > 0 && (
-        <>
-          <div className="flex justify-end">
-            <Button variant="ghost" size="sm" onClick={() => setRegisterOpen(true)}>
-              + Register Existing
-            </Button>
-          </div>
+        <Card className="git-repositories-card">
           <RepoTable
             repos={repos}
             teams={teamList}
             onSelect={setDrawerRepo}
           />
-        </>
+        </Card>
       )}
+      </section>
 
       <OrgDefaultsCard key={tenant} canWrite={canWriteSettings} />
 

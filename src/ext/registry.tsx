@@ -159,11 +159,12 @@ export function ExtensionsProvider({
     [entries],
   );
 
+  const reload = React.useCallback(() => setTick((tick) => tick + 1), []);
   const value: ExtensionsContextValue = {
     entries,
     loading,
     slotsOf,
-    reload: () => setTick((t) => t + 1),
+    reload,
   };
 
   return (

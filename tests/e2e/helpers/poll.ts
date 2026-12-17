@@ -49,4 +49,3 @@ export async function poll<T>(
   }
   throw new Error(`poll: timed out after ${timeout}ms${what}`);
 }
-
