@@ -36,11 +36,14 @@ describe("ClusterDetailPage", () => {
     renderDetail();
     expect(await screen.findByRole("heading", { name: "kind-dev" })).toBeInTheDocument();
     expect(screen.getByTestId("status-connected")).toBeInTheDocument();
-    expect(screen.getByText("cloud=kind")).toBeInTheDocument();
+    expect(screen.getByText(/cloud=kind/)).toBeInTheDocument();
   });
 
   it("groups discovered capabilities by kind with management mode badges", async () => {
+    const user = userEvent.setup();
     renderDetail();
+    await screen.findByRole("heading", { name: "kind-dev" });
+    await user.click(screen.getByRole("tab", { name: "Capabilities" }));
     expect(await screen.findByText(/Operators \(OLM\)/)).toBeInTheDocument();
     expect(screen.getByText(/Crossplane Providers/)).toBeInTheDocument();
     expect(screen.getByText(/Crossplane XRDs/)).toBeInTheDocument();
@@ -54,18 +57,26 @@ describe("ClusterDetailPage", () => {
     expect(screen.getAllByText("ignore").length).toBe(1);
   });
 
-  it("defaults to the capabilities tab", async () => {
+  it("defaults to Overview and keeps the designed tab order", async () => {
     renderDetail();
     await screen.findByRole("heading", { name: "kind-dev" });
-    expect(screen.getByRole("tab", { name: "Capabilities" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+      "Overview",
+      "Connect",
+      "Instances",
+      "Audit",
+      "Capabilities",
+    ]);
+    expect(document.querySelectorAll(".cluster-summary-card")).toHaveLength(4);
+    expect(screen.getAllByTitle("Not reported by the cluster API")).toHaveLength(3);
   });
 
   it("filters capabilities by search", async () => {
     const user = userEvent.setup();
     renderDetail();
+    await screen.findByRole("heading", { name: "kind-dev" });
+    await user.click(screen.getByRole("tab", { name: "Capabilities" }));
     await screen.findByText("certificates.cert-manager.io");
     await user.type(screen.getByLabelText("Filter capabilities"), "argoproj");
     expect(screen.queryByText("certificates.cert-manager.io")).not.toBeInTheDocument();
@@ -73,7 +84,10 @@ describe("ClusterDetailPage", () => {
   });
 
   it("shows an empty state when nothing is discovered yet", async () => {
+    const user = userEvent.setup();
     renderDetail("cl-eks-prod");
+    await screen.findByRole("heading", { name: "eks-prod-eu" });
+    await user.click(screen.getByRole("tab", { name: "Capabilities" }));
     expect(await screen.findByText(/No capabilities discovered yet/)).toBeInTheDocument();
   });
 
@@ -109,6 +123,21 @@ describe("ClusterDetailPage", () => {
       "aria-selected",
       "true",
     );
+  });
+
+  it("shows only this cluster's instances and its audit events", async () => {
+    const user = userEvent.setup();
+    renderDetail();
+    await screen.findByRole("heading", { name: "kind-dev" });
+    await user.click(screen.getByRole("tab", { name: "Instances" }));
+    expect(await screen.findByRole("link", { name: "payments-db" })).toHaveAttribute(
+      "href",
+      "/acme/resources/ri-payments-db",
+    );
+    expect(screen.queryByRole("link", { name: "orders-db" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: "Audit" }));
+    expect(await screen.findByText("No audit events for this cluster.")).toBeInTheDocument();
   });
 
   it("shows an error with a back link for unknown clusters", async () => {

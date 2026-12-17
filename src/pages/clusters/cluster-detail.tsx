@@ -26,6 +26,8 @@ import { formatRelative } from "@/lib/time";
 import { useTenant } from "@/tenant/tenant-context";
 import { tenantLink } from "@/tenant/tenant-link";
 import { ConnectTab } from "@/pages/clusters/connect-tab";
+import { AuditTab, InstancesTab } from "@/pages/clusters/cluster-content-tabs";
+import { OverviewTab } from "@/pages/clusters/cluster-overview";
 import { KubectlAccessCard } from "@/pages/clusters/kubectl-access-card";
 import { ClusterStatusBadge } from "@/pages/clusters/status-badge";
 
@@ -151,41 +153,10 @@ export function CapabilitiesTab({ clusterId }: { clusterId: string }) {
   );
 }
 
-function OverviewTab({ clusterId }: { clusterId: string }) {
-  const { data: cluster } = useAsyncResource((token) => getCluster(token, clusterId), [clusterId]);
-  if (!cluster) return null;
-  return (
-    <Card>
-      <div className="card-body cluster-overview-grid">
-        <div>
-          <p className="mono-caption">Kubernetes version</p>
-          <p className="mono-data">{cluster.k8sVersion ?? "unknown"}</p>
-        </div>
-        <div>
-          <p className="mono-caption">Tenant</p>
-          <p className="mono-data">{cluster.tenant}</p>
-        </div>
-        <div>
-          <p className="mono-caption">Registered</p>
-          <p className="mono-data">{formatRelative(cluster.createdAt)}</p>
-        </div>
-        <div>
-          <p className="mono-caption">Last seen</p>
-          <p className="mono-data">{formatRelative(cluster.lastSeenAt)}</p>
-        </div>
-        <div>
-          <p className="mono-caption">Discovered capabilities</p>
-          <p className="mono-data">{cluster.capabilityCount}</p>
-        </div>
-      </div>
-    </Card>
-  );
-}
-
-const BUILTIN_TABS = [
-  { id: "capabilities", label: "Capabilities" },
-  { id: "overview", label: "Overview" },
-] as const;
+const OVERVIEW_TAB = { id: "overview", label: "Overview" } as const;
+const INSTANCES_TAB = { id: "instances", label: "Instances" } as const;
+const AUDIT_TAB = { id: "audit", label: "Audit" } as const;
+const CAPABILITIES_TAB = { id: "capabilities", label: "Capabilities" } as const;
 
 // kubectl access (kubeconfig download + connect instructions) is gated by a
 // runtime feature flag until the flag system (task f368d08b) lands.
@@ -322,15 +293,16 @@ export function ClusterDetailPage() {
   const [confirmCancel, setConfirmCancel] = React.useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const extensionTabs = useClusterTabSlots();
-  const builtinTabs = config.features.kubectlAccess
-    ? [CONNECT_TAB, ...BUILTIN_TABS]
-    : BUILTIN_TABS;
   const allTabs = [
-    ...builtinTabs.map((t) => ({ id: t.id, label: t.label })),
+    OVERVIEW_TAB,
+    ...(config.features.kubectlAccess ? [CONNECT_TAB] : []),
+    INSTANCES_TAB,
     ...extensionTabs.map((t) => ({ id: t.id, label: t.title })),
+    AUDIT_TAB,
+    CAPABILITIES_TAB,
   ];
-  const requestedTab = searchParams.get("tab") ?? "capabilities";
-  const tab = allTabs.some((t) => t.id === requestedTab) ? requestedTab : "capabilities";
+  const requestedTab = searchParams.get("tab") ?? "overview";
+  const tab = allTabs.some((t) => t.id === requestedTab) ? requestedTab : "overview";
 
   const {
     data: cluster,
@@ -390,22 +362,33 @@ export function ClusterDetailPage() {
   return (
     <div className="stack">
       <PageHeader
-        breadcrumb="Operate / Clusters"
+        breadcrumb={`Operate / Clusters / ${cluster.name}`}
         title={cluster.name}
         actions={
           <>
             <ClusterStatusBadge status={cluster.status} />
+            {config.features.kubectlAccess && (
+              <Link
+                to={`${tenantLink(tenant, `clusters/${cluster.id}`)}?tab=connect`}
+                className="btn btn-secondary btn-sm"
+              >
+                Connect
+              </Link>
+            )}
             <Link
               to={tenantLink(tenant, `clusters/${cluster.id}/addons`)}
               className="btn btn-secondary btn-sm"
             >
               Addons
             </Link>
-            {Object.entries(cluster.labels).map(([k, v]) => (
-              <span key={k} className="tag">
-                {k}={v}
-              </span>
-            ))}
+            {config.features.kubectlAccess && (
+              <Link
+                to={`${tenantLink(tenant, `clusters/${cluster.id}`)}?tab=connect#kubectl-access`}
+                className="btn btn-ghost btn-sm"
+              >
+                Kubectl access
+              </Link>
+            )}
             {cluster.status === "pending" && (
               <>
                 <Link
@@ -503,9 +486,18 @@ export function ClusterDetailPage() {
         ))}
       </div>
 
-      {tab === "connect" && config.features.kubectlAccess && <ConnectTab cluster={cluster} />}
+      {tab === "connect" && config.features.kubectlAccess && (
+        <div className="stack">
+          <ConnectTab cluster={cluster} />
+          {cluster.status !== "revoked" && cluster.status !== "decommissioned" && (
+            <div id="kubectl-access"><KubectlAccessCard clusterId={cluster.id} /></div>
+          )}
+        </div>
+      )}
+      {tab === "overview" && <OverviewTab cluster={cluster} />}
+      {tab === "instances" && <InstancesTab cluster={cluster} />}
+      {tab === "audit" && <AuditTab cluster={cluster} />}
       {tab === "capabilities" && <CapabilitiesTab clusterId={cluster.id} />}
-      {tab === "overview" && <OverviewTab clusterId={cluster.id} />}
       {extensionTabs
         .filter((t) => t.id === tab)
         .map((t) => (
@@ -514,11 +506,8 @@ export function ClusterDetailPage() {
           </SlotBoundary>
         ))}
 
-      {cluster.status !== "pending" && (
-        <div className="stack">
-          {config.features.kubectlAccess &&
-            cluster.status !== "revoked" &&
-            cluster.status !== "decommissioned" && <KubectlAccessCard clusterId={cluster.id} />}
+      {tab === "overview" && cluster.status !== "pending" && (
+        <div className="stack cluster-lifecycle">
           {cluster.status !== "revoked" && cluster.status !== "decommissioned" && (
             <RevokeCard cluster={cluster} onRevoked={refetch} />
           )}
