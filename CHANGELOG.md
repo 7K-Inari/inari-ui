@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.2](https://github.com/7K-Inari/inari-ui/compare/v2.2.1...v2.2.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* **ui:** align operate and govern screens with approved designs ([#268](https://github.com/7K-Inari/inari-ui/issues/268)) ([6241892](https://github.com/7K-Inari/inari-ui/commit/624189209506f6f366176d4f630a7a30f79d6c5c))
+
 ## [2.2.1](https://github.com/7K-Inari/inari-ui/compare/v2.2.0...v2.2.1) (2026-12-17)
 
 
