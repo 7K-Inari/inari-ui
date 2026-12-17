@@ -806,6 +806,43 @@ test.describe("M1W5 approved design parity", () => {
       await expect(page.getByRole("dialog", { name: /cannot delete repository/i })).toBeVisible();
     },
   });
+
+  scenario({
+    id: "extensions",
+    manifestIds: ["f86a119d-5cf8-800f-8008-d5e2017c1142"],
+    path: "/acme/extensions",
+    ready: (page) => page.getByRole("heading", { name: "Extensions", exact: true }),
+    beforeCapture: async (page) => {
+      await expect(text(page, "Running")).toBeVisible();
+      await expect(page.locator(".extensions-grid > .extension-card")).toHaveCount(2);
+      const columns = await page.locator(".extensions-grid").evaluate(
+        (element) => getComputedStyle(element).gridTemplateColumns.split(" ").length,
+      );
+      expect(columns).toBe((page.viewportSize()?.width ?? 0) >= 1024 ? 2 : 1);
+    },
+  });
+
+  scenario({
+    id: "extensions-empty",
+    manifestIds: ["f86a119d-5cf8-800f-8008-d5e2017c1142"],
+    path: "/acme/extensions",
+    mobileSnapshot: true,
+    prepare: async (page) => {
+      await mockJson(page, "/extensions/ui", { extensions: [] });
+      await mockJson(page, "/extensions", { extensions: [] });
+    },
+    ready: (page) => text(page, "No UI extensions installed."),
+    beforeCapture: async (page) => {
+      await expect(text(page, "No backend extensions installed.")).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Name" })).toHaveCount(0);
+      await page.getByRole("button", { name: "Install extension", exact: true }).click();
+      const dialog = page.getByRole("dialog", { name: "Install extension", exact: true });
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByRole("textbox", { name: "Name" })).toBeFocused();
+      await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+      await expect(dialog).toHaveCount(0);
+    },
+  });
 });
 
 test.describe("M1W5 deployment-time observability design parity", () => {
