@@ -111,6 +111,14 @@ describe("ClusterDetailPage", () => {
     expect(screen.getByRole("tab", { name: "Settings" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("button", { name: "Revoke cluster" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Decommission cluster" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Scheduling" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Access" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Registration" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Danger zone" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Manage tokens" })).toHaveAttribute(
+      "href",
+      "/acme/settings/tokens/registration?cluster=cl-kind-dev",
+    );
 
     await user.click(screen.getByRole("tab", { name: "Overview" }));
     expect(screen.queryByRole("button", { name: "Revoke cluster" })).not.toBeInTheDocument();
@@ -234,9 +242,10 @@ describe("cluster lifecycle", () => {
     const user = userEvent.setup();
     renderDetail();
     await screen.findByRole("heading", { name: "kind-dev" });
-    await user.click(screen.getByRole("button", { name: "Cordon" }));
+    await user.click(screen.getByRole("tab", { name: "Settings" }));
+    await user.click(screen.getByRole("button", { name: "Cordon cluster" }));
     expect(await screen.findByTestId("status-cordoned")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Uncordon" }));
+    await user.click(screen.getByRole("button", { name: "Uncordon cluster" }));
     expect(await screen.findByTestId("status-connected")).toBeInTheDocument();
   });
 

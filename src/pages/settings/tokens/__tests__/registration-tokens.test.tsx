@@ -29,9 +29,9 @@ beforeEach(() => {
 });
 afterAll(() => mockServer.close());
 
-function renderPage() {
+function renderPage(query = "") {
   return render(
-    <MemoryRouter initialEntries={["/acme/settings/tokens/registration"]}>
+    <MemoryRouter initialEntries={[`/acme/settings/tokens/registration${query}`]}>
       <Routes>
         <Route
           path="/:tenant/settings/tokens/registration"
@@ -50,6 +50,15 @@ describe("RegistrationTokensPage", () => {
     expect(
       await screen.findByText("No registration tokens issued for this cluster."),
     ).toBeInTheDocument();
+  });
+
+  it("restores the selected cluster from the URL and preserves selection changes", async () => {
+    const user = userEvent.setup();
+    renderPage("?cluster=cl-eks-prod");
+    const picker = await screen.findByLabelText("Cluster");
+    expect(picker).toHaveValue("cl-eks-prod");
+    await user.selectOptions(picker, "cl-kind-dev");
+    expect(picker).toHaveValue("cl-kind-dev");
   });
 
   it("issues a token and shows the one-time display dialog", async () => {

@@ -4,18 +4,16 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import {
   approveCluster,
   cordonCluster,
-  decommissionCluster,
   deleteCluster,
   getCapabilities,
   getCluster,
-  revokeCluster,
   uncordonCluster,
 } from "@/api/clusters";
 import { ApiError } from "@/api/client";
 import { useAsyncResource } from "@/api/hooks";
 import { useAuth } from "@/auth/auth-context";
-import type { CapabilityKind, ClusterDetail, ManagementMode } from "@/api/types";
-import { Alert, Badge, Button, Card, Checkbox, Modal, Skeleton } from "7k-design-system/react";
+import type { CapabilityKind, ManagementMode } from "@/api/types";
+import { Alert, Badge, Button, Card, Modal, Skeleton } from "7k-design-system/react";
 
 import { PageHeader } from "@/components/page-header";
 import { config } from "@/config";
@@ -28,7 +26,7 @@ import { tenantLink } from "@/tenant/tenant-link";
 import { ConnectTab } from "@/pages/clusters/connect-tab";
 import { AuditTab, InstancesTab } from "@/pages/clusters/cluster-content-tabs";
 import { OverviewTab } from "@/pages/clusters/cluster-overview";
-import { KubectlAccessCard } from "@/pages/clusters/kubectl-access-card";
+import { ClusterSettingsTab } from "@/pages/clusters/cluster-settings-tab";
 import { ClusterStatusBadge } from "@/pages/clusters/status-badge";
 
 const KIND_LABELS: Record<CapabilityKind, string> = {
@@ -163,128 +161,6 @@ const SETTINGS_TAB = { id: "settings", label: "Settings" } as const;
 // runtime feature flag until the flag system (task f368d08b) lands.
 const CONNECT_TAB = { id: "connect", label: "Connect" } as const;
 
-function DecommissionCard({
-  cluster,
-  onDecommissioned,
-}: {
-  cluster: ClusterDetail;
-  onDecommissioned: () => void;
-}) {
-  const { token } = useAuth();
-  const { tenant } = useTenant();
-  const [force, setForce] = React.useState(false);
-  const [blocked, setBlocked] = React.useState(false);
-  const [submitting, setSubmitting] = React.useState(false);
-  const [drained, setDrained] = React.useState<string[] | null>(null);
-  const [error, setError] = React.useState<string | null>(null);
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
-    setError(null);
-    try {
-      const res = await decommissionCluster(token, cluster.id, { force }, tenant);
-      setDrained(res.drainedInstanceIds);
-      onDecommissioned();
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 409) {
-        setBlocked(true);
-        setError(err.message);
-      } else {
-        setError(err instanceof ApiError ? err.message : "Failed to decommission cluster");
-      }
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  if (drained === null && cluster.status === "decommissioned") return null;
-
-  if (drained !== null) {
-    return (
-      <Alert variant="success">
-        Cluster decommissioned.
-        {drained.length > 0
-          ? ` Drained ${drained.length} instance${drained.length === 1 ? "" : "s"}: ${drained.join(", ")}.`
-          : " No instances had to be drained."}
-      </Alert>
-    );
-  }
-
-  return (
-    <Card>
-      <div className="card-header">
-        <h2 className="mono-label">Decommission</h2>
-      </div>
-      <div className="card-body">
-        <p className="card-lede">
-          Drains all Inari-managed instances off the cluster, disables its identity, and marks it
-          decommissioned. This is irreversible — the cluster must be re-registered to be used
-          again.
-        </p>
-        <form onSubmit={submit} className="stack">
-          {error && <Alert variant="danger">{error}</Alert>}
-          {blocked && (
-            <Checkbox
-              checked={force}
-              onChange={(e) => setForce(e.target.checked)}
-              label="Force decommission (drain even though shared resources exist)"
-            />
-          )}
-          <div className="wizard-actions">
-            <Button type="submit" variant="danger" disabled={submitting}>
-              {submitting ? "Decommissioning…" : "Decommission cluster"}
-            </Button>
-          </div>
-        </form>
-      </div>
-    </Card>
-  );
-}
-
-function RevokeCard({ cluster, onRevoked }: { cluster: ClusterDetail; onRevoked: () => void }) {
-  const { token } = useAuth();
-  const { tenant } = useTenant();
-  const [submitting, setSubmitting] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
-    setError(null);
-    try {
-      await revokeCluster(token, cluster.id, tenant);
-      onRevoked();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Failed to revoke cluster");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  return (
-    <Card>
-      <div className="card-header">
-        <h2 className="mono-label">Revoke</h2>
-      </div>
-      <div className="card-body">
-        <p className="card-lede">
-          Disables the cluster&apos;s credentials. The agent disconnects immediately and cannot
-          reconnect; the cluster can later be decommissioned.
-        </p>
-        <form onSubmit={submit} className="stack">
-          {error && <Alert variant="danger">{error}</Alert>}
-          <div className="wizard-actions">
-            <Button type="submit" variant="danger" disabled={submitting}>
-              {submitting ? "Revoking…" : "Revoke cluster"}
-            </Button>
-          </div>
-        </form>
-      </div>
-    </Card>
-  );
-}
-
 export function ClusterDetailPage() {
   const { tenant } = useTenant();
   const { token } = useAuth();
@@ -305,6 +181,16 @@ export function ClusterDetailPage() {
   ];
   const requestedTab = searchParams.get("tab") ?? "overview";
   const tab = allTabs.some((t) => t.id === requestedTab) ? requestedTab : "overview";
+  const tabListRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const tabs = Array.from(
+      tabListRef.current?.querySelectorAll<HTMLElement>("[data-cluster-tab]") ?? [],
+    );
+    const active = tabs.find((element) => element.dataset.clusterTab === tab);
+    if (active && typeof active.scrollIntoView === "function") {
+      active.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+  }, [tab, allTabs.length]);
 
   const {
     data: cluster,
@@ -385,7 +271,7 @@ export function ClusterDetailPage() {
             </Link>
             {config.features.kubectlAccess && (
               <Link
-                to={`${tenantLink(tenant, `clusters/${cluster.id}`)}?tab=connect#kubectl-access`}
+                to={`${tenantLink(tenant, `clusters/${cluster.id}`)}?tab=settings#kubectl-access`}
                 className="btn btn-ghost btn-sm"
               >
                 Kubectl access
@@ -418,34 +304,6 @@ export function ClusterDetailPage() {
                 Approve cluster
               </Button>
             )}
-            {(cluster.status === "connected" || cluster.status === "degraded") && (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() =>
-                  lifecycleAction(
-                    () => cordonCluster(token, cluster.id, tenant),
-                    "Failed to cordon cluster",
-                  )
-                }
-              >
-                Cordon
-              </Button>
-            )}
-            {cluster.status === "cordoned" && (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() =>
-                  lifecycleAction(
-                    () => uncordonCluster(token, cluster.id, tenant),
-                    "Failed to uncordon cluster",
-                  )
-                }
-              >
-                Uncordon
-              </Button>
-            )}
           </>
         }
       />
@@ -474,10 +332,11 @@ export function ClusterDetailPage() {
         </div>
       </Modal>
 
-      <div className="tabs cluster-tabs" role="tablist" aria-label="Cluster sections">
+      <div ref={tabListRef} className="tabs cluster-tabs" role="tablist" aria-label="Cluster sections">
         {allTabs.map((t) => (
           <button
             key={t.id}
+            data-cluster-tab={t.id}
             role="tab"
             aria-selected={tab === t.id}
             className={`tab tab-accent${tab === t.id ? " active" : ""}`}
@@ -488,14 +347,7 @@ export function ClusterDetailPage() {
         ))}
       </div>
 
-      {tab === "connect" && config.features.kubectlAccess && (
-        <div className="stack">
-          <ConnectTab cluster={cluster} />
-          {cluster.status !== "revoked" && cluster.status !== "decommissioned" && (
-            <div id="kubectl-access"><KubectlAccessCard clusterId={cluster.id} /></div>
-          )}
-        </div>
-      )}
+      {tab === "connect" && config.features.kubectlAccess && <ConnectTab cluster={cluster} />}
       {tab === "overview" && <OverviewTab cluster={cluster} />}
       {tab === "instances" && <InstancesTab cluster={cluster} />}
       {tab === "audit" && <AuditTab cluster={cluster} />}
@@ -508,13 +360,19 @@ export function ClusterDetailPage() {
           </SlotBoundary>
         ))}
 
-      {tab === "settings" && cluster.status !== "pending" && (
-        <div className="stack cluster-lifecycle" aria-label="Cluster settings">
-          {cluster.status !== "revoked" && cluster.status !== "decommissioned" && (
-            <RevokeCard cluster={cluster} onRevoked={refetch} />
+      {tab === "settings" && (
+        <ClusterSettingsTab
+          cluster={cluster}
+          onCordon={() => lifecycleAction(
+            () => cordonCluster(token, cluster.id, tenant),
+            "Failed to cordon cluster",
           )}
-          <DecommissionCard cluster={cluster} onDecommissioned={refetch} />
-        </div>
+          onUncordon={() => lifecycleAction(
+            () => uncordonCluster(token, cluster.id, tenant),
+            "Failed to uncordon cluster",
+          )}
+          onChanged={refetch}
+        />
       )}
     </div>
   );
