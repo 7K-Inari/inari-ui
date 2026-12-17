@@ -258,8 +258,29 @@ export function deleteCluster(
 }
 
 type ClusterResponse = components["schemas"]["ClusterOutputBody"];
+type RebindBaselineRequest = components["schemas"]["RebindBaselineInputBody"];
 type DecommissionRequest = components["schemas"]["DecommissionInputBody"];
 type DecommissionResponse = components["schemas"]["DecommissionOutputBody"];
+
+// Changes the registered GitOps repository used for this cluster's baseline.
+// The contract does not expose the current binding on Cluster, so callers must
+// not infer it from the organization default.
+export async function rebindClusterBaseline(
+  token: string | undefined,
+  id: string,
+  repoId: string,
+  tenant?: string,
+): Promise<ClusterDetail> {
+  const res = await apiFetch<ClusterResponse>(
+    `${tenantPath(resolveTenant(tenant))}/clusters/${encodeURIComponent(id)}/rebind-baseline`,
+    {
+      token,
+      method: "POST",
+      body: { repoId } satisfies RebindBaselineRequest,
+    },
+  );
+  return mapCluster(res.cluster);
+}
 
 // Approves a cluster stuck in pending_approval (registration reviewed by an
 // operator).

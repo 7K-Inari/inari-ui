@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ConnectTab } from "@/pages/clusters/connect-tab";
@@ -16,19 +17,29 @@ vi.mock("@/tenant/tenant-context", () => ({
 }));
 
 beforeAll(() => mockServer.listen({ onUnhandledFrame: "error" }));
-afterEach(() => mockServer.resetHandlers());
+afterEach(() => {
+  mockServer.resetHandlers();
+  vi.restoreAllMocks();
+});
 beforeEach(() => mockControl.reset());
 afterAll(() => mockServer.close());
 
 function renderTab() {
-  return render(<ConnectTab cluster={connectedCluster} />);
+  return render(
+    <MemoryRouter>
+      <ConnectTab cluster={connectedCluster} />
+    </MemoryRouter>,
+  );
 }
 
 describe("ConnectTab", () => {
   it("shows tunnel status, proxy URL, and defaults to gateway mode", async () => {
     renderTab();
     expect(await screen.findByText("https://kubeproxy.inari.test")).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: /gateway/i })).toBeChecked();
+    expect(screen.getByRole("button", { name: /gateway \(recommended\)/i })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 
   it("shows copyable login and connect commands", async () => {
@@ -61,8 +72,28 @@ describe("ConnectTab", () => {
     });
     renderTab();
     expect(await screen.findByText(/tunnel agent not installed/)).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: /direct/i })).toBeChecked();
+    expect(screen.getByRole("button", { name: /direct api server/i })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     expect(screen.getByLabelText(/^API server URL$/)).toBeInTheDocument();
+  });
+
+  it("switches between gateway and direct mode with the designed buttons", async () => {
+    const user = userEvent.setup();
+    renderTab();
+    const gateway = await screen.findByRole("button", { name: /gateway \(recommended\)/i });
+    const direct = screen.getByRole("button", { name: /direct api server/i });
+
+    await user.click(direct);
+    expect(direct).toHaveAttribute("aria-pressed", "true");
+    expect(gateway).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByLabelText(/^API server URL$/)).toBeInTheDocument();
+
+    await user.click(gateway);
+    expect(gateway).toHaveAttribute("aria-pressed", "true");
+    expect(direct).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByLabelText(/^API server URL$/)).not.toBeInTheDocument();
   });
 
   it("appends --server to the connect command in direct mode", async () => {
@@ -95,6 +126,10 @@ describe("ConnectTab", () => {
         });
       }),
     );
+    renderTab();
+    const button = await screen.findByRole("button", { name: /download kubeconfig/i });
+
+    // Stub only the programmatic download anchor, after React has rendered Link.
     const origCreate = document.createElement.bind(document);
     const anchor = { href: "", download: "", click: vi.fn() } as unknown as HTMLAnchorElement;
     vi.spyOn(document, "createElement").mockImplementation((
@@ -102,9 +137,6 @@ describe("ConnectTab", () => {
         tag === "a" ? anchor : origCreate(tag, options)) as typeof document.createElement);
     URL.createObjectURL = vi.fn().mockReturnValue("blob:mock");
     URL.revokeObjectURL = vi.fn();
-
-    renderTab();
-    const button = await screen.findByRole("button", { name: /download kubeconfig/i });
     await user.click(button);
     await vi.waitFor(() => expect(anchor.click).toHaveBeenCalled());
     expect(new URL(seenUrl!).searchParams.get("mode")).toBe("gateway");

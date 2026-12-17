@@ -36,11 +36,14 @@ describe("ClusterDetailPage", () => {
     renderDetail();
     expect(await screen.findByRole("heading", { name: "kind-dev" })).toBeInTheDocument();
     expect(screen.getByTestId("status-connected")).toBeInTheDocument();
-    expect(screen.getByText("cloud=kind")).toBeInTheDocument();
+    expect(screen.getByText(/cloud=kind/)).toBeInTheDocument();
   });
 
   it("groups discovered capabilities by kind with management mode badges", async () => {
+    const user = userEvent.setup();
     renderDetail();
+    await screen.findByRole("heading", { name: "kind-dev" });
+    await user.click(screen.getByRole("tab", { name: "Capabilities" }));
     expect(await screen.findByText(/Operators \(OLM\)/)).toBeInTheDocument();
     expect(screen.getByText(/Crossplane Providers/)).toBeInTheDocument();
     expect(screen.getByText(/Crossplane XRDs/)).toBeInTheDocument();
@@ -54,26 +57,90 @@ describe("ClusterDetailPage", () => {
     expect(screen.getAllByText("ignore").length).toBe(1);
   });
 
-  it("defaults to the capabilities tab", async () => {
+  it("defaults to Overview and keeps the designed tab order", async () => {
     renderDetail();
     await screen.findByRole("heading", { name: "kind-dev" });
-    expect(screen.getByRole("tab", { name: "Capabilities" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+      "Overview",
+      "Connect",
+      "Instances",
+      "Audit",
+      "Capabilities",
+      "Settings",
+    ]);
+    expect(document.querySelectorAll(".cluster-summary-card")).toHaveLength(4);
+    expect(screen.getAllByTitle("Not reported by the cluster API")).toHaveLength(3);
   });
 
   it("filters capabilities by search", async () => {
     const user = userEvent.setup();
     renderDetail();
+    await screen.findByRole("heading", { name: "kind-dev" });
+    await user.click(screen.getByRole("tab", { name: "Capabilities" }));
     await screen.findByText("certificates.cert-manager.io");
     await user.type(screen.getByLabelText("Filter capabilities"), "argoproj");
     expect(screen.queryByText("certificates.cert-manager.io")).not.toBeInTheDocument();
     expect(screen.getByText("applications.argoproj.io")).toBeInTheDocument();
   });
 
+  it("groups API subdomains by parent host and combines the host filter with text search", async () => {
+    const user = userEvent.setup();
+    const { http, HttpResponse } = await import("msw");
+    mockServer.use(
+      http.get("*/api/v1/tenants/acme/clusters/cl-kind-dev/capabilities", () =>
+        HttpResponse.json({
+          capabilities: [
+            ["compositeresourcedefinitions", "apiextensions.crossplane.io"],
+            ["compositionrevisions", "apiextensions.crossplane.io"],
+            ["compositions", "apiextensions.crossplane.io"],
+            ["clients", "client.keycloak.crossplane.io"],
+            ["certificates", "cert-manager.io"],
+          ].map(([name, group], index) => ({
+            id: `cap-host-${index}`,
+            kind: "crd",
+            name: `${name}.${group}`,
+            group,
+            version: "v1",
+            managementMode: "observe",
+            lastSeenAt: new Date().toISOString(),
+          })),
+        }),
+      ),
+    );
+    renderDetail();
+    await screen.findByRole("heading", { name: "kind-dev" });
+    await user.click(screen.getByRole("tab", { name: "Capabilities" }));
+    await screen.findByText("compositions.apiextensions.crossplane.io");
+
+    const host = screen.getByLabelText("Filter by API host");
+    const search = screen.getByLabelText("Filter capabilities");
+    expect(within(host).getByRole("option", { name: "crossplane.io" })).toBeInTheDocument();
+    expect(within(host).queryByRole("option", { name: "apiextensions.crossplane.io" })).not.toBeInTheDocument();
+
+    await user.selectOptions(host, "crossplane.io");
+    expect(screen.getByText("compositeresourcedefinitions.apiextensions.crossplane.io")).toBeInTheDocument();
+    expect(screen.getByText("compositionrevisions.apiextensions.crossplane.io")).toBeInTheDocument();
+    expect(screen.getByText("compositions.apiextensions.crossplane.io")).toBeInTheDocument();
+    expect(screen.getByText("clients.client.keycloak.crossplane.io")).toBeInTheDocument();
+    expect(screen.queryByText("certificates.cert-manager.io")).not.toBeInTheDocument();
+
+    await user.type(search, "compositionrevisions");
+    expect(screen.getByText("compositionrevisions.apiextensions.crossplane.io")).toBeInTheDocument();
+    expect(screen.queryByText("compositions.apiextensions.crossplane.io")).not.toBeInTheDocument();
+    await user.clear(search);
+    await user.type(search, "certificates");
+    expect(screen.getByText("No capabilities match the filters.")).toBeInTheDocument();
+
+    await user.selectOptions(host, "all");
+    expect(screen.getByText("certificates.cert-manager.io")).toBeInTheDocument();
+  });
+
   it("shows an empty state when nothing is discovered yet", async () => {
+    const user = userEvent.setup();
     renderDetail("cl-eks-prod");
+    await screen.findByRole("heading", { name: "eks-prod-eu" });
+    await user.click(screen.getByRole("tab", { name: "Capabilities" }));
     expect(await screen.findByText(/No capabilities discovered yet/)).toBeInTheDocument();
   });
 
@@ -83,6 +150,55 @@ describe("ClusterDetailPage", () => {
     await screen.findByRole("heading", { name: "kind-dev" });
     await user.click(screen.getByRole("tab", { name: "Overview" }));
     expect(screen.getByText("v1.30.2")).toBeInTheDocument();
+  });
+
+  it("keeps revoke and decommission controls only on the Settings tab", async () => {
+    const user = userEvent.setup();
+    renderDetail();
+    await screen.findByRole("heading", { name: "kind-dev" });
+    expect(screen.queryByRole("button", { name: "Revoke cluster" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Decommission cluster" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: "Settings" }));
+    expect(screen.getByRole("tab", { name: "Settings" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("button", { name: "Revoke cluster" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Decommission cluster" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "General" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Scheduling" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Access" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "GitOps" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Baseline repository" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Registration tokens" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Danger zone" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Manage tokens" })).toHaveAttribute(
+      "href",
+      "/acme/settings/tokens/registration?cluster=cl-kind-dev",
+    );
+
+    await user.click(screen.getByRole("tab", { name: "Overview" }));
+    expect(screen.queryByRole("button", { name: "Revoke cluster" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Decommission cluster" })).not.toBeInTheDocument();
+  });
+
+  it("changes the baseline through a registered repository without inventing a current binding", async () => {
+    const user = userEvent.setup();
+    renderDetail("cl-kind-dev", "?tab=settings");
+    await screen.findByRole("heading", { name: "kind-dev" });
+    expect(screen.queryByText("acme/acme-inari-state")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Change baseline" }));
+    const dialog = await screen.findByRole("dialog", { name: "Change baseline repository" });
+    await screen.findByRole("option", { name: /team-alpha-gitops/ });
+    await user.selectOptions(
+      within(dialog).getByLabelText("Repository"),
+      "repo-team-alpha",
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Change baseline" }));
+
+    expect(
+      await screen.findByText("Baseline repository changed to team-alpha-gitops."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Change baseline repository" })).not.toBeInTheDocument();
   });
 
   it("shows the Connect tab with connect instructions", async () => {
@@ -109,6 +225,21 @@ describe("ClusterDetailPage", () => {
       "aria-selected",
       "true",
     );
+  });
+
+  it("shows only this cluster's instances and its audit events", async () => {
+    const user = userEvent.setup();
+    renderDetail();
+    await screen.findByRole("heading", { name: "kind-dev" });
+    await user.click(screen.getByRole("tab", { name: "Instances" }));
+    expect(await screen.findByRole("link", { name: "payments-db" })).toHaveAttribute(
+      "href",
+      "/acme/resources/ri-payments-db",
+    );
+    expect(screen.queryByRole("link", { name: "orders-db" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: "Audit" }));
+    expect(await screen.findByText("No audit events for this cluster.")).toBeInTheDocument();
   });
 
   it("shows an error with a back link for unknown clusters", async () => {
@@ -187,16 +318,17 @@ describe("cluster lifecycle", () => {
     const user = userEvent.setup();
     renderDetail();
     await screen.findByRole("heading", { name: "kind-dev" });
-    await user.click(screen.getByRole("button", { name: "Cordon" }));
+    await user.click(screen.getByRole("tab", { name: "Settings" }));
+    await user.click(screen.getByRole("button", { name: "Cordon cluster" }));
     expect(await screen.findByTestId("status-cordoned")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Uncordon" }));
+    await user.click(screen.getByRole("button", { name: "Uncordon cluster" }));
     expect(await screen.findByTestId("status-connected")).toBeInTheDocument();
   });
 
   it("decommissions a cluster and shows the drained instances", async () => {
     const user = userEvent.setup();
     mockControl.setDecommissionDrain("cl-kind-dev", ["ri-a", "ri-b"]);
-    renderDetail();
+    renderDetail("cl-kind-dev", "?tab=settings");
     await screen.findByRole("heading", { name: "kind-dev" });
     await user.click(screen.getByRole("button", { name: "Decommission cluster" }));
     expect(await screen.findByText(/Cluster decommissioned/)).toBeInTheDocument();
@@ -207,7 +339,7 @@ describe("cluster lifecycle", () => {
   it("surfaces the 409 shared-resources error and retries with force", async () => {
     const user = userEvent.setup();
     mockControl.setDecommissionBlocked("cl-kind-dev", true);
-    renderDetail();
+    renderDetail("cl-kind-dev", "?tab=settings");
     await screen.findByRole("heading", { name: "kind-dev" });
     await user.click(screen.getByRole("button", { name: "Decommission cluster" }));
     expect(await screen.findByText(/shared \(non-Inari-managed\) resources/)).toBeInTheDocument();
@@ -218,7 +350,7 @@ describe("cluster lifecycle", () => {
 
   it("revokes a cluster", async () => {
     const user = userEvent.setup();
-    renderDetail();
+    renderDetail("cl-kind-dev", "?tab=settings");
     await screen.findByRole("heading", { name: "kind-dev" });
     await user.click(screen.getByRole("button", { name: "Revoke cluster" }));
     expect(await screen.findByTestId("status-revoked")).toBeInTheDocument();
@@ -227,14 +359,14 @@ describe("cluster lifecycle", () => {
 
   it("hides lifecycle cards for pending and decommissioned clusters", async () => {
     mockControl.setClusterStatus("cl-kind-dev", "pending");
-    const { unmount } = renderDetail();
+    const { unmount } = renderDetail("cl-kind-dev", "?tab=settings");
     await screen.findByRole("heading", { name: "kind-dev" });
     expect(screen.queryByRole("button", { name: "Decommission cluster" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Revoke cluster" })).not.toBeInTheDocument();
     unmount();
 
     mockControl.setClusterStatus("cl-kind-dev", "decommissioned");
-    renderDetail();
+    renderDetail("cl-kind-dev", "?tab=settings");
     await screen.findByRole("heading", { name: "kind-dev" });
     expect(screen.getByTestId("status-decommissioned")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Decommission cluster" })).not.toBeInTheDocument();

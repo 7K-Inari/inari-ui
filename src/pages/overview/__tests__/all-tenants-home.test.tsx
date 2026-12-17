@@ -51,11 +51,13 @@ describe("AllTenantsHome", () => {
     expect(screen.getByRole("link", { name: "Create organization" })).toHaveClass("btn-accent");
 
     const stats = screen.getByTestId("all-tenants-stat-row");
+    expect(stats).toHaveClass("stat-row-two");
     expect(stats.children).toHaveLength(2);
     expect(within(stats).getByText("Tenants")).toBeInTheDocument();
     expect(within(stats).getByText("Pending approvals")).toBeInTheDocument();
     expect(within(stats).queryByText("Clusters healthy")).not.toBeInTheDocument();
     expect(within(stats).queryByText("Resources degraded")).not.toBeInTheDocument();
+    expect(Array.from(stats.children).every((stat) => stat.classList.contains("stat-card"))).toBe(true);
 
     const strip = await screen.findByTestId("tenant-strip");
     await within(strip).findByRole("link", { name: /acme corp/i });
@@ -74,6 +76,9 @@ describe("AllTenantsHome", () => {
       "href",
       "/globex/overview",
     );
+    expect(within(strip).getByTestId("tenant-list-panel")).toHaveClass("card", "card-static");
+    expect(within(strip).getByText("acme")).toHaveClass("badge", "badge-neutral");
+    expect(within(strip).getByText("globex")).toHaveClass("badge", "badge-neutral");
   });
 
   it("shows recent organizations from the tenant context", async () => {
@@ -83,6 +88,7 @@ describe("AllTenantsHome", () => {
     const strip = await screen.findByTestId("tenant-strip");
     const recent = await within(strip).findByTestId("recent-globex");
     expect(within(recent).getByRole("link")).toHaveAttribute("href", "/globex/overview");
+    expect(within(recent).getByRole("link")).toHaveClass("badge", "badge-neutral");
   });
 
   it("groups pending approvals by org with links to each org inbox", async () => {

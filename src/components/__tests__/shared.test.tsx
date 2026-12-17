@@ -98,6 +98,45 @@ describe("FilterBar", () => {
     expect(screen.getByTestId("search")).not.toHaveTextContent("status=degraded");
   });
 
+  it("marks the all quick filter active when its URL parameter is absent", () => {
+    render(
+      <MemoryRouter>
+        <FilterBar
+          tags={{
+            param: "source",
+            items: [
+              { value: "all", label: "All sources" },
+              { value: "core", label: "core" },
+            ],
+          }}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("button", { name: "All sources" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "core" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("supports status-only toolbars without rendering an inert search field", () => {
+    render(
+      <MemoryRouter>
+        <FilterBar
+          search={false}
+          tags={{
+            param: "status",
+            items: [{ value: "all", label: "All" }],
+          }}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("keeps the native DS Select accessible while syncing filters to the URL", async () => {
     const user = userEvent.setup();
     render(

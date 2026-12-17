@@ -17,6 +17,8 @@ export interface FilterBarSelect {
 }
 
 interface FilterBarProps {
+  /** Set false for status-only toolbars where a search field would be inert. */
+  search?: boolean;
   searchParam?: string;
   searchPlaceholder?: string;
   searchAriaLabel?: string;
@@ -26,9 +28,11 @@ interface FilterBarProps {
   tags?: { param: string; items: FilterBarTag[] };
   selects?: FilterBarSelect[];
   children?: React.ReactNode;
+  className?: string;
 }
 
 export function FilterBar({
+  search = true,
   searchParam = "q",
   searchPlaceholder = "Search…",
   searchAriaLabel,
@@ -37,6 +41,7 @@ export function FilterBar({
   tags,
   selects = [],
   children,
+  className,
 }: FilterBarProps) {
   const [params, setParams] = useSearchParams();
 
@@ -63,7 +68,7 @@ export function FilterBar({
   }, [draft, urlValue, debounceMs, searchParam, setParam]);
 
   const activeCount =
-    (params.get(searchParam) ? 1 : 0) +
+    (search && params.get(searchParam) ? 1 : 0) +
     (tags && params.get(tags.param) ? 1 : 0) +
     selects.filter((s) => params.get(s.param)).length;
 
@@ -76,11 +81,12 @@ export function FilterBar({
   };
 
   return (
-    <div className="filter-bar">
+    <div className={`filter-bar${className ? ` ${className}` : ""}`}>
       {tags && (
         <div className="tag-group" role="group" aria-label="Quick filters">
           {tags.items.map((t) => {
-            const active = (params.get(tags.param) ?? "") === t.value;
+            const selected = params.get(tags.param);
+            const active = t.value === "all" ? !selected || selected === "all" : selected === t.value;
             return (
               <button
                 key={t.value}
@@ -97,36 +103,39 @@ export function FilterBar({
           })}
         </div>
       )}
-      <div className="input-group filter-bar-search">
-        <span className="input-addon">
-          <Search size={16} aria-hidden="true" />
-        </span>
-        <input
-          className="input"
-          value={debounceMs ? draft : urlValue}
-          onChange={(e) =>
-            debounceMs ? setDraft(e.target.value) : setParam(searchParam, e.target.value)
-          }
-          placeholder={searchPlaceholder}
-          aria-label={searchAriaLabel ?? searchPlaceholder}
-        />
-      </div>
+      {search && (
+        <div className="input-group filter-bar-search">
+          <span className="input-addon">
+            <Search size={16} aria-hidden="true" />
+          </span>
+          <input
+            className="input"
+            value={debounceMs ? draft : urlValue}
+            onChange={(e) =>
+              debounceMs ? setDraft(e.target.value) : setParam(searchParam, e.target.value)
+            }
+            placeholder={searchPlaceholder}
+            aria-label={searchAriaLabel ?? searchPlaceholder}
+          />
+        </div>
+      )}
       {selects.map((s) => (
-        <Select
-          key={s.param}
-          value={params.get(s.param) ?? "all"}
-          onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-            setParam(s.param, e.target.value)
-          }
-          aria-label={s.label}
-        >
-          <option value="all">{s.allLabel ?? s.label}</option>
-          {s.options.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </Select>
+        <div key={s.param} className="filter-bar-select">
+          <Select
+            value={params.get(s.param) ?? "all"}
+            onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
+              setParam(s.param, e.target.value)
+            }
+            aria-label={s.label}
+          >
+            <option value="all">{s.allLabel ?? s.label}</option>
+            {s.options.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </Select>
+        </div>
       ))}
       {children}
       {activeCount > 0 && (

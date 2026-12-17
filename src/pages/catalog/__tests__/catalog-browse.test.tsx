@@ -45,8 +45,27 @@ describe("CatalogBrowsePage", () => {
     expect(screen.getByText("Keycloak Realm")).toBeInTheDocument();
     expect(screen.getAllByText("core").length).toBeGreaterThan(0);
     expect(screen.getAllByText("community").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Discovered").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Platform").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/discovered/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/platform/i).length).toBeGreaterThan(0);
+  });
+
+  it("uses the catalog-specific compact filter and approved card hierarchy", async () => {
+    const { container } = renderPage();
+    await screen.findAllByText("PostgreSQL on AWS");
+
+    expect(container.querySelector(".filter-bar")).toHaveClass("catalog-filter-bar");
+    expect(container.querySelectorAll(".filter-bar-select")).toHaveLength(3);
+
+    const titles = screen.getAllByRole("link", { name: "PostgreSQL on AWS" });
+    const coreTitle = titles.find((link) => link.getAttribute("href") === "/acme/catalog/core/postgresql-aws")!;
+    const card = coreTitle.closest<HTMLElement>(".catalog-card")!;
+    expect(coreTitle).toHaveClass("catalog-card-title");
+    expect(coreTitle).not.toHaveClass("table-link");
+    expect(card.querySelector(".catalog-card-source")).toHaveTextContent("curated");
+    expect(within(card).getByText("core")).toHaveClass("badge", "badge-neutral");
+    expect(card.querySelector(".catalog-card-meta")).toHaveTextContent(
+      "database · postgresql-aws · v1.4.0 · stable",
+    );
   });
 
   it("keeps direct OCI deployment as a secondary tenant-scoped action", async () => {
@@ -123,7 +142,9 @@ describe("CatalogBrowsePage", () => {
     renderPage();
     await screen.findAllByText("PostgreSQL on AWS");
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Grid view")).toHaveClass("btn-primary");
     await user.click(screen.getByLabelText("List view"));
+    expect(screen.getByLabelText("List view")).toHaveClass("btn-primary");
     expect(await screen.findByRole("table")).toBeInTheDocument();
     expect(screen.getAllByText("database").length).toBeGreaterThan(0);
     await user.click(screen.getByLabelText("Grid view"));
@@ -191,15 +212,15 @@ describe("CatalogBrowsePage", () => {
     expect(screen.getAllByText("community").length).toBeGreaterThan(0);
     expect(screen.getAllByText("core").length).toBeGreaterThan(0);
     expect(screen.getByText("Unsigned — development only")).toBeInTheDocument();
-    expect(screen.getByText("v2.0.0")).toBeInTheDocument();
+    expect(screen.getByText(/v2\.0\.0/)).toBeInTheDocument();
   });
 
   it("shows latest version and channel per item", async () => {
     renderPage();
     await screen.findAllByText("PostgreSQL on AWS");
-    expect(screen.getByText("v1.4.0")).toBeInTheDocument();
-    expect(screen.getByText("v1.15.0")).toBeInTheDocument();
-    expect(screen.getAllByText("stable").length).toBeGreaterThan(0);
+    expect(screen.getByText(/v1\.4\.0/)).toBeInTheDocument();
+    expect(screen.getByText(/v1\.15\.0/)).toBeInTheDocument();
+    expect(screen.getAllByText(/stable/).length).toBeGreaterThan(0);
   });
 
   it("renders versionless items with a dash instead of a broken version", async () => {

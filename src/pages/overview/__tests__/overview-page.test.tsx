@@ -95,6 +95,7 @@ describe("OverviewPage", () => {
     expect(await within(stats).findAllByText("1 / 2")).toHaveLength(2);
     expect(within(stats).getByText("Pending approvals").parentElement).toHaveClass("stat-accent");
     expect(within(stats).getByText("Resources drifting").parentElement).not.toHaveClass("stat-warning");
+    expect(Array.from(stats.children).every((stat) => stat.classList.contains("stat-card"))).toBe(true);
 
     expect(screen.getByTestId("card-cluster-health").parentElement).toHaveClass("lg:col-span-7");
     expect(screen.getByTestId("card-activity").parentElement).toHaveClass("lg:col-span-5");

@@ -1,6 +1,6 @@
 import { Building2, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import { Alert, Button, Skeleton } from "7k-design-system/react";
+import { Alert, Badge, Button, Card, Skeleton } from "7k-design-system/react";
 
 import type { AsyncState } from "@/api/hooks";
 import type { Tenant } from "@/api/tenants";
@@ -60,25 +60,32 @@ export function TenantStrip({ state }: { state: AsyncState<Tenant[]> }) {
           <span className="mono-label">Recent</span>
           {recentTenants.map((t) => (
             <span key={t.slug} data-testid={`recent-${t.slug}`}>
-              <Link to={tenantLink(t.slug, "overview")} className="tag">
+              <Link to={tenantLink(t.slug, "overview")} className="badge badge-neutral">
                 {t.displayName}
               </Link>
             </span>
           ))}
         </div>
       )}
-      <ul className="list">
-        {tenants.map((t) => (
-          <li key={t.slug}>
-            <Link to={tenantLink(t.slug, "overview")} className="list-item tenant-row">
-              <Building2 size={16} aria-hidden="true" className="tenant-row-icon" />
-              <span className="tenant-row-name mono-data">{t.displayName}</span>
-              <span className="tag">{t.slug}</span>
-              <ChevronRight size={16} aria-hidden="true" className="tenant-row-chevron" />
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <Card hover={false} data-testid="tenant-list-panel">
+        <div className="card-header overview-card-header">
+          <span className="mono-label">Tenants</span>
+        </div>
+        <div className="card-body">
+          <ul className="list">
+            {tenants.map((t) => (
+              <li key={t.slug}>
+                <Link to={tenantLink(t.slug, "overview")} className="list-item tenant-row">
+                  <Building2 size={16} aria-hidden="true" className="tenant-row-icon" />
+                  <span className="tenant-row-name mono-data">{t.displayName}</span>
+                  <Badge variant="neutral">{t.slug}</Badge>
+                  <ChevronRight size={16} aria-hidden="true" className="tenant-row-chevron" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Card>
     </div>
   );
 }

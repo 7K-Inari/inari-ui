@@ -15,6 +15,7 @@ import {
   getCapabilities,
   getCluster,
   listClusters,
+  rebindClusterBaseline,
 } from "@/api/clusters";
 import { mockControl } from "@/mocks/fixtures";
 import { mockServer } from "@/mocks/server";
@@ -256,6 +257,40 @@ describe("cluster lifecycle api", () => {
   it("cordons and uncordons a cluster", async () => {
     expect((await cordonCluster("tok", "cl-kind-dev")).status).toBe("cordoned");
     expect((await uncordonCluster("tok", "cl-kind-dev")).status).toBe("connected");
+  });
+
+  it("rebinds a cluster baseline with the generated request contract", async () => {
+    let seenBody: unknown = null;
+    let seenAuth: string | null = null;
+    const { http, HttpResponse } = await import("msw");
+    mockServer.use(
+      http.post(
+        "*/api/v1/tenants/acme/clusters/cl-kind-dev/rebind-baseline",
+        async ({ request }) => {
+          seenBody = await request.json();
+          seenAuth = request.headers.get("authorization");
+          return HttpResponse.json({
+            cluster: {
+              id: "cl-kind-dev",
+              orgId: "acme",
+              name: "kind-dev",
+              state: "active",
+              createdAt: new Date().toISOString(),
+            },
+          });
+        },
+      ),
+    );
+
+    const cluster = await rebindClusterBaseline(
+      "my-token",
+      "cl-kind-dev",
+      "repo-team-alpha",
+      "acme",
+    );
+    expect(seenBody).toEqual({ repoId: "repo-team-alpha" });
+    expect(seenAuth).toBe("Bearer my-token");
+    expect(cluster.status).toBe("connected");
   });
 
   it("revokes a cluster (204, no body)", async () => {

@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, ChevronLeft } from "lucide-react";
 
 import { getCatalogItem } from "@/api/catalog";
 import { itemRouteID } from "@/api/identity";
@@ -162,11 +162,29 @@ export function DeployWizardPage() {
   };
 
   const targetName = initialPreflight.data?.deploymentTargets?.find((target) => target.resourceRef.id === targetId)?.name ?? targetId;
+  const itemPath = tenantLink(tenant, `catalog/${itemData.id}`);
+  const reviewSubmitLabel = itemData.approvalPolicy !== "auto"
+    ? "Submit for approval"
+    : reviewPreflight?.plan.observability.mode === "provision"
+      ? "Deploy with observability"
+      : "Deploy application";
   return (
-    <div className={`wizard${initialPreflight.data?.plan.capability ? " wizard-observability" : ""}`}>
-      <PageHeader breadcrumb="Deliver / Catalog / Deploy" title={`Deploy ${itemData.displayName}`} lede={`Version ${pinned}`} />
+    <div className={`wizard deploy-wizard${initialPreflight.data?.plan.capability ? " wizard-observability" : ""}`}>
+      <PageHeader
+        breadcrumb={
+          <Link to={itemPath} className="breadcrumb-back" aria-label="Back to catalog item">
+            <ChevronLeft size={14} aria-hidden="true" />
+            <span>Deliver / Catalog / Deploy</span>
+          </Link>
+        }
+        title={`Deploy ${itemData.displayName}`}
+      />
       <Stepper steps={STEPS} current={step} />
-      <div className="mb-4"><SourceBadge source={itemData.source} sourceId={itemData.sourceId} trustTier={itemData.trustTier} unsigned={itemData.unsigned} />{selectedVersion?.artifactDigest && <p className="mono-caption mt-1 break-all">Digest: {selectedVersion.artifactDigest}</p>}</div>
+      {step === 0 && <div className="deploy-wizard-meta">
+        <span className="mono-label">Version {pinned}</span>
+        <SourceBadge source={itemData.source} sourceId={itemData.sourceId} trustTier={itemData.trustTier} unsigned={itemData.unsigned} />
+        {selectedVersion?.artifactDigest && <span className="mono-caption deploy-wizard-digest" title={selectedVersion.artifactDigest}>Digest: {selectedVersion.artifactDigest}</span>}
+      </div>}
 
       {step === 0 && <Card><div className="card-header"><h2 className="mono-label">Configure</h2></div><div className="card-body wizard-body">
         <Input id="instance-name" label="Instance name" value={name} onChange={setName} placeholder="orders-db" error={nameError ?? undefined} />
@@ -176,17 +194,17 @@ export function DeployWizardPage() {
         <SchemaForm ref={formRef} schema={schema} uiSchema={uiSchema} formData={formData} onChange={setFormData} />
         <ObservabilityPlanSection preflight={initialPreflight.data} value={observability} onChange={setObservability} loading={initialPreflight.loading} error={initialPreflight.error?.message} onRetry={() => { setSubmitError(null); initialPreflight.refetch(); }} />
         {submitError != null && <ActionErrorNotice error={submitError} fallback="Observability preflight unavailable" />}
-        <div className="wizard-actions"><Link to={tenantLink(tenant, `catalog/${itemData.id}`)} className="btn btn-secondary">Cancel</Link><Button variant={observability.mode === "provision" ? "glow-accent" : "accent"} onClick={next} disabled={submitting || initialPreflight.loading}>{submitting ? "Checking exact app metadata…" : "Next"}</Button></div>
+        <div className="wizard-actions"><Link to={itemPath} className="btn btn-secondary">Cancel</Link><Button variant={observability.mode === "provision" ? "glow-accent" : "accent"} onClick={next} disabled={submitting || initialPreflight.loading}>{submitting ? "Checking exact app metadata…" : "Next"}</Button></div>
       </div></Card>}
 
       {step === 1 && reviewPreflight && <Card><div className="card-header"><h2 className="mono-label">Review</h2></div><div className="card-body wizard-body">
         <dl className="wizard-review"><dt>Name</dt><dd>{name}</dd><dt>Catalog item</dt><dd>{itemData.displayName}</dd><dt>Version</dt><dd>{reviewPreflight.plan.app.version}</dd>{selectedVersion?.packageVersion && <><dt>Package version</dt><dd>{selectedVersion.packageVersion}</dd></>}{itemData.sourceState && <><dt>Source health</dt><dd>{itemData.sourceState === "stale" ? "Stale source" : itemData.sourceState}</dd></>}<dt>Target cluster</dt><dd>{targetName}</dd>{repoId && reviewPreflight.plan.capability && <><dt>Repository</dt><dd>{repos.data?.find((repo) => repo.id === repoId)?.name ?? repoId}</dd></>}<dt>Target revision</dt><dd>{reviewPreflight.plan.deployment.targetRevision}</dd><dt>Plan fingerprint</dt><dd className="break-all">{reviewPreflight.plan.planFingerprint}</dd></dl>
         <ObservabilityReviewSection preflight={reviewPreflight} />
-        {itemData.approvalPolicy !== "auto" && <Alert variant="info">This application deploy requires approval before it is applied.</Alert>}
+        {itemData.approvalPolicy !== "auto" && <Alert variant="info">Production policy: this deploy will be routed to the approvals queue.</Alert>}
         {reviewPreflight.plan.observability.mode !== "provision" && <pre className="code-block">{JSON.stringify(formData, null, 2)}</pre>}
         {policyDenial && <PolicyDenialNotice reason={policyDenial.reason} remediation={policyDenial.remediation} />}
         {submitError != null && <ActionErrorNotice error={submitError} fallback="Failed to create deploy" />}
-        <div className="wizard-actions"><Button variant="secondary" onClick={() => setStep(0)}>Back</Button><Button variant={reviewPreflight.plan.observability.mode === "provision" ? "glow-accent" : "accent"} onClick={submit} disabled={submitting}>{submitting ? "Submitting…" : reviewPreflight.plan.observability.mode === "provision" ? "Deploy with observability" : "Deploy application"}</Button></div>
+        <div className="wizard-actions"><Button variant="secondary" onClick={() => setStep(0)}>Back</Button><Button variant={reviewPreflight.plan.observability.mode === "provision" ? "glow-accent" : "accent"} onClick={submit} disabled={submitting}>{submitting ? "Submitting…" : reviewSubmitLabel}</Button></div>
       </div></Card>}
       {step === 2 && planId && <Card><div className="card-header"><h2 className="mono-label">Deploy status</h2></div><div className="card-body"><PlanStatus planId={planId} /></div></Card>}
     </div>

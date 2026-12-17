@@ -4,18 +4,16 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import {
   approveCluster,
   cordonCluster,
-  decommissionCluster,
   deleteCluster,
   getCapabilities,
   getCluster,
-  revokeCluster,
   uncordonCluster,
 } from "@/api/clusters";
 import { ApiError } from "@/api/client";
 import { useAsyncResource } from "@/api/hooks";
 import { useAuth } from "@/auth/auth-context";
-import type { CapabilityKind, ClusterDetail, ManagementMode } from "@/api/types";
-import { Alert, Badge, Button, Card, Checkbox, Modal, Skeleton } from "7k-design-system/react";
+import type { CapabilityKind, ManagementMode } from "@/api/types";
+import { Alert, Badge, Button, Card, Input, Modal, Select, Skeleton } from "7k-design-system/react";
 
 import { PageHeader } from "@/components/page-header";
 import { config } from "@/config";
@@ -26,7 +24,9 @@ import { formatRelative } from "@/lib/time";
 import { useTenant } from "@/tenant/tenant-context";
 import { tenantLink } from "@/tenant/tenant-link";
 import { ConnectTab } from "@/pages/clusters/connect-tab";
-import { KubectlAccessCard } from "@/pages/clusters/kubectl-access-card";
+import { AuditTab, InstancesTab } from "@/pages/clusters/cluster-content-tabs";
+import { OverviewTab } from "@/pages/clusters/cluster-overview";
+import { ClusterSettingsTab } from "@/pages/clusters/cluster-settings-tab";
 import { ClusterStatusBadge } from "@/pages/clusters/status-badge";
 
 const KIND_LABELS: Record<CapabilityKind, string> = {
@@ -53,8 +53,16 @@ const MODE_VARIANT: Record<ManagementMode, "success" | "info" | "neutral"> = {
   ignore: "neutral",
 };
 
+// API groups are DNS subdomains. Collapse provider-specific subdomains to their
+// parent host so, for example, apiextensions.crossplane.io and
+// client.keycloak.crossplane.io are both queried through crossplane.io.
+function capabilityApiHost(group: string): string {
+  return group.toLowerCase().split(".").filter(Boolean).slice(-2).join(".");
+}
+
 export function CapabilitiesTab({ clusterId }: { clusterId: string }) {
   const [query, setQuery] = React.useState("");
+  const [hostFilter, setHostFilter] = React.useState("all");
   const { data: capabilities, loading, error } = useAsyncResource(
     (token) => getCapabilities(token, clusterId),
     [clusterId],
@@ -74,11 +82,20 @@ export function CapabilitiesTab({ clusterId }: { clusterId: string }) {
     );
   }
 
+  const apiHosts = Array.from(
+    new Set(
+      (capabilities ?? [])
+        .map((capability) => capabilityApiHost(capability.group))
+        .filter(Boolean),
+    ),
+  ).sort((a, b) => a.localeCompare(b));
+  const normalizedQuery = query.trim().toLowerCase();
   const caps = (capabilities ?? []).filter(
     (c) =>
-      !query ||
-      c.name.toLowerCase().includes(query.toLowerCase()) ||
-      c.group.toLowerCase().includes(query.toLowerCase()),
+      (hostFilter === "all" || capabilityApiHost(c.group) === hostFilter) &&
+      (!normalizedQuery ||
+        c.name.toLowerCase().includes(normalizedQuery) ||
+        c.group.toLowerCase().includes(normalizedQuery)),
   );
 
   if ((capabilities ?? []).length === 0) {
@@ -99,219 +116,93 @@ export function CapabilitiesTab({ clusterId }: { clusterId: string }) {
   })).filter((g) => g.items.length > 0);
 
   return (
-    <div className="stack">
-      <input
-        className="input filter-bar-search"
-        placeholder="Filter capabilities…"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        aria-label="Filter capabilities"
-      />
-      {grouped.length === 0 && (
-        <div className="empty">No capabilities match the filter.</div>
-      )}
-      {grouped.map((group) => (
-        <Card key={group.kind}>
-          <div className="card-header">
-            <h2 className="mono-label">
-              {KIND_LABELS[group.kind]} ({group.items.length})
-            </h2>
-          </div>
-          <div className="card-body">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Group</th>
-                  <th>Version</th>
-                  <th>Management</th>
-                  <th>Updated</th>
-                </tr>
-              </thead>
-              <tbody>
-                {group.items.map((cap) => (
-                  <tr key={cap.id}>
-                    <td className="mono">{cap.name}</td>
-                    <td className="mono">{cap.group}</td>
-                    <td className="mono">{cap.version}</td>
-                    <td>
-                      <Badge variant={MODE_VARIANT[cap.managementMode]}>
-                        {cap.managementMode}
-                      </Badge>
-                    </td>
-                    <td className="mono">{formatRelative(cap.updatedAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      ))}
+    <div className="stack capabilities-tab">
+      <div className="capabilities-filters">
+        <Input
+          className="capabilities-filter"
+          placeholder="Filter capabilities…"
+          value={query}
+          onChange={setQuery}
+          aria-label="Filter capabilities"
+        />
+        <Select
+          id="capability-host-filter"
+          className="capabilities-host-filter"
+          value={hostFilter}
+          onChange={(event) => setHostFilter(event.target.value)}
+          aria-label="Filter by API host"
+        >
+          <option value="all">All API hosts</option>
+          {apiHosts.map((host) => (
+            <option key={host} value={host}>{host}</option>
+          ))}
+        </Select>
+      </div>
+      <Card>
+        <div className="card-header">
+          <h2 className="mono-label">Capabilities</h2>
+          <p className="card-lede">
+            {capabilities?.length ?? 0} discovered {capabilities?.length === 1 ? "capability" : "capabilities"} reported by the cluster agent.
+          </p>
+        </div>
+        <div className="card-body capability-groups">
+          {grouped.length === 0 && (
+            <div className="empty">No capabilities match the filters.</div>
+          )}
+          {grouped.map((group) => (
+            <section
+              key={group.kind}
+              className="capability-group"
+              aria-labelledby={`capability-group-${group.kind}`}
+            >
+              <h3 id={`capability-group-${group.kind}`} className="mono-label">
+                {KIND_LABELS[group.kind]} · {group.items.length}
+              </h3>
+              <div className="capability-table-wrap">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Group</th>
+                      <th>Version</th>
+                      <th>Management</th>
+                      <th>Updated</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {group.items.map((cap) => (
+                      <tr key={cap.id}>
+                        <td className="mono">{cap.name}</td>
+                        <td className="mono">{cap.group}</td>
+                        <td className="mono">{cap.version}</td>
+                        <td>
+                          <Badge variant={MODE_VARIANT[cap.managementMode]}>
+                            {cap.managementMode}
+                          </Badge>
+                        </td>
+                        <td className="mono">{formatRelative(cap.updatedAt)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          ))}
+        </div>
+      </Card>
     </div>
   );
 }
 
-function OverviewTab({ clusterId }: { clusterId: string }) {
-  const { data: cluster } = useAsyncResource((token) => getCluster(token, clusterId), [clusterId]);
-  if (!cluster) return null;
-  return (
-    <Card>
-      <div className="card-body cluster-overview-grid">
-        <div>
-          <p className="mono-caption">Kubernetes version</p>
-          <p className="mono-data">{cluster.k8sVersion ?? "unknown"}</p>
-        </div>
-        <div>
-          <p className="mono-caption">Tenant</p>
-          <p className="mono-data">{cluster.tenant}</p>
-        </div>
-        <div>
-          <p className="mono-caption">Registered</p>
-          <p className="mono-data">{formatRelative(cluster.createdAt)}</p>
-        </div>
-        <div>
-          <p className="mono-caption">Last seen</p>
-          <p className="mono-data">{formatRelative(cluster.lastSeenAt)}</p>
-        </div>
-        <div>
-          <p className="mono-caption">Discovered capabilities</p>
-          <p className="mono-data">{cluster.capabilityCount}</p>
-        </div>
-      </div>
-    </Card>
-  );
-}
-
-const BUILTIN_TABS = [
-  { id: "capabilities", label: "Capabilities" },
-  { id: "overview", label: "Overview" },
-] as const;
+const OVERVIEW_TAB = { id: "overview", label: "Overview" } as const;
+const INSTANCES_TAB = { id: "instances", label: "Instances" } as const;
+const AUDIT_TAB = { id: "audit", label: "Audit" } as const;
+const CAPABILITIES_TAB = { id: "capabilities", label: "Capabilities" } as const;
+const SETTINGS_TAB = { id: "settings", label: "Settings" } as const;
 
 // kubectl access (kubeconfig download + connect instructions) is gated by a
 // runtime feature flag until the flag system (task f368d08b) lands.
 const CONNECT_TAB = { id: "connect", label: "Connect" } as const;
-
-function DecommissionCard({
-  cluster,
-  onDecommissioned,
-}: {
-  cluster: ClusterDetail;
-  onDecommissioned: () => void;
-}) {
-  const { token } = useAuth();
-  const { tenant } = useTenant();
-  const [force, setForce] = React.useState(false);
-  const [blocked, setBlocked] = React.useState(false);
-  const [submitting, setSubmitting] = React.useState(false);
-  const [drained, setDrained] = React.useState<string[] | null>(null);
-  const [error, setError] = React.useState<string | null>(null);
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
-    setError(null);
-    try {
-      const res = await decommissionCluster(token, cluster.id, { force }, tenant);
-      setDrained(res.drainedInstanceIds);
-      onDecommissioned();
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 409) {
-        setBlocked(true);
-        setError(err.message);
-      } else {
-        setError(err instanceof ApiError ? err.message : "Failed to decommission cluster");
-      }
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  if (drained === null && cluster.status === "decommissioned") return null;
-
-  if (drained !== null) {
-    return (
-      <Alert variant="success">
-        Cluster decommissioned.
-        {drained.length > 0
-          ? ` Drained ${drained.length} instance${drained.length === 1 ? "" : "s"}: ${drained.join(", ")}.`
-          : " No instances had to be drained."}
-      </Alert>
-    );
-  }
-
-  return (
-    <Card>
-      <div className="card-header">
-        <h2 className="mono-label">Decommission</h2>
-      </div>
-      <div className="card-body">
-        <p className="card-lede">
-          Drains all Inari-managed instances off the cluster, disables its identity, and marks it
-          decommissioned. This is irreversible — the cluster must be re-registered to be used
-          again.
-        </p>
-        <form onSubmit={submit} className="stack">
-          {error && <Alert variant="danger">{error}</Alert>}
-          {blocked && (
-            <Checkbox
-              checked={force}
-              onChange={(e) => setForce(e.target.checked)}
-              label="Force decommission (drain even though shared resources exist)"
-            />
-          )}
-          <div className="wizard-actions">
-            <Button type="submit" variant="danger" disabled={submitting}>
-              {submitting ? "Decommissioning…" : "Decommission cluster"}
-            </Button>
-          </div>
-        </form>
-      </div>
-    </Card>
-  );
-}
-
-function RevokeCard({ cluster, onRevoked }: { cluster: ClusterDetail; onRevoked: () => void }) {
-  const { token } = useAuth();
-  const { tenant } = useTenant();
-  const [submitting, setSubmitting] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
-    setError(null);
-    try {
-      await revokeCluster(token, cluster.id, tenant);
-      onRevoked();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Failed to revoke cluster");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  return (
-    <Card>
-      <div className="card-header">
-        <h2 className="mono-label">Revoke</h2>
-      </div>
-      <div className="card-body">
-        <p className="card-lede">
-          Disables the cluster&apos;s credentials. The agent disconnects immediately and cannot
-          reconnect; the cluster can later be decommissioned.
-        </p>
-        <form onSubmit={submit} className="stack">
-          {error && <Alert variant="danger">{error}</Alert>}
-          <div className="wizard-actions">
-            <Button type="submit" variant="danger" disabled={submitting}>
-              {submitting ? "Revoking…" : "Revoke cluster"}
-            </Button>
-          </div>
-        </form>
-      </div>
-    </Card>
-  );
-}
 
 export function ClusterDetailPage() {
   const { tenant } = useTenant();
@@ -322,15 +213,27 @@ export function ClusterDetailPage() {
   const [confirmCancel, setConfirmCancel] = React.useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const extensionTabs = useClusterTabSlots();
-  const builtinTabs = config.features.kubectlAccess
-    ? [CONNECT_TAB, ...BUILTIN_TABS]
-    : BUILTIN_TABS;
   const allTabs = [
-    ...builtinTabs.map((t) => ({ id: t.id, label: t.label })),
+    OVERVIEW_TAB,
+    ...(config.features.kubectlAccess ? [CONNECT_TAB] : []),
+    INSTANCES_TAB,
     ...extensionTabs.map((t) => ({ id: t.id, label: t.title })),
+    AUDIT_TAB,
+    CAPABILITIES_TAB,
+    SETTINGS_TAB,
   ];
-  const requestedTab = searchParams.get("tab") ?? "capabilities";
-  const tab = allTabs.some((t) => t.id === requestedTab) ? requestedTab : "capabilities";
+  const requestedTab = searchParams.get("tab") ?? "overview";
+  const tab = allTabs.some((t) => t.id === requestedTab) ? requestedTab : "overview";
+  const tabListRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const tabs = Array.from(
+      tabListRef.current?.querySelectorAll<HTMLElement>("[data-cluster-tab]") ?? [],
+    );
+    const active = tabs.find((element) => element.dataset.clusterTab === tab);
+    if (active && typeof active.scrollIntoView === "function") {
+      active.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+  }, [tab, allTabs.length]);
 
   const {
     data: cluster,
@@ -390,22 +293,33 @@ export function ClusterDetailPage() {
   return (
     <div className="stack">
       <PageHeader
-        breadcrumb="Operate / Clusters"
+        breadcrumb={`Operate / Clusters / ${cluster.name}`}
         title={cluster.name}
         actions={
           <>
             <ClusterStatusBadge status={cluster.status} />
+            {config.features.kubectlAccess && (
+              <Link
+                to={`${tenantLink(tenant, `clusters/${cluster.id}`)}?tab=connect`}
+                className="btn btn-secondary btn-sm"
+              >
+                Connect
+              </Link>
+            )}
             <Link
               to={tenantLink(tenant, `clusters/${cluster.id}/addons`)}
               className="btn btn-secondary btn-sm"
             >
               Addons
             </Link>
-            {Object.entries(cluster.labels).map(([k, v]) => (
-              <span key={k} className="tag">
-                {k}={v}
-              </span>
-            ))}
+            {config.features.kubectlAccess && (
+              <Link
+                to={`${tenantLink(tenant, `clusters/${cluster.id}`)}?tab=settings#kubectl-access`}
+                className="btn btn-ghost btn-sm"
+              >
+                Kubectl access
+              </Link>
+            )}
             {cluster.status === "pending" && (
               <>
                 <Link
@@ -431,34 +345,6 @@ export function ClusterDetailPage() {
                 }
               >
                 Approve cluster
-              </Button>
-            )}
-            {(cluster.status === "connected" || cluster.status === "degraded") && (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() =>
-                  lifecycleAction(
-                    () => cordonCluster(token, cluster.id, tenant),
-                    "Failed to cordon cluster",
-                  )
-                }
-              >
-                Cordon
-              </Button>
-            )}
-            {cluster.status === "cordoned" && (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() =>
-                  lifecycleAction(
-                    () => uncordonCluster(token, cluster.id, tenant),
-                    "Failed to uncordon cluster",
-                  )
-                }
-              >
-                Uncordon
               </Button>
             )}
           </>
@@ -489,10 +375,11 @@ export function ClusterDetailPage() {
         </div>
       </Modal>
 
-      <div className="tabs cluster-tabs" role="tablist" aria-label="Cluster sections">
+      <div ref={tabListRef} className="tabs cluster-tabs" role="tablist" aria-label="Cluster sections">
         {allTabs.map((t) => (
           <button
             key={t.id}
+            data-cluster-tab={t.id}
             role="tab"
             aria-selected={tab === t.id}
             className={`tab tab-accent${tab === t.id ? " active" : ""}`}
@@ -504,8 +391,10 @@ export function ClusterDetailPage() {
       </div>
 
       {tab === "connect" && config.features.kubectlAccess && <ConnectTab cluster={cluster} />}
+      {tab === "overview" && <OverviewTab cluster={cluster} />}
+      {tab === "instances" && <InstancesTab cluster={cluster} />}
+      {tab === "audit" && <AuditTab cluster={cluster} />}
       {tab === "capabilities" && <CapabilitiesTab clusterId={cluster.id} />}
-      {tab === "overview" && <OverviewTab clusterId={cluster.id} />}
       {extensionTabs
         .filter((t) => t.id === tab)
         .map((t) => (
@@ -514,16 +403,19 @@ export function ClusterDetailPage() {
           </SlotBoundary>
         ))}
 
-      {cluster.status !== "pending" && (
-        <div className="stack">
-          {config.features.kubectlAccess &&
-            cluster.status !== "revoked" &&
-            cluster.status !== "decommissioned" && <KubectlAccessCard clusterId={cluster.id} />}
-          {cluster.status !== "revoked" && cluster.status !== "decommissioned" && (
-            <RevokeCard cluster={cluster} onRevoked={refetch} />
+      {tab === "settings" && (
+        <ClusterSettingsTab
+          cluster={cluster}
+          onCordon={() => lifecycleAction(
+            () => cordonCluster(token, cluster.id, tenant),
+            "Failed to cordon cluster",
           )}
-          <DecommissionCard cluster={cluster} onDecommissioned={refetch} />
-        </div>
+          onUncordon={() => lifecycleAction(
+            () => uncordonCluster(token, cluster.id, tenant),
+            "Failed to uncordon cluster",
+          )}
+          onChanged={refetch}
+        />
       )}
     </div>
   );

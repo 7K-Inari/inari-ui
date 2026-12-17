@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useSearchParams } from "react-router-dom";
 
 import { ApiError } from "@/api/client";
 import { useAsyncResource } from "@/api/hooks";
@@ -140,8 +141,8 @@ export function RegistrationTokensPage() {
     (t) => listClusters(t, tenant),
     [tenant],
   );
-  const [clusterId, setClusterId] = React.useState("");
-  const selectedCluster = clusterId || clusters?.[0]?.id || "";
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedCluster = searchParams.get("cluster") || clusters?.[0]?.id || "";
 
   const {
     data: tokens,
@@ -213,7 +214,11 @@ export function RegistrationTokensPage() {
                   id="token-cluster"
                   className="select-native"
                   value={selectedCluster}
-                  onChange={(e) => setClusterId(e.target.value)}
+                  onChange={(e) => {
+                    const next = new URLSearchParams(searchParams);
+                    next.set("cluster", e.target.value);
+                    setSearchParams(next, { replace: true });
+                  }}
                 >
                   {clusters.map((c) => (
                     <option key={c.id} value={c.id}>

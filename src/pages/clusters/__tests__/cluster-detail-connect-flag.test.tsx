@@ -54,7 +54,7 @@ describe("ClusterDetailPage with features.kubectlAccess=false", () => {
     await screen.findByRole("heading", { name: "kind-dev" });
     expect(screen.queryByRole("tab", { name: "Connect" })).not.toBeInTheDocument();
     // Falls back to the default tab rather than rendering hidden content.
-    expect(screen.getByRole("tab", { name: "Capabilities" })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
