@@ -84,6 +84,32 @@ describe("ClusterDetailPage", () => {
     expect(screen.getByText("applications.argoproj.io")).toBeInTheDocument();
   });
 
+  it("filters by exact API group and combines the group filter with text search", async () => {
+    const user = userEvent.setup();
+    renderDetail();
+    await screen.findByRole("heading", { name: "kind-dev" });
+    await user.click(screen.getByRole("tab", { name: "Capabilities" }));
+    await screen.findByText("certificates.cert-manager.io");
+
+    const group = screen.getByLabelText("Filter by API group");
+    const search = screen.getByLabelText("Filter capabilities");
+    expect(within(group).getByRole("option", { name: "argoproj.io" })).toBeInTheDocument();
+
+    await user.selectOptions(group, "argoproj.io");
+    expect(screen.getByText("applications.argoproj.io")).toBeInTheDocument();
+    expect(screen.queryByText("certificates.cert-manager.io")).not.toBeInTheDocument();
+
+    await user.type(search, "applications");
+    expect(screen.getByText("applications.argoproj.io")).toBeInTheDocument();
+    await user.clear(search);
+    await user.type(search, "certificates");
+    expect(screen.getByText("No capabilities match the filters.")).toBeInTheDocument();
+    expect(screen.queryByText("applications.argoproj.io")).not.toBeInTheDocument();
+
+    await user.selectOptions(group, "all");
+    expect(screen.getByText("certificates.cert-manager.io")).toBeInTheDocument();
+  });
+
   it("shows an empty state when nothing is discovered yet", async () => {
     const user = userEvent.setup();
     renderDetail("cl-eks-prod");

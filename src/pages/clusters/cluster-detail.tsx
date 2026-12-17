@@ -13,7 +13,7 @@ import { ApiError } from "@/api/client";
 import { useAsyncResource } from "@/api/hooks";
 import { useAuth } from "@/auth/auth-context";
 import type { CapabilityKind, ManagementMode } from "@/api/types";
-import { Alert, Badge, Button, Card, Input, Modal, Skeleton } from "7k-design-system/react";
+import { Alert, Badge, Button, Card, Input, Modal, Select, Skeleton } from "7k-design-system/react";
 
 import { PageHeader } from "@/components/page-header";
 import { config } from "@/config";
@@ -55,6 +55,7 @@ const MODE_VARIANT: Record<ManagementMode, "success" | "info" | "neutral"> = {
 
 export function CapabilitiesTab({ clusterId }: { clusterId: string }) {
   const [query, setQuery] = React.useState("");
+  const [groupFilter, setGroupFilter] = React.useState("all");
   const { data: capabilities, loading, error } = useAsyncResource(
     (token) => getCapabilities(token, clusterId),
     [clusterId],
@@ -74,11 +75,16 @@ export function CapabilitiesTab({ clusterId }: { clusterId: string }) {
     );
   }
 
+  const apiGroups = Array.from(
+    new Set((capabilities ?? []).map((capability) => capability.group).filter(Boolean)),
+  ).sort((a, b) => a.localeCompare(b));
+  const normalizedQuery = query.trim().toLowerCase();
   const caps = (capabilities ?? []).filter(
     (c) =>
-      !query ||
-      c.name.toLowerCase().includes(query.toLowerCase()) ||
-      c.group.toLowerCase().includes(query.toLowerCase()),
+      (groupFilter === "all" || c.group === groupFilter) &&
+      (!normalizedQuery ||
+        c.name.toLowerCase().includes(normalizedQuery) ||
+        c.group.toLowerCase().includes(normalizedQuery)),
   );
 
   if ((capabilities ?? []).length === 0) {
@@ -100,13 +106,27 @@ export function CapabilitiesTab({ clusterId }: { clusterId: string }) {
 
   return (
     <div className="stack capabilities-tab">
-      <Input
-        className="capabilities-filter"
-        placeholder="Filter capabilities…"
-        value={query}
-        onChange={setQuery}
-        aria-label="Filter capabilities"
-      />
+      <div className="capabilities-filters">
+        <Input
+          className="capabilities-filter"
+          placeholder="Filter capabilities…"
+          value={query}
+          onChange={setQuery}
+          aria-label="Filter capabilities"
+        />
+        <Select
+          id="capability-group-filter"
+          className="capabilities-group-filter"
+          value={groupFilter}
+          onChange={(event) => setGroupFilter(event.target.value)}
+          aria-label="Filter by API group"
+        >
+          <option value="all">All API groups</option>
+          {apiGroups.map((group) => (
+            <option key={group} value={group}>{group}</option>
+          ))}
+        </Select>
+      </div>
       <Card>
         <div className="card-header">
           <h2 className="mono-label">Capabilities</h2>
@@ -116,7 +136,7 @@ export function CapabilitiesTab({ clusterId }: { clusterId: string }) {
         </div>
         <div className="card-body capability-groups">
           {grouped.length === 0 && (
-            <div className="empty">No capabilities match the filter.</div>
+            <div className="empty">No capabilities match the filters.</div>
           )}
           {grouped.map((group) => (
             <section

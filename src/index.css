@@ -611,8 +611,22 @@ body {
 .cluster-access-body .cluster-setting-actions {
   margin-top: auto;
 }
-.capabilities-filter {
-  width: min(100%, 360px);
+.capabilities-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 360px) minmax(220px, 320px);
+  gap: 12px;
+}
+.capabilities-filters .form-group {
+  min-width: 0;
+}
+.capabilities-filter,
+.capabilities-group-filter {
+  width: 100%;
+}
+@media (max-width: 639px) {
+  .capabilities-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .capability-groups {
   display: flex;
