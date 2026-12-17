@@ -196,7 +196,7 @@ committed.
 
 ### Accessibility scans
 
-`helpers/a11y.ts` runs axe with `wcag2a`, `wcag2aa`, `wcag21a`, and `wcag21aa`.
+`helpers/a11y.ts` runs axe with `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, and `wcag22aa`.
 The shell, dashboard, all four Access tabs, and org profile must have zero
 unexpected violations. Fix-forward in inari-ui is the default. If a violation
 is genuinely accepted, add it only to that page's `ACCEPTED` list with a

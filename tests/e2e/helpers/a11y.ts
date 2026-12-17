@@ -1,6 +1,6 @@
 // axe-core accessibility scanning for the @a11y spec layer (taxonomy §1.3
 // execution-profile label; docs/e2e/test-taxonomy.md). One scanner config for
-// the whole layer: WCAG 2.0/2.1 A+AA, zero unexpected violations.
+// the whole layer: WCAG 2.0/2.1/2.2 A+AA, zero unexpected violations.
 //
 // Accepted exclusions are rule-level and each MUST carry a linked tracking
 // issue (quarantine-discipline mirror: a violation without an exclusion fails
@@ -13,7 +13,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
 /** Standard ruleset for every scan in the a11y layer. */
-export const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] as const;
+export const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] as const;
 
 /** A rule-level violation accepted pending an inari-ui fix. */
 export interface AcceptedViolation {

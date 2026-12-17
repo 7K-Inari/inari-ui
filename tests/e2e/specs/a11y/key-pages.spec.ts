@@ -1,4 +1,4 @@
-// @p2 @a11y — automated WCAG 2.0/2.1 A+AA scans against the real console.
+// @p2 @a11y — automated WCAG 2.0/2.1/2.2 A+AA scans against the real console.
 //
 // Fix-forward in inari-ui is the default. A genuinely accepted violation must
 // be rule-scoped to ONE key page and carry a tracking issue; stale exclusions

@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  WCAG_TAGS,
   formatViolations,
   partitionViolations,
   staleExclusions,
@@ -20,6 +21,14 @@ function violation(id: string, targets: string[][], impact = "serious"): ScanVio
     nodes: targets.map((target) => ({ target })),
   };
 }
+
+describe("WCAG_TAGS", () => {
+  it("includes WCAG 2.2 AA as well as earlier A/AA rules", () => {
+    assert.ok(WCAG_TAGS.includes("wcag22aa"));
+    assert.ok(WCAG_TAGS.includes("wcag2a"));
+    assert.ok(WCAG_TAGS.includes("wcag2aa"));
+  });
+});
 
 describe("partitionViolations", () => {
   it("puts accepted rules in expected and everything else in unexpected", () => {
