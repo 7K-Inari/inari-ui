@@ -3,7 +3,7 @@
 // Dynamic values are masked, never route-stubbed: this remains the real
 // console/API/OIDC stack. Baselines must be generated and reviewed in the same
 // mcr.microsoft.com/playwright image used by the e2e-stack workflow (see the
-// visual/a11y section in scripts/e2e/ui/README.md).
+// visual/a11y section in tests/e2e/README.md).
 
 import { expect, test } from "../../fixtures/failure-dump";
 import { openKeyPage, VISUAL_PAGES } from "../../fixtures/key-pages";

@@ -1,4 +1,4 @@
-# scripts/e2e/ui — console UI e2e (Playwright Test)
+# tests/e2e — console UI e2e (Playwright Test)
 
 Browser-level e2e for the Inari console. Runs against the persistent e2e
 environment (`https://inari-e2e.7kgroup.org` — console + API single origin,
@@ -9,7 +9,7 @@ the seed step (`scripts/e2e/seed`). Replaces the former
 ## Layout
 
 ```
-scripts/e2e/ui/
+tests/e2e/
 ├── playwright.config.ts        # local defaults (list reporter, no retries)
 ├── playwright.config.ci.ts     # CI: retries 2, workers 1, screenshot/video/trace on failure,
 │                               #   portable JUnit + HTML + JSON archived to S3
@@ -99,7 +99,7 @@ only prerequisite (the seed step — `scripts/e2e/seed` — must have run since
 the last env-prep; on the workflow this is guaranteed by step ordering).
 
 ```sh
-cd scripts/e2e/ui
+cd tests/e2e
 npm ci --include=dev
 npx playwright install --with-deps chromium
 
@@ -173,7 +173,7 @@ Screenshot defaults (`animations: "disabled"`, `caret: "hide"`, CSS scale, and
 a 0.1% pixel-difference budget) live in `playwright.config.ts`. Baselines are
 Linux/Chromium-specific and must be generated in the **same Playwright image
 as the workflow**, not on a host browser. With the live-env variables from
-"Running against the live e2e environment" exported, run from `scripts/e2e/ui`:
+"Running against the live e2e environment" exported, run from `tests/e2e`:
 
 ```sh
 docker run --rm --ipc=host \

@@ -2,7 +2,7 @@
   "name": "inari-e2e-ui",
   "private": true,
   "version": "0.0.0",
-  "description": "Playwright Test suite for the Inari console UI e2e (scripts/e2e/ui).",
+  "description": "Playwright Test suite for the Inari console UI e2e (tests/e2e).",
   "type": "module",
   "scripts": {
     "test": "playwright test",

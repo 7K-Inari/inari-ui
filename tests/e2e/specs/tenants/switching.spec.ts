@@ -166,7 +166,8 @@ async function assertSettingsSlug(page: Page, slug: string): Promise<void> {
 test.describe.serial("tenant switching via the console switcher @p1 @tenants", () => {
   test.setTimeout(300_000);
 
-  test.beforeAll(async (_, testInfo) => {
+  test.beforeAll(async ({ browser }, testInfo) => {
+    void browser;
     // Hook timeout is independent of the describe test timeout.
     testInfo.setTimeout(180_000);
     // Adopt-or-create with a FRESH token per iteration: the token's
