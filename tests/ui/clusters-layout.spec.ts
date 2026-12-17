@@ -17,6 +17,10 @@ test("clusters uses the designed compact filters and operational table", async (
   for (const label of ["All", "Healthy", "Degraded", "Pending"]) {
     await expect(page.getByRole("button", { name: label, exact: true })).toBeVisible();
   }
+  await expect(page.locator(".cluster-filter-bar .tag-group .chip")).toHaveCount(0);
+  const disconnected = page.getByRole("button", { name: "Disconnected · 0", exact: true });
+  await expect(disconnected).toHaveClass(/cluster-disconnected-filter/);
+  await expect(disconnected).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByRole("textbox")).toHaveCount(0);
   await expect(page.locator("thead")).toContainText("Version");
   await expect(page.locator("thead")).toContainText("Nodes");
@@ -25,8 +29,8 @@ test("clusters uses the designed compact filters and operational table", async (
   await expect(page.locator("thead")).not.toContainText("Capabilities");
   await expect(page.getByTitle("Node count is not reported by the cluster API").first()).toHaveText("—");
 
-  await page.getByRole("button", { name: "More status filters" }).click();
-  await page.getByRole("menuitem", { name: "Disconnected", exact: true }).click();
+  await disconnected.click();
+  await expect(disconnected).toHaveAttribute("aria-pressed", "true");
   await expect(page).toHaveURL(/status=disconnected/);
   await expect(page.getByText("No clusters match this filter.")).toBeVisible();
 

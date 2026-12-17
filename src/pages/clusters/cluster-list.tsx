@@ -167,10 +167,18 @@ export function ClusterListPage() {
           items: QUICK_FILTERS.map((f) => ({
             value: f.value,
             label: f.label,
-            count: f.value === "all" ? all.length : all.filter((c) => c.status === f.value).length,
           })),
         }}
       >
+        <Button
+          variant="ghost"
+          size="sm"
+          className="cluster-disconnected-filter"
+          aria-pressed={statusFilter === "disconnected"}
+          onClick={() => setStatusFilter(statusFilter === "disconnected" ? "all" : "disconnected")}
+        >
+          Disconnected · {all.filter((c) => c.status === "disconnected").length}
+        </Button>
         <Dropdown
           label="More status filters"
           trigger={
