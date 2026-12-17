@@ -48,6 +48,17 @@ function renderPage(path?: string) {
 }
 
 describe("ResourceListPage", () => {
+  it("gives Deploys a dedicated header and excludes platform resources", async () => {
+    renderPage();
+    expect(await screen.findByRole("link", { name: "orders-db" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Deploys" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Resources" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Platform resources" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Deploy from catalog" })).toHaveAttribute("href", "/acme/catalog");
+    expect(screen.getByRole("columnheader", { name: "Updated" })).toBeInTheDocument();
+    expect(screen.getByText("Deliver / Deploys")).toBeInTheDocument();
+  });
+
   it("lists tenant instances with health, status, cluster and owner team", async () => {
     renderPage();
     expect(await screen.findByText("orders-db")).toBeInTheDocument();
@@ -64,6 +75,16 @@ describe("ResourceListPage", () => {
     mockTenant = "all";
     renderPage();
     expect(await screen.findByText(/select a specific tenant/i)).toBeInTheDocument();
+  });
+
+  it("uses deploy-specific copy for a truly empty instances list", async () => {
+    const { http, HttpResponse } = await import("msw");
+    mockServer.use(
+      http.get("*/api/v1/tenants/acme/instances", () => HttpResponse.json({ instances: [] })),
+    );
+    renderPage();
+    expect(await screen.findByText(/No deploys yet/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Browse catalog" })).toHaveAttribute("href", "/acme/catalog");
   });
 
   it("shows an update-available badge and same-family upgrade link", async () => {
@@ -189,7 +210,7 @@ describe("ResourceListPage", () => {
         return HttpResponse.json({ instances: [] });
       }),
     );
-    renderPage();
+    renderPage("/acme/resources");
     expect(screen.getByLabelText("Loading resources…")).toBeInTheDocument();
     const platform = await screen.findByRole("region", { name: "Platform resources" });
     expect(await within(platform).findByText("DNSEndpoint")).toBeInTheDocument();
@@ -205,7 +226,7 @@ describe("ResourceListPage", () => {
           : HttpResponse.json({ instances: [] }),
       ),
     );
-    const first = renderPage();
+    const first = renderPage("/acme/resources");
     expect(await screen.findByText(/No resources yet/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Browse catalog" })).toHaveAttribute(
       "href",
@@ -216,14 +237,14 @@ describe("ResourceListPage", () => {
     first.unmount();
 
     failing = true;
-    renderPage();
+    renderPage("/acme/resources");
     expect(await screen.findByText(/Failed to load resources: timeout/)).toBeInTheDocument();
     const errorPlatform = screen.getByRole("region", { name: "Platform resources" });
     expect(await within(errorPlatform).findByText("DNSEndpoint")).toBeInTheDocument();
   });
 
   it("surfaces platform resources from the tenant state repos", async () => {
-    renderPage();
+    renderPage("/acme/resources");
     const section = await screen.findByRole("region", { name: "Platform resources" });
     expect(await within(section).findByText("DNSEndpoint")).toBeInTheDocument();
     expect(within(section).getByText("Tenant namespace")).toBeInTheDocument();

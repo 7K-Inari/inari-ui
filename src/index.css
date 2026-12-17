@@ -66,6 +66,42 @@ body {
   letter-spacing: 0.06em;
 }
 
+/* Deploys is the dedicated deployed-instances view; Resources retains its
+   approved two-section composition and legacy filter layout. */
+.deploys-filters {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 200px auto;
+  align-items: center;
+  gap: 12px;
+}
+.deploys-search,
+.deploys-cluster-filter {
+  min-width: 0;
+}
+.deploys-cluster-filter .select-native {
+  width: 100%;
+}
+.deploys-health-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.deploys-health-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.deploys-updated {
+  white-space: nowrap;
+}
+@media (max-width: 639px) {
+  .deploys-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Token-based u-* utilities live in 7k-design-system (css/utilities.css). */
 
 /* Mobile tap targets (WCAG 2.5.8): interactive elements ≥24px on small

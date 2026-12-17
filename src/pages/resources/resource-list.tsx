@@ -12,7 +12,9 @@ import { PlatformResourcesSection } from "@/pages/resources/platform-resources-s
 import { useTenant } from "@/tenant/tenant-context";
 import { ALL_TENANTS, tenantLink } from "@/tenant/tenant-link";
 import { LoadingState } from "@/components/loading";
+import { PageHeader } from "@/components/page-header";
 import { statusToDot } from "@/lib/status-badges";
+import { formatRelative } from "@/lib/time";
 
 export function HealthBadge({ health }: { health: ResourceHealth }) {
   const variant =
@@ -65,6 +67,7 @@ export function ResourceListPage() {
   });
 
   const routeBase = resourcesRoute ? "resources" : "deploys";
+  const isDeploys = !resourcesRoute;
   const query = searchParams.get("q") ?? "";
   const clusterFilter = searchParams.get("cluster") ?? "all";
   const requestedHealth = searchParams.get("health");
@@ -135,9 +138,14 @@ export function ResourceListPage() {
     {
       key: "health",
       label: "Health",
-      render: (resource) => <DeployedHealth health={resource.health} />,
+      render: (resource) => isDeploys ? (
+        <div className="deploys-health-cell">
+          <DeployedHealth health={resource.health} />
+          <span className="mono-caption u-muted">{resource.status}</span>
+        </div>
+      ) : <DeployedHealth health={resource.health} />,
     },
-    { key: "status", label: "Status", mono: true },
+    ...(isDeploys ? [] : [{ key: "status", label: "Status", mono: true } as const]),
     { key: "ownerTeam", label: "Owner team", mono: true },
     {
       key: "version",
@@ -153,6 +161,15 @@ export function ResourceListPage() {
         </span>
       ),
     },
+    ...(isDeploys ? [{
+      key: "updatedAt",
+      label: "Updated",
+      render: (resource: ResourceInstanceSummary) => (
+        <span className="mono-caption deploys-updated" title={resource.updatedAt}>
+          {formatRelative(resource.updatedAt)}
+        </span>
+      ),
+    } as const] : []),
     {
       key: "actions",
       label: "",
@@ -174,43 +191,56 @@ export function ResourceListPage() {
     },
   ];
 
-  return (
-    <div className="space-y-4">
-      {confirmDialog}
-      <div>
-        <h1 className="page-header-title">Resources</h1>
-        <p className="text-sm u-muted">
-          Platform resources synced from the tenant GitOps state repos, and all deployed instances
-          across clusters and cloud accounts in this scope.
-        </p>
-      </div>
+  const clusterSelect = (
+    <select
+      aria-label="Filter by cluster"
+      className="select-native"
+      value={clusterFilter}
+      onChange={(event) => updateFilter("cluster", event.target.value)}
+    >
+      <option value="all">All clusters</option>
+      {clusterOptions.map((cluster) => (
+        <option key={cluster} value={cluster}>{cluster}</option>
+      ))}
+    </select>
+  );
 
-      <PlatformResourcesSection />
+  return (
+    <div className={`space-y-4${isDeploys ? " deploys-page" : ""}`}>
+      {confirmDialog}
+      {isDeploys ? (
+        <PageHeader
+          breadcrumb="Deliver / Deploys"
+          title="Deploys"
+          stackActionsOnMobile
+          actions={<Link to={tenantLink(tenant, "catalog")} className="btn btn-accent">Deploy from catalog</Link>}
+        />
+      ) : (
+        <div>
+          <h1 className="page-header-title">Resources</h1>
+          <p className="text-sm u-muted">
+            Platform resources synced from the tenant GitOps state repos, and all deployed instances
+            across clusters and cloud accounts in this scope.
+          </p>
+        </div>
+      )}
+
+      {!isDeploys && <PlatformResourcesSection />}
 
       <section className="space-y-3" aria-label="Deployed instances">
         <h2 className="mono-label">Deployed instances</h2>
         {resources && (
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="min-w-0 flex-1">
+          <div className={isDeploys ? "deploys-filters" : "flex flex-wrap items-center gap-2"}>
+            <div className={isDeploys ? "deploys-search" : "min-w-0 flex-1"}>
               <Input
-                aria-label="Search resources"
+                aria-label={isDeploys ? "Search deploys" : "Search resources"}
                 value={query}
                 onChange={(value) => updateFilter("q", value)}
-                placeholder="Search resources…"
+                placeholder={isDeploys ? "Search deploys…" : "Search resources…"}
               />
             </div>
-            <select
-              aria-label="Filter by cluster"
-              className="select-native"
-              value={clusterFilter}
-              onChange={(event) => updateFilter("cluster", event.target.value)}
-            >
-              <option value="all">All clusters</option>
-              {clusterOptions.map((cluster) => (
-                <option key={cluster} value={cluster}>{cluster}</option>
-              ))}
-            </select>
-            <div className="flex flex-wrap gap-1" role="group" aria-label="Filter by health">
+            {isDeploys ? <div className="deploys-cluster-filter">{clusterSelect}</div> : clusterSelect}
+            <div className={isDeploys ? "deploys-health-filters" : "flex flex-wrap gap-1"} role="group" aria-label="Filter by health">
               {HEALTH_FILTERS.map((filter) => {
                 const count = filter.value === "all"
                   ? rows.length
@@ -250,7 +280,9 @@ export function ResourceListPage() {
             <div className="card-body">
               <p className="text-sm u-muted">
                 {resources.length === 0
-                  ? "No resources yet. Deploy something from the catalog to see it here."
+                  ? isDeploys
+                    ? "No deploys yet. Deploy something from the catalog to see it here."
+                    : "No resources yet. Deploy something from the catalog to see it here."
                   : "No resources match this filter."}
               </p>
               {resources.length === 0 && (
