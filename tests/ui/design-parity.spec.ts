@@ -113,7 +113,7 @@ async function settle(page: Page, loading = false): Promise<void> {
 
 async function audit(page: Page): Promise<void> {
   const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa"])
+    .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
     .analyze();
   const violations = results.violations.map(
     (v) =>
