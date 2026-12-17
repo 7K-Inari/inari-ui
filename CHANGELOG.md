@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.1](https://github.com/7K-Inari/inari-ui/compare/v2.2.0...v2.2.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **ui:** align shared panels with approved designs ([#262](https://github.com/7K-Inari/inari-ui/issues/262)) ([4d02869](https://github.com/7K-Inari/inari-ui/commit/4d02869b2eb8fdcf19a6795c132ca9ddeefcc263))
+
 ## [2.2.0](https://github.com/7K-Inari/inari-ui/compare/v2.1.1...v2.2.0) (2026-12-08)
 
 

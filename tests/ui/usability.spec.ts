@@ -66,7 +66,7 @@ for (const route of ROUTES) {
       page,
     }) => {
       const results = await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa"])
+        .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
         .analyze();
       const violations = results.violations.map(
         (v) => `${v.id} (${v.impact}): ${v.nodes.length} node(s) — ${v.help}`,
