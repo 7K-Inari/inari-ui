@@ -7,7 +7,7 @@ import { deleteResource, listResources } from "@/api/resources";
 import { ApiError } from "@/api/client";
 import { useAuth } from "@/auth/auth-context";
 import type { ResourceHealth, ResourceInstanceSummary } from "@/api/types";
-import { Badge, Button, Card, DataTable, Input, type DataTableColumn } from "7k-design-system/react";
+import { Badge, Button, Card, DataTable, Input, Select, type DataTableColumn } from "7k-design-system/react";
 import { PlatformResourcesSection } from "@/pages/resources/platform-resources-section";
 import { useTenant } from "@/tenant/tenant-context";
 import { ALL_TENANTS, tenantLink } from "@/tenant/tenant-link";
@@ -192,9 +192,8 @@ export function ResourceListPage() {
   ];
 
   const clusterSelect = (
-    <select
+    <Select
       aria-label="Filter by cluster"
-      className="select-native"
       value={clusterFilter}
       onChange={(event) => updateFilter("cluster", event.target.value)}
     >
@@ -202,11 +201,11 @@ export function ResourceListPage() {
       {clusterOptions.map((cluster) => (
         <option key={cluster} value={cluster}>{cluster}</option>
       ))}
-    </select>
+    </Select>
   );
 
   return (
-    <div className={`space-y-4${isDeploys ? " deploys-page" : ""}`}>
+    <div className={isDeploys ? "space-y-4 deploys-page" : "stack resources-page"}>
       {confirmDialog}
       {isDeploys ? (
         <PageHeader
@@ -216,13 +215,11 @@ export function ResourceListPage() {
           actions={<Link to={tenantLink(tenant, "catalog")} className="btn btn-accent">Deploy from catalog</Link>}
         />
       ) : (
-        <div>
-          <h1 className="page-header-title">Resources</h1>
-          <p className="text-sm u-muted">
-            Platform resources synced from the tenant GitOps state repos, and all deployed instances
-            across clusters and cloud accounts in this scope.
-          </p>
-        </div>
+        <PageHeader
+          breadcrumb="Operate / Resources"
+          title="Resources"
+          lede="Platform resources synced from the tenant GitOps state repos, and all deployed instances across clusters and cloud accounts in this scope."
+        />
       )}
 
       {!isDeploys && <PlatformResourcesSection />}
@@ -230,8 +227,8 @@ export function ResourceListPage() {
       <section className="space-y-3" aria-label="Deployed instances">
         <h2 className="mono-label">Deployed instances</h2>
         {resources && (
-          <div className={isDeploys ? "deploys-filters" : "flex flex-wrap items-center gap-2"}>
-            <div className={isDeploys ? "deploys-search" : "min-w-0 flex-1"}>
+          <div className={isDeploys ? "deploys-filters" : "resources-filters"}>
+            <div className={isDeploys ? "deploys-search" : "resources-search"}>
               <Input
                 aria-label={isDeploys ? "Search deploys" : "Search resources"}
                 value={query}
@@ -239,8 +236,10 @@ export function ResourceListPage() {
                 placeholder={isDeploys ? "Search deploys…" : "Search resources…"}
               />
             </div>
-            {isDeploys ? <div className="deploys-cluster-filter">{clusterSelect}</div> : clusterSelect}
-            <div className={isDeploys ? "deploys-health-filters" : "flex flex-wrap gap-1"} role="group" aria-label="Filter by health">
+            <div className={isDeploys ? "deploys-cluster-filter" : "resources-cluster-filter"}>
+              {clusterSelect}
+            </div>
+            <div className={isDeploys ? "deploys-health-filters" : "resources-health-filters"} role="group" aria-label="Filter by health">
               {HEALTH_FILTERS.map((filter) => {
                 const count = filter.value === "all"
                   ? rows.length
@@ -262,7 +261,7 @@ export function ResourceListPage() {
         )}
 
         {error && (
-          <Card>
+          <Card className={isDeploys ? undefined : "resources-state-card"}>
             <div className="card-body">
               Failed to load resources: {error.message}
             </div>
@@ -276,7 +275,7 @@ export function ResourceListPage() {
         )}
 
         {!error && resources && visible.length === 0 && (
-          <Card>
+          <Card className={isDeploys ? undefined : "resources-state-card resources-empty-card"}>
             <div className="card-body">
               <p className="text-sm u-muted">
                 {resources.length === 0
@@ -292,13 +291,21 @@ export function ResourceListPage() {
           </Card>
         )}
 
-        {visible.length > 0 && (
+        {visible.length > 0 && (isDeploys ? (
           <DataTable<ResourceInstanceSummary>
             columns={columns}
             rows={visible}
             rowKey="id"
           />
-        )}
+        ) : (
+          <Card className="resources-table-card resources-instances-card">
+            <DataTable<ResourceInstanceSummary>
+              columns={columns}
+              rows={visible}
+              rowKey="id"
+            />
+          </Card>
+        ))}
       </section>
     </div>
   );

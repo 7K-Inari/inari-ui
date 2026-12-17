@@ -415,6 +415,30 @@ test.describe("M1W5 approved design parity", () => {
   });
 
   scenario({
+    id: "resources",
+    manifestIds: ["f86a119d-5cf8-800f-8008-d5e3083a9aa7"],
+    path: "/acme/resources",
+    ready: (page) => page.getByRole("heading", { name: "Resources", exact: true }),
+    beforeCapture: async (page) => {
+      await expect(text(page, "orders-db")).toBeVisible();
+      await expect(text(page, "DNSEndpoint")).toBeVisible();
+      await expect(page.locator(".platform-resources-card > .datatable")).toBeVisible();
+      await expect(page.locator(".resources-instances-card > .datatable")).toBeVisible();
+
+      if ((page.viewportSize()?.width ?? 0) >= 1024) {
+        const searchBox = await page.getByRole("textbox", { name: "Search resources" }).boundingBox();
+        const clusterBox = await page.getByLabel("Filter by cluster").boundingBox();
+        const healthBox = await page.getByRole("button", { name: "All (2)" }).boundingBox();
+        expect(searchBox).not.toBeNull();
+        expect(clusterBox).not.toBeNull();
+        expect(healthBox).not.toBeNull();
+        const centers = [searchBox!, clusterBox!, healthBox!].map((box) => box.y + box.height / 2);
+        expect(Math.max(...centers) - Math.min(...centers)).toBeLessThanOrEqual(2);
+      }
+    },
+  });
+
+  scenario({
     id: "resources-empty",
     manifestIds: ["f86a119d-5cf8-800f-8008-d5e3083a9aaf"],
     path: "/acme/resources",
