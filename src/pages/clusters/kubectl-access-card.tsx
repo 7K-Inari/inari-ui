@@ -69,24 +69,23 @@ export function KubectlAccessCard({ clusterId }: { clusterId: string }) {
   if (!flag) return null;
 
   return (
-    <Card>
+    <Card className="cluster-setting-card">
       <div className="card-header">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="mono-label">kubectl access</h2>
-          <div className="flex items-center gap-2">
+          <h3 className="mono-label">Access</h3>
+          <div className="flex flex-wrap items-center justify-end gap-2">
             {flag.overridden && <Badge variant="neutral">cluster override</Badge>}
             <Badge variant={flag.value ? "success" : "danger"}>
               {flag.value ? "Enabled" : "Disabled"}
             </Badge>
           </div>
         </div>
-        <p className="card-lede">
-          Reversible kill switch for this cluster only. When disabled, users get a clear error
-          and the tunnel session is closed; re-enabling restores access without an agent
-          restart.
-        </p>
+        <p className="card-lede">Per-cluster kubectl access override.</p>
       </div>
-      <div className="card-body">
+      <div className="card-body cluster-access-body">
+        <p className="text-sm u-muted">
+          {flag.overridden ? "This cluster overrides the platform default." : "Using the platform default."}
+        </p>
         {flag.envPinned && (
           <p className="text-sm u-muted">
             Pinned by an explicitly set environment variable on the platform — changes here are
@@ -94,7 +93,7 @@ export function KubectlAccessCard({ clusterId }: { clusterId: string }) {
           </p>
         )}
         {actionError && <p className="text-sm u-danger">{actionError}</p>}
-        <div className="flex justify-end gap-2">
+        <div className="cluster-setting-actions">
           {flag.overridden && (
             <Button
               variant="secondary"
@@ -114,6 +113,7 @@ export function KubectlAccessCard({ clusterId }: { clusterId: string }) {
             variant={flag.value ? "danger" : "primary"}
             size="sm"
             disabled={busy}
+            aria-label={flag.value ? "Disable for this cluster" : "Enable for this cluster"}
             onClick={() =>
               run(
                 () => setClusterFeatureFlag(token, clusterId, flag.key, !flag.value, tenant),
@@ -121,7 +121,7 @@ export function KubectlAccessCard({ clusterId }: { clusterId: string }) {
               )
             }
           >
-            {busy ? "Saving…" : flag.value ? "Disable for this cluster" : "Enable for this cluster"}
+            {busy ? "Saving…" : flag.value ? "Disable" : "Enable"}
           </Button>
         </div>
       </div>

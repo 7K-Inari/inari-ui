@@ -13,7 +13,7 @@ import { ApiError } from "@/api/client";
 import { useAsyncResource } from "@/api/hooks";
 import { useAuth } from "@/auth/auth-context";
 import type { CapabilityKind, ManagementMode } from "@/api/types";
-import { Alert, Badge, Button, Card, Modal, Skeleton } from "7k-design-system/react";
+import { Alert, Badge, Button, Card, Input, Modal, Skeleton } from "7k-design-system/react";
 
 import { PageHeader } from "@/components/page-header";
 import { config } from "@/config";
@@ -99,54 +99,66 @@ export function CapabilitiesTab({ clusterId }: { clusterId: string }) {
   })).filter((g) => g.items.length > 0);
 
   return (
-    <div className="stack">
-      <input
-        className="input filter-bar-search"
+    <div className="stack capabilities-tab">
+      <Input
+        className="capabilities-filter"
         placeholder="Filter capabilities…"
         value={query}
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={setQuery}
         aria-label="Filter capabilities"
       />
-      {grouped.length === 0 && (
-        <div className="empty">No capabilities match the filter.</div>
-      )}
-      {grouped.map((group) => (
-        <Card key={group.kind}>
-          <div className="card-header">
-            <h2 className="mono-label">
-              {KIND_LABELS[group.kind]} ({group.items.length})
-            </h2>
-          </div>
-          <div className="card-body">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Group</th>
-                  <th>Version</th>
-                  <th>Management</th>
-                  <th>Updated</th>
-                </tr>
-              </thead>
-              <tbody>
-                {group.items.map((cap) => (
-                  <tr key={cap.id}>
-                    <td className="mono">{cap.name}</td>
-                    <td className="mono">{cap.group}</td>
-                    <td className="mono">{cap.version}</td>
-                    <td>
-                      <Badge variant={MODE_VARIANT[cap.managementMode]}>
-                        {cap.managementMode}
-                      </Badge>
-                    </td>
-                    <td className="mono">{formatRelative(cap.updatedAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      ))}
+      <Card>
+        <div className="card-header">
+          <h2 className="mono-label">Capabilities</h2>
+          <p className="card-lede">
+            {capabilities?.length ?? 0} discovered {capabilities?.length === 1 ? "capability" : "capabilities"} reported by the cluster agent.
+          </p>
+        </div>
+        <div className="card-body capability-groups">
+          {grouped.length === 0 && (
+            <div className="empty">No capabilities match the filter.</div>
+          )}
+          {grouped.map((group) => (
+            <section
+              key={group.kind}
+              className="capability-group"
+              aria-labelledby={`capability-group-${group.kind}`}
+            >
+              <h3 id={`capability-group-${group.kind}`} className="mono-label">
+                {KIND_LABELS[group.kind]} · {group.items.length}
+              </h3>
+              <div className="capability-table-wrap">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Group</th>
+                      <th>Version</th>
+                      <th>Management</th>
+                      <th>Updated</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {group.items.map((cap) => (
+                      <tr key={cap.id}>
+                        <td className="mono">{cap.name}</td>
+                        <td className="mono">{cap.group}</td>
+                        <td className="mono">{cap.version}</td>
+                        <td>
+                          <Badge variant={MODE_VARIANT[cap.managementMode]}>
+                            {cap.managementMode}
+                          </Badge>
+                        </td>
+                        <td className="mono">{formatRelative(cap.updatedAt)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          ))}
+        </div>
+      </Card>
     </div>
   );
 }

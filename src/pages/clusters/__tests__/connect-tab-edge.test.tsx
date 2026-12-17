@@ -1,6 +1,7 @@
 // Edge-case coverage: error paths, encoding, disabled states for the Connect tab.
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import {
   afterAll,
   afterEach,
@@ -35,6 +36,14 @@ afterEach(() => vi.restoreAllMocks());
 beforeEach(() => mockControl.reset());
 afterAll(() => mockServer.close());
 
+function renderTab(cluster = connectedCluster) {
+  return render(
+    <MemoryRouter>
+      <ConnectTab cluster={cluster} />
+    </MemoryRouter>,
+  );
+}
+
 function stubAnchor() {
   const origCreate = document.createElement.bind(document);
   const anchor = {
@@ -63,7 +72,7 @@ describe("QA probes", () => {
         () => new HttpResponse(null, { status: 500 }),
       ),
     );
-    render(<ConnectTab cluster={connectedCluster} />);
+    renderTab();
     expect(
       await screen.findByText(/Failed to load connection info/),
     ).toBeInTheDocument();
@@ -85,7 +94,7 @@ describe("QA probes", () => {
       ),
     );
     mockControl.setAccessInfo("cl-kind-dev", { tunnelAvailable: false });
-    render(<ConnectTab cluster={connectedCluster} />);
+    renderTab();
     const btn = await screen.findByRole("button", {
       name: /download kubeconfig/i,
     });
@@ -111,12 +120,13 @@ describe("QA probes", () => {
         },
       ),
     );
-    stubAnchor();
     mockControl.setAccessInfo("cl-kind-dev", { tunnelAvailable: false });
-    render(<ConnectTab cluster={connectedCluster} />);
+    renderTab();
     const btn = await screen.findByRole("button", {
       name: /download kubeconfig/i,
     });
+    // Stub only the programmatic download anchor, after React has rendered Link.
+    stubAnchor();
     await user.click(btn);
     await waitFor(() => expect(seenUrl).not.toBeNull());
     const url = new URL(seenUrl!);
@@ -149,11 +159,11 @@ describe("QA probes", () => {
     );
   });
 
-  it("gateway radio is disabled when the tunnel is unavailable", async () => {
+  it("disables the gateway button when the tunnel is unavailable", async () => {
     mockControl.setAccessInfo("cl-kind-dev", { tunnelAvailable: false });
-    render(<ConnectTab cluster={connectedCluster} />);
-    await screen.findByRole("radio", { name: /direct/i });
-    expect(screen.getByRole("radio", { name: /gateway/i })).toBeDisabled();
+    renderTab();
+    await screen.findByRole("button", { name: /direct api server/i });
+    expect(screen.getByRole("button", { name: /gateway \(recommended\)/i })).toBeDisabled();
   });
 
   it("cluster id with special chars is URL-encoded in requests but readable in command", async () => {
@@ -178,7 +188,7 @@ describe("QA probes", () => {
       ),
     );
     const weird = { ...connectedCluster, id: "cl kind/dev" };
-    render(<ConnectTab cluster={weird} />);
+    renderTab(weird);
     await screen.findByText("inari login");
     expect(seenPath).toContain("cl%20kind%2Fdev");
     expect(

@@ -40,15 +40,40 @@ test("cluster detail defaults to the designed overview and keeps ordered working
 
   await page.getByRole("tab", { name: "Connect", exact: true }).click();
   await expect(page.getByText("inari cluster connect cl-kind-dev", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Gateway (recommended)", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByRole("button", { name: "Direct API server", exact: true })).toBeVisible();
+  await expect(page.getByText("Before you start", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Manage in Settings →", exact: true })).toBeVisible();
   await expect(page.locator("#kubectl-access")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Decommission cluster", exact: true })).toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page).toHaveScreenshot("cluster-connect.png", {
+    fullPage: true,
+    animations: "disabled",
+    maxDiffPixelRatio: 0.01,
+  });
+  expect(await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  )).toBeLessThanOrEqual(1);
 
   await page.getByRole("link", { name: "Kubectl access", exact: true }).click();
   const settingsTab = page.getByRole("tab", { name: "Settings", exact: true });
   await expect(settingsTab).toHaveAttribute("aria-selected", "true");
   await expect(settingsTab).toBeInViewport();
   await expect(page.locator("#kubectl-access")).toBeVisible();
-  for (const section of ["Scheduling", "Access", "Registration", "Danger zone"]) {
+  await expect(page.getByRole("button", { name: "Disable for this cluster", exact: true })).toHaveText("Disable");
+  for (const section of [
+    "General",
+    "Scheduling",
+    "Access",
+    "GitOps",
+    "Baseline repository",
+    "Registration tokens",
+    "Danger zone",
+  ]) {
     await expect(page.getByRole("heading", { name: section, exact: true })).toBeVisible();
   }
   await expect(page.getByRole("link", { name: "Manage tokens", exact: true })).toHaveAttribute(
@@ -71,6 +96,17 @@ test("cluster detail defaults to the designed overview and keeps ordered working
 
   await page.getByRole("tab", { name: "Audit", exact: true }).click();
   await expect(page.getByText("No audit events for this cluster.", { exact: true })).toBeVisible();
+
+  await page.getByRole("tab", { name: "Capabilities", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Capabilities", exact: true })).toBeVisible();
+  await expect(page.getByText("certificates.cert-manager.io", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Decommission cluster", exact: true })).toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page).toHaveScreenshot("cluster-capabilities.png", {
+    fullPage: true,
+    animations: "disabled",
+    maxDiffPixelRatio: 0.01,
+  });
 
   await page.getByRole("tab", { name: "Settings", exact: true }).click();
   await expect(page.getByRole("tab", { name: "Settings", exact: true })).toHaveAttribute(

@@ -111,9 +111,12 @@ describe("ClusterDetailPage", () => {
     expect(screen.getByRole("tab", { name: "Settings" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("button", { name: "Revoke cluster" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Decommission cluster" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "General" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Scheduling" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Access" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Registration" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "GitOps" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Baseline repository" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Registration tokens" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Danger zone" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Manage tokens" })).toHaveAttribute(
       "href",
@@ -123,6 +126,27 @@ describe("ClusterDetailPage", () => {
     await user.click(screen.getByRole("tab", { name: "Overview" }));
     expect(screen.queryByRole("button", { name: "Revoke cluster" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Decommission cluster" })).not.toBeInTheDocument();
+  });
+
+  it("changes the baseline through a registered repository without inventing a current binding", async () => {
+    const user = userEvent.setup();
+    renderDetail("cl-kind-dev", "?tab=settings");
+    await screen.findByRole("heading", { name: "kind-dev" });
+    expect(screen.queryByText("acme/acme-inari-state")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Change baseline" }));
+    const dialog = await screen.findByRole("dialog", { name: "Change baseline repository" });
+    await screen.findByRole("option", { name: /team-alpha-gitops/ });
+    await user.selectOptions(
+      within(dialog).getByLabelText("Repository"),
+      "repo-team-alpha",
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Change baseline" }));
+
+    expect(
+      await screen.findByText("Baseline repository changed to team-alpha-gitops."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Change baseline repository" })).not.toBeInTheDocument();
   });
 
   it("shows the Connect tab with connect instructions", async () => {

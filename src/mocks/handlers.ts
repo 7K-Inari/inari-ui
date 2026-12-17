@@ -820,6 +820,16 @@ export const handlers = [
     return HttpResponse.json({ cluster: toServerCluster(cluster) });
   }),
 
+  http.post(`${BASE}/clusters/:id/rebind-baseline`, async ({ params, request }) => {
+    const cluster = findCluster(params.id as string);
+    if (!cluster) return humaError(404, "cluster not found");
+    const body = (await request.json()) as { repoId?: string };
+    if (!body.repoId) return humaError(422, "validation failed (repoId)");
+    const repo = findGitRepo(params.org as string, body.repoId);
+    if (!repo) return humaError(404, "git repo not found");
+    return HttpResponse.json({ cluster: toServerCluster(cluster) });
+  }),
+
   http.post(`${BASE}/clusters/:id/cordon`, ({ params }) => {
     const cluster = cordonClusterMock(params.id as string);
     if (!cluster) return humaError(404, "cluster not found");
