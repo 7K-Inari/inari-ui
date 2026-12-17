@@ -38,13 +38,18 @@ function renderList() {
 }
 
 describe("ClusterListPage", () => {
-  it("lists tenant-scoped clusters with status, version, labels and last seen", async () => {
+  it("lists tenant-scoped clusters with the designed operational columns", async () => {
     renderList();
     expect(await screen.findByText("kind-dev")).toBeInTheDocument();
     expect(screen.getByText("eks-prod-eu")).toBeInTheDocument();
     expect(screen.queryByText("gke-staging")).not.toBeInTheDocument();
     expect(screen.getByText("v1.30.2")).toBeInTheDocument();
-    expect(screen.getAllByText("env=dev").length).toBeGreaterThan(0);
+    expect(screen.getByRole("columnheader", { name: "Version" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Nodes" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Age" })).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Labels" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Capabilities" })).not.toBeInTheDocument();
+    expect(screen.getAllByTitle("Node count is not reported by the cluster API")).toHaveLength(2);
     expect(screen.queryByRole("columnheader", { name: "Tenant" })).not.toBeInTheDocument();
   });
 
@@ -100,6 +105,20 @@ describe("ClusterListPage", () => {
     await user.click(screen.getByRole("button", { name: "Degraded" }));
     expect(screen.queryByText("kind-dev")).not.toBeInTheDocument();
     expect(screen.getByText("eks-prod-eu")).toBeInTheDocument();
+  });
+
+  it("keeps the complete status list available in the overflow menu", async () => {
+    const user = userEvent.setup();
+    renderList();
+    await screen.findByText("kind-dev");
+    expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Healthy" })).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "More status filters" }));
+    await user.click(screen.getByRole("menuitem", { name: "Disconnected" }));
+    expect(await screen.findByText("No clusters match this filter.")).toBeInTheDocument();
+    expect(screen.queryByText("kind-dev")).not.toBeInTheDocument();
   });
 
   it("shows an empty state with register CTA when no clusters exist", async () => {

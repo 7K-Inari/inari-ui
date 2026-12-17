@@ -1,12 +1,14 @@
 import { Link, useSearchParams } from "react-router-dom";
 import * as React from "react";
 import { Alert, Button, DataTable, Modal, Skeleton, type DataTableColumn } from "7k-design-system/react";
+import { ChevronLeft, SlidersHorizontal } from "lucide-react";
 
 import { deleteCluster, listClusters } from "@/api/clusters";
 import { ApiError } from "@/api/client";
 import { useAsyncResource } from "@/api/hooks";
 import { useAuth } from "@/auth/auth-context";
 import type { ClusterStatus, ClusterSummary } from "@/api/types";
+import { Dropdown } from "@/components/dropdown";
 import { FilterBar } from "@/components/filter-bar";
 import { PageHeader } from "@/components/page-header";
 import { formatRelative } from "@/lib/time";
@@ -25,16 +27,17 @@ const STATUS_OPTIONS: Array<{ value: ClusterStatus; label: string }> = [
   { value: "disconnected", label: "Disconnected" },
 ];
 
-const QUICK_FILTERS: Array<{ value: ClusterStatus; label: string }> = [
+const QUICK_FILTERS: Array<{ value: ClusterStatus | "all"; label: string }> = [
+  { value: "all", label: "All" },
+  { value: "connected", label: "Healthy" },
   { value: "degraded", label: "Degraded" },
   { value: "pending", label: "Pending" },
-  { value: "disconnected", label: "Disconnected" },
 ];
 
 export function ClusterListPage() {
   const { tenant } = useTenant();
   const { token } = useAuth();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const statusFilter = searchParams.get("status") ?? "all";
   const [confirmCancel, setConfirmCancel] = React.useState<ClusterSummary | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
@@ -60,6 +63,13 @@ export function ClusterListPage() {
     }
   };
 
+  const setStatusFilter = (status: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (status === "all") next.delete("status");
+    else next.set("status", status);
+    setSearchParams(next, { replace: true });
+  };
+
   const all = clusters ?? [];
   const visible = all.filter((c) => statusFilter === "all" || c.status === statusFilter);
   const degraded = all.filter((c) => c.status === "degraded").length;
@@ -82,29 +92,23 @@ export function ClusterListPage() {
     ...(tenant === ALL_TENANTS ? [{ key: "tenant", label: "Tenant", mono: true } as const] : []),
     {
       key: "k8sVersion",
-      label: "Kubernetes",
+      label: "Version",
       mono: true,
       render: (c) => c.k8sVersion ?? "—",
     },
     {
-      key: "labels",
-      label: "Labels",
-      render: (c) => (
-        <span className="cluster-labels">
-          {Object.entries(c.labels).map(([k, v]) => (
-            <span key={k} className="tag">
-              {k}={v}
-            </span>
-          ))}
-        </span>
+      key: "nodes",
+      label: "Nodes",
+      mono: true,
+      render: () => (
+        <span className="u-muted" title="Node count is not reported by the cluster API">—</span>
       ),
     },
-    { key: "capabilityCount", label: "Capabilities", mono: true },
     {
-      key: "lastSeenAt",
-      label: "Last seen",
+      key: "createdAt",
+      label: "Age",
       mono: true,
-      render: (c) => formatRelative(c.lastSeenAt),
+      render: (c) => formatRelative(c.createdAt),
     },
     {
       key: "actions",
@@ -129,7 +133,12 @@ export function ClusterListPage() {
   return (
     <div>
       <PageHeader
-        breadcrumb="Operate / Clusters"
+        breadcrumb={
+          <Link to={tenantLink(tenant, "overview")} className="breadcrumb-back" aria-label="Back to overview">
+            <ChevronLeft size={14} aria-hidden="true" />
+            <span>Operate / Clusters</span>
+          </Link>
+        }
         title="Clusters"
         actions={
           <Link to={tenantLink(tenant, "clusters/new")} className="btn btn-accent">
@@ -151,23 +160,46 @@ export function ClusterListPage() {
       )}
 
       <FilterBar
+        search={false}
+        className="cluster-filter-bar"
         tags={{
           param: "status",
           items: QUICK_FILTERS.map((f) => ({
             value: f.value,
             label: f.label,
-            count: all.filter((c) => c.status === f.value).length,
+            count: f.value === "all" ? all.length : all.filter((c) => c.status === f.value).length,
           })),
         }}
-        selects={[
-          {
-            param: "status",
-            label: "Filter by status",
-            allLabel: "All statuses",
-            options: STATUS_OPTIONS.map((o) => ({ value: o.value, label: o.label })),
-          },
-        ]}
-      />
+      >
+        <Dropdown
+          label="More status filters"
+          trigger={
+            <button type="button" className="btn btn-ghost btn-sm btn-icon">
+              <SlidersHorizontal size={16} aria-hidden="true" />
+            </button>
+          }
+        >
+          {(close) => (
+            <>
+              <button type="button" className="menu-item" role="menuitem" onClick={() => { setStatusFilter("all"); close(); }}>
+                All statuses
+              </button>
+              {STATUS_OPTIONS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  className="menu-item"
+                  role="menuitem"
+                  aria-current={statusFilter === option.value ? "true" : undefined}
+                  onClick={() => { setStatusFilter(option.value); close(); }}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </>
+          )}
+        </Dropdown>
+      </FilterBar>
 
       {error && (
         <Alert variant="danger">

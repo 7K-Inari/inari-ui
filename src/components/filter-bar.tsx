@@ -17,6 +17,8 @@ export interface FilterBarSelect {
 }
 
 interface FilterBarProps {
+  /** Set false for status-only toolbars where a search field would be inert. */
+  search?: boolean;
   searchParam?: string;
   searchPlaceholder?: string;
   searchAriaLabel?: string;
@@ -30,6 +32,7 @@ interface FilterBarProps {
 }
 
 export function FilterBar({
+  search = true,
   searchParam = "q",
   searchPlaceholder = "Search…",
   searchAriaLabel,
@@ -65,7 +68,7 @@ export function FilterBar({
   }, [draft, urlValue, debounceMs, searchParam, setParam]);
 
   const activeCount =
-    (params.get(searchParam) ? 1 : 0) +
+    (search && params.get(searchParam) ? 1 : 0) +
     (tags && params.get(tags.param) ? 1 : 0) +
     selects.filter((s) => params.get(s.param)).length;
 
@@ -100,20 +103,22 @@ export function FilterBar({
           })}
         </div>
       )}
-      <div className="input-group filter-bar-search">
-        <span className="input-addon">
-          <Search size={16} aria-hidden="true" />
-        </span>
-        <input
-          className="input"
-          value={debounceMs ? draft : urlValue}
-          onChange={(e) =>
-            debounceMs ? setDraft(e.target.value) : setParam(searchParam, e.target.value)
-          }
-          placeholder={searchPlaceholder}
-          aria-label={searchAriaLabel ?? searchPlaceholder}
-        />
-      </div>
+      {search && (
+        <div className="input-group filter-bar-search">
+          <span className="input-addon">
+            <Search size={16} aria-hidden="true" />
+          </span>
+          <input
+            className="input"
+            value={debounceMs ? draft : urlValue}
+            onChange={(e) =>
+              debounceMs ? setDraft(e.target.value) : setParam(searchParam, e.target.value)
+            }
+            placeholder={searchPlaceholder}
+            aria-label={searchAriaLabel ?? searchPlaceholder}
+          />
+        </div>
+      )}
       {selects.map((s) => (
         <div key={s.param} className="filter-bar-select">
           <Select

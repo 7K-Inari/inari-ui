@@ -172,7 +172,7 @@ export function DeployWizardPage() {
     <div className={`wizard deploy-wizard${initialPreflight.data?.plan.capability ? " wizard-observability" : ""}`}>
       <PageHeader
         breadcrumb={
-          <Link to={itemPath} className="deploy-wizard-back" aria-label="Back to catalog item">
+          <Link to={itemPath} className="breadcrumb-back" aria-label="Back to catalog item">
             <ChevronLeft size={14} aria-hidden="true" />
             <span>Deliver / Catalog / Deploy</span>
           </Link>
