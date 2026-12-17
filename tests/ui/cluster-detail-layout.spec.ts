@@ -100,12 +100,12 @@ test("cluster detail defaults to the designed overview and keeps ordered working
   await page.getByRole("tab", { name: "Capabilities", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Capabilities", exact: true })).toBeVisible();
   await expect(page.getByText("certificates.cert-manager.io", { exact: true })).toBeVisible();
-  const groupFilter = page.getByLabel("Filter by API group", { exact: true });
-  await expect(groupFilter).toBeVisible();
-  await groupFilter.selectOption("argoproj.io");
+  const hostFilter = page.getByLabel("Filter by API host", { exact: true });
+  await expect(hostFilter).toBeVisible();
+  await hostFilter.selectOption("argoproj.io");
   await expect(page.getByText("applications.argoproj.io", { exact: true })).toBeVisible();
   await expect(page.getByText("certificates.cert-manager.io", { exact: true })).toHaveCount(0);
-  await groupFilter.selectOption("all");
+  await hostFilter.selectOption("all");
   await expect(page.getByText("certificates.cert-manager.io", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Decommission cluster", exact: true })).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);

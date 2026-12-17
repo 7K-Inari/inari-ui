@@ -53,9 +53,16 @@ const MODE_VARIANT: Record<ManagementMode, "success" | "info" | "neutral"> = {
   ignore: "neutral",
 };
 
+// API groups are DNS subdomains. Collapse provider-specific subdomains to their
+// parent host so, for example, apiextensions.crossplane.io and
+// client.keycloak.crossplane.io are both queried through crossplane.io.
+function capabilityApiHost(group: string): string {
+  return group.toLowerCase().split(".").filter(Boolean).slice(-2).join(".");
+}
+
 export function CapabilitiesTab({ clusterId }: { clusterId: string }) {
   const [query, setQuery] = React.useState("");
-  const [groupFilter, setGroupFilter] = React.useState("all");
+  const [hostFilter, setHostFilter] = React.useState("all");
   const { data: capabilities, loading, error } = useAsyncResource(
     (token) => getCapabilities(token, clusterId),
     [clusterId],
@@ -75,13 +82,17 @@ export function CapabilitiesTab({ clusterId }: { clusterId: string }) {
     );
   }
 
-  const apiGroups = Array.from(
-    new Set((capabilities ?? []).map((capability) => capability.group).filter(Boolean)),
+  const apiHosts = Array.from(
+    new Set(
+      (capabilities ?? [])
+        .map((capability) => capabilityApiHost(capability.group))
+        .filter(Boolean),
+    ),
   ).sort((a, b) => a.localeCompare(b));
   const normalizedQuery = query.trim().toLowerCase();
   const caps = (capabilities ?? []).filter(
     (c) =>
-      (groupFilter === "all" || c.group === groupFilter) &&
+      (hostFilter === "all" || capabilityApiHost(c.group) === hostFilter) &&
       (!normalizedQuery ||
         c.name.toLowerCase().includes(normalizedQuery) ||
         c.group.toLowerCase().includes(normalizedQuery)),
@@ -115,15 +126,15 @@ export function CapabilitiesTab({ clusterId }: { clusterId: string }) {
           aria-label="Filter capabilities"
         />
         <Select
-          id="capability-group-filter"
-          className="capabilities-group-filter"
-          value={groupFilter}
-          onChange={(event) => setGroupFilter(event.target.value)}
-          aria-label="Filter by API group"
+          id="capability-host-filter"
+          className="capabilities-host-filter"
+          value={hostFilter}
+          onChange={(event) => setHostFilter(event.target.value)}
+          aria-label="Filter by API host"
         >
-          <option value="all">All API groups</option>
-          {apiGroups.map((group) => (
-            <option key={group} value={group}>{group}</option>
+          <option value="all">All API hosts</option>
+          {apiHosts.map((host) => (
+            <option key={host} value={host}>{host}</option>
           ))}
         </Select>
       </div>

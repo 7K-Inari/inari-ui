@@ -620,7 +620,7 @@ body {
   min-width: 0;
 }
 .capabilities-filter,
-.capabilities-group-filter {
+.capabilities-host-filter {
   width: 100%;
 }
 @media (max-width: 639px) {

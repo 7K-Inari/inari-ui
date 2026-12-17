@@ -84,29 +84,55 @@ describe("ClusterDetailPage", () => {
     expect(screen.getByText("applications.argoproj.io")).toBeInTheDocument();
   });
 
-  it("filters by exact API group and combines the group filter with text search", async () => {
+  it("groups API subdomains by parent host and combines the host filter with text search", async () => {
     const user = userEvent.setup();
+    const { http, HttpResponse } = await import("msw");
+    mockServer.use(
+      http.get("*/api/v1/tenants/acme/clusters/cl-kind-dev/capabilities", () =>
+        HttpResponse.json({
+          capabilities: [
+            ["compositeresourcedefinitions", "apiextensions.crossplane.io"],
+            ["compositionrevisions", "apiextensions.crossplane.io"],
+            ["compositions", "apiextensions.crossplane.io"],
+            ["clients", "client.keycloak.crossplane.io"],
+            ["certificates", "cert-manager.io"],
+          ].map(([name, group], index) => ({
+            id: `cap-host-${index}`,
+            kind: "crd",
+            name: `${name}.${group}`,
+            group,
+            version: "v1",
+            managementMode: "observe",
+            lastSeenAt: new Date().toISOString(),
+          })),
+        }),
+      ),
+    );
     renderDetail();
     await screen.findByRole("heading", { name: "kind-dev" });
     await user.click(screen.getByRole("tab", { name: "Capabilities" }));
-    await screen.findByText("certificates.cert-manager.io");
+    await screen.findByText("compositions.apiextensions.crossplane.io");
 
-    const group = screen.getByLabelText("Filter by API group");
+    const host = screen.getByLabelText("Filter by API host");
     const search = screen.getByLabelText("Filter capabilities");
-    expect(within(group).getByRole("option", { name: "argoproj.io" })).toBeInTheDocument();
+    expect(within(host).getByRole("option", { name: "crossplane.io" })).toBeInTheDocument();
+    expect(within(host).queryByRole("option", { name: "apiextensions.crossplane.io" })).not.toBeInTheDocument();
 
-    await user.selectOptions(group, "argoproj.io");
-    expect(screen.getByText("applications.argoproj.io")).toBeInTheDocument();
+    await user.selectOptions(host, "crossplane.io");
+    expect(screen.getByText("compositeresourcedefinitions.apiextensions.crossplane.io")).toBeInTheDocument();
+    expect(screen.getByText("compositionrevisions.apiextensions.crossplane.io")).toBeInTheDocument();
+    expect(screen.getByText("compositions.apiextensions.crossplane.io")).toBeInTheDocument();
+    expect(screen.getByText("clients.client.keycloak.crossplane.io")).toBeInTheDocument();
     expect(screen.queryByText("certificates.cert-manager.io")).not.toBeInTheDocument();
 
-    await user.type(search, "applications");
-    expect(screen.getByText("applications.argoproj.io")).toBeInTheDocument();
+    await user.type(search, "compositionrevisions");
+    expect(screen.getByText("compositionrevisions.apiextensions.crossplane.io")).toBeInTheDocument();
+    expect(screen.queryByText("compositions.apiextensions.crossplane.io")).not.toBeInTheDocument();
     await user.clear(search);
     await user.type(search, "certificates");
     expect(screen.getByText("No capabilities match the filters.")).toBeInTheDocument();
-    expect(screen.queryByText("applications.argoproj.io")).not.toBeInTheDocument();
 
-    await user.selectOptions(group, "all");
+    await user.selectOptions(host, "all");
     expect(screen.getByText("certificates.cert-manager.io")).toBeInTheDocument();
   });
 
