@@ -157,6 +157,7 @@ const OVERVIEW_TAB = { id: "overview", label: "Overview" } as const;
 const INSTANCES_TAB = { id: "instances", label: "Instances" } as const;
 const AUDIT_TAB = { id: "audit", label: "Audit" } as const;
 const CAPABILITIES_TAB = { id: "capabilities", label: "Capabilities" } as const;
+const SETTINGS_TAB = { id: "settings", label: "Settings" } as const;
 
 // kubectl access (kubeconfig download + connect instructions) is gated by a
 // runtime feature flag until the flag system (task f368d08b) lands.
@@ -300,6 +301,7 @@ export function ClusterDetailPage() {
     ...extensionTabs.map((t) => ({ id: t.id, label: t.title })),
     AUDIT_TAB,
     CAPABILITIES_TAB,
+    SETTINGS_TAB,
   ];
   const requestedTab = searchParams.get("tab") ?? "overview";
   const tab = allTabs.some((t) => t.id === requestedTab) ? requestedTab : "overview";
@@ -506,8 +508,8 @@ export function ClusterDetailPage() {
           </SlotBoundary>
         ))}
 
-      {tab === "overview" && cluster.status !== "pending" && (
-        <div className="stack cluster-lifecycle">
+      {tab === "settings" && cluster.status !== "pending" && (
+        <div className="stack cluster-lifecycle" aria-label="Cluster settings">
           {cluster.status !== "revoked" && cluster.status !== "decommissioned" && (
             <RevokeCard cluster={cluster} onRevoked={refetch} />
           )}

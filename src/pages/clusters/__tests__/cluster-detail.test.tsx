@@ -67,6 +67,7 @@ describe("ClusterDetailPage", () => {
       "Instances",
       "Audit",
       "Capabilities",
+      "Settings",
     ]);
     expect(document.querySelectorAll(".cluster-summary-card")).toHaveLength(4);
     expect(screen.getAllByTitle("Not reported by the cluster API")).toHaveLength(3);
@@ -97,6 +98,23 @@ describe("ClusterDetailPage", () => {
     await screen.findByRole("heading", { name: "kind-dev" });
     await user.click(screen.getByRole("tab", { name: "Overview" }));
     expect(screen.getByText("v1.30.2")).toBeInTheDocument();
+  });
+
+  it("keeps revoke and decommission controls only on the Settings tab", async () => {
+    const user = userEvent.setup();
+    renderDetail();
+    await screen.findByRole("heading", { name: "kind-dev" });
+    expect(screen.queryByRole("button", { name: "Revoke cluster" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Decommission cluster" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: "Settings" }));
+    expect(screen.getByRole("tab", { name: "Settings" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("button", { name: "Revoke cluster" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Decommission cluster" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: "Overview" }));
+    expect(screen.queryByRole("button", { name: "Revoke cluster" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Decommission cluster" })).not.toBeInTheDocument();
   });
 
   it("shows the Connect tab with connect instructions", async () => {
@@ -225,7 +243,7 @@ describe("cluster lifecycle", () => {
   it("decommissions a cluster and shows the drained instances", async () => {
     const user = userEvent.setup();
     mockControl.setDecommissionDrain("cl-kind-dev", ["ri-a", "ri-b"]);
-    renderDetail();
+    renderDetail("cl-kind-dev", "?tab=settings");
     await screen.findByRole("heading", { name: "kind-dev" });
     await user.click(screen.getByRole("button", { name: "Decommission cluster" }));
     expect(await screen.findByText(/Cluster decommissioned/)).toBeInTheDocument();
@@ -236,7 +254,7 @@ describe("cluster lifecycle", () => {
   it("surfaces the 409 shared-resources error and retries with force", async () => {
     const user = userEvent.setup();
     mockControl.setDecommissionBlocked("cl-kind-dev", true);
-    renderDetail();
+    renderDetail("cl-kind-dev", "?tab=settings");
     await screen.findByRole("heading", { name: "kind-dev" });
     await user.click(screen.getByRole("button", { name: "Decommission cluster" }));
     expect(await screen.findByText(/shared \(non-Inari-managed\) resources/)).toBeInTheDocument();
@@ -247,7 +265,7 @@ describe("cluster lifecycle", () => {
 
   it("revokes a cluster", async () => {
     const user = userEvent.setup();
-    renderDetail();
+    renderDetail("cl-kind-dev", "?tab=settings");
     await screen.findByRole("heading", { name: "kind-dev" });
     await user.click(screen.getByRole("button", { name: "Revoke cluster" }));
     expect(await screen.findByTestId("status-revoked")).toBeInTheDocument();
@@ -256,14 +274,14 @@ describe("cluster lifecycle", () => {
 
   it("hides lifecycle cards for pending and decommissioned clusters", async () => {
     mockControl.setClusterStatus("cl-kind-dev", "pending");
-    const { unmount } = renderDetail();
+    const { unmount } = renderDetail("cl-kind-dev", "?tab=settings");
     await screen.findByRole("heading", { name: "kind-dev" });
     expect(screen.queryByRole("button", { name: "Decommission cluster" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Revoke cluster" })).not.toBeInTheDocument();
     unmount();
 
     mockControl.setClusterStatus("cl-kind-dev", "decommissioned");
-    renderDetail();
+    renderDetail("cl-kind-dev", "?tab=settings");
     await screen.findByRole("heading", { name: "kind-dev" });
     expect(screen.getByTestId("status-decommissioned")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Decommission cluster" })).not.toBeInTheDocument();

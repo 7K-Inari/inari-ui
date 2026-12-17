@@ -16,6 +16,7 @@ test("cluster detail defaults to the designed overview and keeps ordered working
   const instancesIndex = labels.indexOf("Instances");
   const auditIndex = labels.indexOf("Audit");
   const capabilitiesIndex = labels.indexOf("Capabilities");
+  expect(labels.at(-1)).toBe("Settings");
   expect(instancesIndex).toBeGreaterThan(1);
   expect(auditIndex).toBeGreaterThan(instancesIndex);
   expect(capabilitiesIndex).toBeGreaterThan(auditIndex);
@@ -35,7 +36,7 @@ test("cluster detail defaults to the designed overview and keeps ordered working
   await expect(page.getByText("Drift", { exact: true })).toBeVisible();
   await expect(page.getByText("Cluster details", { exact: true })).toBeVisible();
   await expect(page.getByText(/cloud=kind/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Decommission cluster", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Decommission cluster", exact: true })).toHaveCount(0);
 
   await page.getByRole("tab", { name: "Connect", exact: true }).click();
   await expect(page.getByText("inari cluster connect cl-kind-dev", { exact: true })).toBeVisible();
@@ -52,7 +53,16 @@ test("cluster detail defaults to the designed overview and keeps ordered working
   await page.getByRole("tab", { name: "Audit", exact: true }).click();
   await expect(page.getByText("No audit events for this cluster.", { exact: true })).toBeVisible();
 
+  await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await expect(page.getByRole("tab", { name: "Settings", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(page.getByRole("button", { name: "Revoke cluster", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Decommission cluster", exact: true })).toBeVisible();
+
   await page.getByRole("tab", { name: "Overview", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Decommission cluster", exact: true })).toHaveCount(0);
   await expect(page.locator(".cluster-summary-card")).toHaveCount(4);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
