@@ -81,7 +81,12 @@ function LocationSpy() {
 
 function ExternalSearchNavigation() {
   const navigate = useNavigate();
-  return <button onClick={() => navigate("?q=external")}>External search</button>;
+  return (
+    <>
+      <button onClick={() => navigate("?q=external")}>External search</button>
+      <button onClick={() => navigate(-1)}>Back</button>
+    </>
+  );
 }
 
 describe("FilterBar", () => {
@@ -206,6 +211,32 @@ describe("FilterBar", () => {
 
     await user.click(screen.getByRole("button", { name: "External search" }));
     expect(input).toHaveValue("external");
+  });
+
+  it("does not resurrect a committed draft after browser back", () => {
+    vi.useFakeTimers();
+    try {
+      render(
+        <MemoryRouter
+          initialEntries={["/?q=initial", "/?q=initial"]}
+          initialIndex={1}
+        >
+          <FilterBar debounceMs={200} />
+          <ExternalSearchNavigation />
+          <LocationSpy />
+        </MemoryRouter>,
+      );
+      const input = screen.getByRole("textbox", { name: "Search…" });
+      fireEvent.change(input, { target: { value: "draft" } });
+      act(() => vi.advanceTimersByTime(200));
+      expect(input).toHaveValue("draft");
+
+      fireEvent.click(screen.getByRole("button", { name: "Back" }));
+      expect(screen.getByTestId("search")).toHaveTextContent("q=initial");
+      expect(input).toHaveValue("initial");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("debounces only the latest search value and applies resetParams once committed", () => {

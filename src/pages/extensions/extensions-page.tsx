@@ -200,6 +200,9 @@ export function ExtensionsPage() {
     name: string;
     credentials: ExtensionCredentials;
   } | null>(null);
+  // Discard one-time credentials on every transition, including away/back.
+  if (rotateError && rotateError.tenant !== tenant) setRotateError(null);
+  if (rotated && rotated.tenant !== tenant) setRotated(null);
   const currentRotateError = rotateError?.tenant === tenant ? rotateError.message : null;
   const currentRotated = rotated?.tenant === tenant ? rotated : null;
 

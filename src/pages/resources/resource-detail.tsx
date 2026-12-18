@@ -315,8 +315,9 @@ export function ResourceDetailPage() {
   }
 
   // Keep current content and mutation feedback visible during background
-  // refetches; only an absent resource uses the full-page loading state.
-  if (!resource) {
+  // refetches, but never leave the previous instance actionable under a new
+  // route identity while its replacement is loading.
+  if (!resource || resource.id !== instanceId) {
     return <LoadingState label="Loading resource…" />;
   }
 
