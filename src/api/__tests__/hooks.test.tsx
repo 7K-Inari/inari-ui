@@ -91,6 +91,26 @@ describe("useAsyncResource", () => {
     expect(screen.getByTestId("loading")).toHaveTextContent("false");
   });
 
+  it("does not report a settled resource as loading after disabling and reenabling", async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce("first")
+      .mockResolvedValueOnce("second");
+    const { rerender } = render(<Harness fetcher={fetcher} />);
+    expect(await screen.findByText("first")).toBeInTheDocument();
+    expect(screen.getByTestId("loading")).toHaveTextContent("false");
+
+    rerender(<Harness fetcher={fetcher} enabled={false} />);
+    expect(screen.getByTestId("value")).toHaveTextContent("first");
+    expect(screen.getByTestId("loading")).toHaveTextContent("false");
+    expect(fetcher).toHaveBeenCalledTimes(1);
+
+    rerender(<Harness fetcher={fetcher} />);
+    expect(screen.getByTestId("loading")).toHaveTextContent("true");
+    expect(await screen.findByText("second")).toBeInTheDocument();
+    expect(screen.getByTestId("loading")).toHaveTextContent("false");
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
   it("uses the latest fetcher on refetch without restarting on its identity change", async () => {
     const first = vi.fn(() => Promise.resolve("first"));
     const latest = vi.fn(() => Promise.resolve("latest"));
