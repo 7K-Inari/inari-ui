@@ -78,9 +78,10 @@ export function useAsyncResource<T>(
 
   return {
     data: settled?.data ?? null,
-    // Preserve the initial/disabled loading contract while exposing an active
-    // request as soon as its identity changes, before the effect runs.
-    loading: settled?.request !== request,
+    // Preserve initial loading while disabled, but a settled resource does not
+    // become pending merely because polling was disabled after its completion.
+    // An enabled request exposes loading as soon as its identity changes.
+    loading: settled === null || (enabled && settled.request !== request),
     error: settled?.error ?? null,
     refetch,
   };
