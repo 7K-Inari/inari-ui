@@ -60,6 +60,10 @@ export function FilterBar({
   // Debounced free-text search so typing doesn't fire a request per keystroke.
   const urlValue = params.get(searchParam) ?? "";
   const [draftState, setDraftState] = React.useState({ urlValue, value: urlValue });
+  // Reset during render so revisiting an earlier URL cannot revive its draft.
+  if (draftState.urlValue !== urlValue) {
+    setDraftState({ urlValue, value: urlValue });
+  }
   const draft = draftState.urlValue === urlValue ? draftState.value : urlValue;
   const setDraft = (value: string) => setDraftState({ urlValue, value });
   React.useEffect(() => {

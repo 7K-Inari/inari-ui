@@ -316,6 +316,16 @@ describe("ExtensionsPage", () => {
       </MemoryRouter>,
     );
     expect(screen.queryByText(/mock-one-time-secret/)).not.toBeInTheDocument();
+
+    mockTenant = "acme";
+    view.rerender(
+      <MemoryRouter>
+        <ExtensionsProvider loader={stubLoader}>
+          <ExtensionsPage />
+        </ExtensionsProvider>
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText(/mock-one-time-secret/)).not.toBeInTheDocument();
   });
 
   it("surfaces an error when identity rotation fails", async () => {

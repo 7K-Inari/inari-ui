@@ -72,8 +72,12 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
   const [teamSelection, setTeamSelection] = React.useState<{
     tenant: string;
     team: string | null;
-  } | null>(null);
-  const team = teamSelection?.tenant === tenant ? teamSelection.team : null;
+  }>({ tenant, team: null });
+  // Discard the selection on every transition, including navigating back.
+  if (teamSelection.tenant !== tenant) {
+    setTeamSelection({ tenant, team: null });
+  }
+  const team = teamSelection.tenant === tenant ? teamSelection.team : null;
   const storedRecents = readRecents();
   const recents = valid && tenant !== ALL_TENANTS
     ? pushRecent(storedRecents, tenant)

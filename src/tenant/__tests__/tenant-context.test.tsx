@@ -35,6 +35,7 @@ function Probe() {
       <span data-testid="recents">{recents.join(",")}</span>
       <span data-testid="path">{pathname}</span>
       <button onClick={() => setTenant("globex")}>switch-globex</button>
+      <button onClick={() => setTenant("acme")}>switch-acme</button>
       <button onClick={() => setTenant("all")}>switch-all</button>
       <button onClick={() => setTeam("platform")}>set-team</button>
     </div>
@@ -98,6 +99,10 @@ describe("TenantProvider", () => {
     expect(screen.getByTestId("tenant")).toHaveTextContent("globex");
     expect(screen.getByTestId("team")).toHaveTextContent("none");
     expect(screen.getByTestId("recents")).toHaveTextContent("globex,acme");
+
+    await user.click(screen.getByText("switch-acme"));
+    expect(screen.getByTestId("tenant")).toHaveTextContent("acme");
+    expect(screen.getByTestId("team")).toHaveTextContent("none");
   });
 
   it("triggers silent re-authentication when switching to another org", async () => {

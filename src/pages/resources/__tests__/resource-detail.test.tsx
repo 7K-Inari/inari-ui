@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { mockControl } from "@/mocks/fixtures";
@@ -46,6 +46,39 @@ describe("ResourceDetailPage", () => {
     // InstanceView has no composed-resources or ArgoCD deep link in the contract.
     expect(screen.queryByText(/Composed resources/)).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Open in ArgoCD" })).not.toBeInTheDocument();
+  });
+
+  it("does not keep the previous instance actionable while a new route loads", async () => {
+    const { http, HttpResponse } = await import("msw");
+    const { findResource } = await import("@/mocks/fixtures/catalog");
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    mockServer.use(
+      http.get("*/api/v1/tenants/acme/instances/ri-payments-db", async () => {
+        await pending;
+        return HttpResponse.json({ instance: findResource("ri-payments-db") });
+      }),
+    );
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/acme/deploys/ri-orders-db"]}>
+        <Link to="/acme/deploys/ri-payments-db">Next instance</Link>
+        <Routes>
+          <Route path="/:tenant/deploys/:instanceId" element={<ResourceDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole("heading", { name: "orders-db" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("link", { name: "Next instance" }));
+    expect(screen.getByRole("status", { name: "Loading resource…" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "orders-db" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Delete resource" })).not.toBeInTheDocument();
+
+    release();
+    expect(await screen.findByRole("heading", { name: "payments-db" })).toBeInTheDocument();
   });
 
   it("shows the verification gate without policy or fabricated links", async () => {
