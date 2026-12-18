@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
+import { createRef } from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
 import { useConfirm } from "@/components/confirm";
@@ -76,6 +77,11 @@ describe("PageHeader", () => {
 function LocationSpy() {
   const location = useLocation();
   return <span data-testid="search">{location.search}</span>;
+}
+
+function ExternalSearchNavigation() {
+  const navigate = useNavigate();
+  return <button onClick={() => navigate("?q=external")}>External search</button>;
 }
 
 describe("FilterBar", () => {
@@ -187,6 +193,21 @@ describe("FilterBar", () => {
     expect(currentParams().get("keep")).toBe("1");
   });
 
+  it("updates a debounced draft when the URL changes externally", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/?q=initial"]}>
+        <FilterBar debounceMs={200} />
+        <ExternalSearchNavigation />
+      </MemoryRouter>,
+    );
+    const input = screen.getByRole("textbox", { name: "Search…" });
+    expect(input).toHaveValue("initial");
+
+    await user.click(screen.getByRole("button", { name: "External search" }));
+    expect(input).toHaveValue("external");
+  });
+
   it("debounces only the latest search value and applies resetParams once committed", () => {
     vi.useFakeTimers();
     try {
@@ -283,6 +304,24 @@ describe("Dropdown", () => {
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
+  });
+
+  it("preserves object and callback refs on the cloned trigger", () => {
+    const objectRef = createRef<HTMLButtonElement>();
+    const callbackRef = vi.fn();
+    render(
+      <>
+        <Dropdown label="Object actions" trigger={<button ref={objectRef}>Object</button>}>
+          <button className="menu-item">Item</button>
+        </Dropdown>
+        <Dropdown label="Callback actions" trigger={<button ref={callbackRef}>Callback</button>}>
+          <button className="menu-item">Item</button>
+        </Dropdown>
+      </>,
+    );
+
+    expect(objectRef.current).toBe(screen.getByRole("button", { name: "Object actions" }));
+    expect(callbackRef).toHaveBeenCalledWith(screen.getByRole("button", { name: "Callback actions" }));
   });
 
   it("opens with ArrowDown and focuses the first item", async () => {

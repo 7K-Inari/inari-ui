@@ -44,13 +44,13 @@ describe("AuthProvider", () => {
 
   it("renders children once authenticated", async () => {
     mocks.init.mockResolvedValue(true);
-    renderGuarded();
+    await renderGuarded();
     expect(await screen.findByText("secret")).toBeInTheDocument();
   });
 
   it("shows an error state instead of redirecting when Keycloak is unreachable", async () => {
     mocks.init.mockRejectedValue(new Error("keycloak unreachable"));
-    renderGuarded();
+    await renderGuarded();
     expect(await screen.findByText("Unable to sign in")).toBeInTheDocument();
     expect(screen.getByText(/keycloak unreachable/)).toBeInTheDocument();
     expect(mocks.login).not.toHaveBeenCalled();
@@ -59,7 +59,7 @@ describe("AuthProvider", () => {
   it("retries initialization from the error state", async () => {
     const user = userEvent.setup();
     mocks.init.mockRejectedValueOnce(new Error("keycloak unreachable"));
-    renderGuarded();
+    await renderGuarded();
     await user.click(await screen.findByRole("button", { name: /try again/i }));
     await waitFor(() => expect(mocks.init).toHaveBeenCalledTimes(2));
   });
@@ -67,7 +67,7 @@ describe("AuthProvider", () => {
   it("falls back to interactive login when a silent org switch fails", async () => {
     sessionStorage.setItem("inari-pending-org", "globex");
     mocks.init.mockRejectedValue(new Error("login_required"));
-    renderGuarded();
+    await renderGuarded();
     await waitFor(() =>
       expect(mocks.login).toHaveBeenCalledWith({
         scope: "openid organization:globex",
@@ -79,7 +79,7 @@ describe("AuthProvider", () => {
     sessionStorage.setItem("inari-pending-org", "globex");
     sessionStorage.setItem("inari-org-fallback-attempted", "1");
     mocks.init.mockRejectedValue(new Error("access_denied"));
-    renderGuarded();
+    await renderGuarded();
     expect(await screen.findByText("Unable to sign in")).toBeInTheDocument();
     expect(mocks.login).not.toHaveBeenCalled();
     expect(sessionStorage.getItem("inari-pending-org")).toBeNull();

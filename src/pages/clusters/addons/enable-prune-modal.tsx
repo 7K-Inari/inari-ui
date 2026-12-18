@@ -18,16 +18,27 @@ export interface EnablePruneModalProps {
 // dry-run endpoint, so the list is derived from the addon row: the ArgoCD
 // app, repo path, namespace, and source that bound the managed resources.
 export function EnablePruneModal({ addon, repoName, onClose, onEnabled }: EnablePruneModalProps) {
+  if (!addon) return null;
+  return (
+    <EnablePruneModalForm
+      key={addon.id}
+      addon={addon}
+      repoName={repoName}
+      onClose={onClose}
+      onEnabled={onEnabled}
+    />
+  );
+}
+
+type ActiveEnablePruneModalProps = Omit<EnablePruneModalProps, "addon"> & {
+  addon: AddonViewModel;
+};
+
+function EnablePruneModalForm({ addon, repoName, onClose, onEnabled }: ActiveEnablePruneModalProps) {
   const { token } = useAuth();
   const { tenant } = useTenant();
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-
-  React.useEffect(() => {
-    if (addon) setError(null);
-  }, [addon]);
-
-  if (!addon) return null;
 
   const submit = async () => {
     setSubmitting(true);

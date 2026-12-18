@@ -14,6 +14,12 @@ interface PollOptions {
   enabled?: boolean;
 }
 
+interface SettledResource<T> {
+  request: object;
+  data: T | null;
+  error: Error | null;
+}
+
 export function useAsyncResource<T>(
   fetcher: (token: string | undefined) => Promise<T>,
   deps: React.DependencyList,
@@ -21,37 +27,35 @@ export function useAsyncResource<T>(
 ): AsyncState<T> {
   const { token } = useAuth();
   const { refetchIntervalMs, enabled = true } = options;
-  const [data, setData] = React.useState<T | null>(null);
-  const [loading, setLoading] = React.useState(true);
-  const [error, setError] = React.useState<Error | null>(null);
+  const [settled, setSettled] = React.useState<SettledResource<T> | null>(null);
   const [tick, setTick] = React.useState(0);
+  const fetch = React.useEffectEvent(fetcher);
 
-  const fetcherRef = React.useRef(fetcher);
-  fetcherRef.current = fetcher;
+  // Request identity changes exactly when the previous effect dependency list
+  // changed. Loading is derived from it, avoiding a synchronous effect write.
+  // eslint-disable-next-line react-hooks/use-memo, react-hooks/exhaustive-deps
+  const request = React.useMemo(() => ({ token, enabled, tick }), [token, enabled, tick, ...deps]);
 
   React.useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
-    setLoading(true);
-    fetcherRef
-      .current(token)
-      .then((result) => {
+    fetch(token).then(
+      (result) => {
+        if (!cancelled) setSettled({ request, data: result, error: null });
+      },
+      (err: unknown) => {
         if (cancelled) return;
-        setData(result);
-        setError(null);
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        setError(err instanceof Error ? err : new Error("Request failed"));
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+        setSettled((previous) => ({
+          request,
+          data: previous?.data ?? null,
+          error: err instanceof Error ? err : new Error("Request failed"),
+        }));
+      },
+    );
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, enabled, tick, ...deps]);
+  }, [token, enabled, request]);
 
   React.useEffect(() => {
     if (!enabled || !refetchIntervalMs) return;
@@ -72,5 +76,12 @@ export function useAsyncResource<T>(
 
   const refetch = React.useCallback(() => setTick((t) => t + 1), []);
 
-  return { data, loading, error, refetch };
+  return {
+    data: settled?.data ?? null,
+    // Preserve the initial/disabled loading contract while exposing an active
+    // request as soon as its identity changes, before the effect runs.
+    loading: settled?.request !== request,
+    error: settled?.error ?? null,
+    refetch,
+  };
 }

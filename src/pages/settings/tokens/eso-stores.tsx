@@ -228,6 +228,11 @@ function StoreStatusBadge({ tenant, name }: { tenant: string; name: string }) {
 }
 
 export function EsoStoresPage() {
+  const { tenant } = useTenant();
+  return <EsoStoresPageContent key={tenant} />;
+}
+
+function EsoStoresPageContent() {
   const [confirm, confirmDialog] = useConfirm();
   const { tenant } = useTenant();
   const { token } = useAuth();
@@ -244,14 +249,6 @@ export function EsoStoresPage() {
   const [actionError, setActionError] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
   const formRef = React.useRef<SchemaFormHandle>(null);
-
-  // The route param changes on tenant switch without remounting — close any
-  // open form so a save can't target the newly selected org with stale data.
-  React.useEffect(() => {
-    setEditing(null);
-    setFormData({});
-    setActionError(null);
-  }, [tenant]);
 
   const fail = (err: unknown, fallback: string) =>
     setActionError(err instanceof ApiError ? err.message : fallback);

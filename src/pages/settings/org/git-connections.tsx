@@ -122,6 +122,11 @@ function ProviderRow({
 }
 
 export function GitConnectionsPage() {
+  const { tenant } = useTenant();
+  return <GitConnectionsPageContent key={tenant} />;
+}
+
+function GitConnectionsPageContent() {
   const [confirm, confirmDialog] = useConfirm();
   const { tenant } = useTenant();
   const { token } = useAuth();
@@ -134,16 +139,17 @@ export function GitConnectionsPage() {
     refetch,
   } = useAsyncResource((t) => listGitConnections(t, tenant), [tenant]);
 
-  const [notice, setNotice] = React.useState<string | null>(null);
-  const [actionError, setActionError] = React.useState<string | null>(null);
-
-  // The route param changes on tenant switch without remounting — clear
-  // banners so feedback from one org can't leak into another. Declared
-  // before the callback effect so a mount-time callback banner wins.
-  React.useEffect(() => {
-    setNotice(null);
-    setActionError(null);
-  }, [tenant]);
+  // OAuth returns through a full-page redirect, so initialize the one-time
+  // banner from the callback URL. It remains visible after the query is
+  // stripped, while a refresh of the clean URL does not recreate it.
+  const [notice, setNotice] = React.useState<string | null>(() => {
+    const connected = searchParams.get("connected");
+    return connected ? `${providerMeta(connected).label} connected.` : null;
+  });
+  const [actionError, setActionError] = React.useState<string | null>(() => {
+    const code = searchParams.get("error");
+    return code ? callbackErrorMessage(searchParams.get("provider"), code) : null;
+  });
 
   // Callback return states from the server-driven OAuth round-trip: the
   // server redirects back here with ?connected=<provider> on success or
@@ -151,14 +157,8 @@ export function GitConnectionsPage() {
   // mapping them to a banner so refreshes don't re-show stale state.
   React.useEffect(() => {
     const connected = searchParams.get("connected");
-    const failedProvider = searchParams.get("provider");
     const code = searchParams.get("error");
     if (!connected && !code) return;
-    if (connected) {
-      setNotice(`${providerMeta(connected).label} connected.`);
-    } else {
-      setActionError(callbackErrorMessage(failedProvider, code));
-    }
     refetch();
     navigate(".", { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps

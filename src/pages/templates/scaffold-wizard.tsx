@@ -75,13 +75,14 @@ function ScaffoldStatus({ scaffoldId }: { scaffoldId: string }) {
   const [actionError, setActionError] = React.useState<string | null>(null);
   const [acting, setActing] = React.useState(false);
   const { data: run, refetch } = useAsyncResource(
-    (t) => getScaffoldRun(t, tenant, scaffoldId),
+    async (t) => {
+      const next = await getScaffoldRun(t, tenant, scaffoldId);
+      if (next.terminal) setStopped(true);
+      return next;
+    },
     [scaffoldId, tenant],
     { refetchIntervalMs: 1_000, enabled: !stopped },
   );
-  React.useEffect(() => {
-    if (run?.terminal) setStopped(true);
-  }, [run]);
 
   if (!run) {
     return (

@@ -74,15 +74,14 @@ export function ZoneDetailPage() {
 
   const [polling, setPolling] = React.useState(true);
   const { data: zone, loading, error, refetch } = useAsyncResource(
-    (t) => getZone(t, zoneId!, tenant),
+    async (t) => {
+      const next = await getZone(t, zoneId!, tenant);
+      setPolling(next.status === "provisioning" || next.status === "decommissioning");
+      return next;
+    },
     [zoneId, tenant],
     { refetchIntervalMs: 3_000, enabled: polling },
   );
-
-  React.useEffect(() => {
-    if (!zone) return;
-    setPolling(zone.status === "provisioning" || zone.status === "decommissioning");
-  }, [zone]);
 
   const [decomError, setDecomError] = React.useState<string | null>(null);
   const [decomSubmitting, setDecomSubmitting] = React.useState(false);

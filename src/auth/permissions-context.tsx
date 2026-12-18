@@ -9,25 +9,34 @@ const PermissionsContext = React.createContext<MyPermissions>(CONSERVATIVE_DEFAU
 
 export function PermissionsProvider({ children }: { children: React.ReactNode }) {
   const { token, authenticated } = useAuth();
-  const [permissions, setPermissions] = React.useState<MyPermissions>(CONSERVATIVE_DEFAULT);
+  const authKey = authenticated && token ? token : null;
+  const [resolved, setResolved] = React.useState<{
+    authKey: string;
+    permissions: MyPermissions;
+  } | null>(null);
 
   React.useEffect(() => {
-    if (!authenticated || !token) {
-      setPermissions(CONSERVATIVE_DEFAULT);
-      return;
-    }
+    if (!authKey) return;
     let cancelled = false;
-    fetchMyPermissions(token)
+    fetchMyPermissions(authKey)
       .then((result) => {
-        if (!cancelled) setPermissions(result);
+        if (!cancelled) setResolved({ authKey, permissions: result });
       })
       .catch(() => {
-        if (!cancelled) setPermissions(CONSERVATIVE_DEFAULT);
+        if (!cancelled) {
+          setResolved({ authKey, permissions: CONSERVATIVE_DEFAULT });
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [token, authenticated]);
+  }, [authKey]);
+
+  const permissions = authKey === null
+    ? CONSERVATIVE_DEFAULT
+    : resolved?.authKey === authKey
+      ? resolved.permissions
+      : CONSERVATIVE_DEFAULT;
 
   return <PermissionsContext.Provider value={permissions}>{children}</PermissionsContext.Provider>;
 }

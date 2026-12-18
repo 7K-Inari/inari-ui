@@ -56,7 +56,7 @@ function CopyButton({ value, label }: { value: string; label: string }) {
 }
 
 function TokenCountdown({ expiresAt }: { expiresAt: string }) {
-  const [now, setNow] = React.useState(Date.now());
+  const [now, setNow] = React.useState(() => Date.now());
   React.useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);

@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ExtensionsProvider } from "@/ext/registry";
 import { ExtensionCompatibilityError, type ExtensionLoader } from "@/ext/load-extension";
@@ -13,11 +13,15 @@ vi.mock("@/auth/auth-context", () => ({
   useAuth: () => ({ token: "test-token" }),
 }));
 
+let mockTenant = "acme";
 vi.mock("@/tenant/tenant-context", () => ({
-  useTenant: () => ({ tenant: "acme" }),
+  useTenant: () => ({ tenant: mockTenant }),
 }));
 
 beforeAll(() => mockServer.listen({ onUnhandledFrame: "error" }));
+beforeEach(() => {
+  mockTenant = "acme";
+});
 afterEach(() => {
   mockServer.resetHandlers();
   m4MockControl.reset();
@@ -295,6 +299,23 @@ describe("ExtensionsPage", () => {
     await rotateBackendIdentity(user);
     const statuses = await screen.findAllByRole("status");
     expect(statuses.some((el) => el.textContent?.includes("mock-one-time-secret"))).toBe(true);
+  });
+
+  it("hides a rotated identity secret when the tenant changes", async () => {
+    const user = userEvent.setup();
+    const view = renderPage();
+    await rotateBackendIdentity(user);
+    expect(await screen.findByText(/mock-one-time-secret/)).toBeInTheDocument();
+
+    mockTenant = "globex";
+    view.rerender(
+      <MemoryRouter>
+        <ExtensionsProvider loader={stubLoader}>
+          <ExtensionsPage />
+        </ExtensionsProvider>
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText(/mock-one-time-secret/)).not.toBeInTheDocument();
   });
 
   it("surfaces an error when identity rotation fails", async () => {

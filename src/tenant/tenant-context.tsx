@@ -69,8 +69,15 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
   const valid = isValidTenant(paramTenant, orgIds);
   const tenant = valid ? paramTenant : ALL_TENANTS;
 
-  const [team, setTeam] = React.useState<string | null>(null);
-  const [recents, setRecents] = React.useState<string[]>(readRecents);
+  const [teamSelection, setTeamSelection] = React.useState<{
+    tenant: string;
+    team: string | null;
+  } | null>(null);
+  const team = teamSelection?.tenant === tenant ? teamSelection.team : null;
+  const storedRecents = readRecents();
+  const recents = valid && tenant !== ALL_TENANTS
+    ? pushRecent(storedRecents, tenant)
+    : storedRecents;
 
   React.useEffect(() => {
     const pending = consumePendingOrg();
@@ -88,11 +95,8 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
 
   React.useEffect(() => {
     if (valid && tenant !== ALL_TENANTS) {
-      setRecents((prev) => {
-        const next = pushRecent(prev, tenant);
-        localStorage.setItem(RECENTS_KEY, JSON.stringify(next));
-        return next;
-      });
+      const next = pushRecent(readRecents(), tenant);
+      localStorage.setItem(RECENTS_KEY, JSON.stringify(next));
     }
   }, [tenant, valid]);
 
@@ -103,9 +107,10 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
     clearExtensionSessions();
   }, [tenant]);
 
-  React.useEffect(() => {
-    setTeam(null);
-  }, [tenant]);
+  const setTeam = React.useCallback(
+    (next: string | null) => setTeamSelection({ tenant, team: next }),
+    [tenant],
+  );
 
   const setTenant = React.useCallback(
     (next: string) => {
