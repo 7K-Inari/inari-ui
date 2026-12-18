@@ -37,6 +37,7 @@ export function DirectChartWizardPage() {
   const teams = useAsyncResource((token) => listTeams(token, tenant), [tenant]);
   const sourceIds = Array.from(new Set((catalog.data?.items ?? []).map((item) => item.sourceId).filter((id): id is string => !!id))).sort();
   const [sourceId, setSourceId] = React.useState("");
+  const effectiveSourceId = sourceId || (sourceIds.length === 1 ? sourceIds[0] : "");
   const [ref, setRef] = React.useState("");
   const [version, setVersion] = React.useState("");
   const [digest, setDigest] = React.useState("");
@@ -56,18 +57,16 @@ export function DirectChartWizardPage() {
   const [error, setError] = React.useState<string | null>(null);
   const formRef = React.useRef<SchemaFormHandle>(null);
 
-  React.useEffect(() => { if (!sourceId && sourceIds.length === 1) setSourceId(sourceIds[0]); }, [sourceId, sourceIds]);
-
-  const request = React.useCallback((deployment?: DeploymentPlanRequest["deployment"]): DeploymentPlanRequest => ({
+  const request = (deployment?: DeploymentPlanRequest["deployment"]): DeploymentPlanRequest => ({
     operation: "deploy",
-    source: { kind: "chart", sourceId, ref, version, digest, ...(admissionItemId ? { admissionItemId, admissionVersion } : {}) },
+    source: { kind: "chart", sourceId: effectiveSourceId, ref, version, digest, ...(admissionItemId ? { admissionItemId, admissionVersion } : {}) },
     deployment: deployment ?? { targetId: "", targetRevision: 0, spec: {} },
     observability: { mode: "provision" }, idempotencyKey,
-  }), [sourceId, ref, version, digest, admissionItemId, admissionVersion, idempotencyKey]);
+  });
 
   const preflight = async () => {
     setError(null);
-    if (!sourceId || !isOciRepository(ref) || !version || !/^sha256:[0-9a-f]{64}$/.test(digest)) {
+    if (!effectiveSourceId || !isOciRepository(ref) || !version || !/^sha256:[0-9a-f]{64}$/.test(digest)) {
       setError("Trusted source, OCI repository without a tag, exact version, and all 64 digest hex characters are required; latest is invalid.");
       return;
     }
@@ -117,7 +116,7 @@ export function DirectChartWizardPage() {
     {error && <Alert variant="danger">{error}</Alert>}
     {step === 0 && <Card><div className="card-header"><h2 className="mono-label">Chart identity</h2></div><div className="card-body wizard-body">
       <Alert variant="neutral"><span><span className="font-semibold">Trusted direct charts only</span><br />The exact repository, version, and digest must match an active signed index entry in the selected source. No arbitrary publisher claims or mutable tags.</span></Alert>
-      <div><label className="mb-1 block text-sm" htmlFor="chart-source">Trusted source</label><Select id="chart-source" value={sourceId} onChange={(event) => setSourceId(event.target.value)}><option value="">Select a trusted source…</option>{sourceIds.map((id) => <option key={id} value={id}>{id}</option>)}</Select></div>
+      <div><label className="mb-1 block text-sm" htmlFor="chart-source">Trusted source</label><Select id="chart-source" value={effectiveSourceId} onChange={(event) => setSourceId(event.target.value)}><option value="">Select a trusted source…</option>{sourceIds.map((id) => <option key={id} value={id}>{id}</option>)}</Select></div>
       <Input id="chart-repository" label="OCI repository (no tag)" value={ref} onChange={setRef} placeholder="oci://ghcr.io/7k-hiroba/payments-api/charts/payments-api" />
       <div className="grid gap-3 md:grid-cols-2"><Input id="chart-version" label="Exact chart version" value={version} onChange={setVersion} placeholder="1.4.0" /><Input id="chart-digest" label="SHA-256 digest" value={digest} onChange={setDigest} placeholder="sha256:…" /></div>
       <div className="grid gap-3 md:grid-cols-2"><Input id="chart-admission-item" label="Signed-index item (only if ambiguous)" value={admissionItemId} onChange={setAdmissionItemId} /><Input id="chart-admission-version" label="Signed-index version (only if ambiguous)" value={admissionVersion} onChange={setAdmissionVersion} /></div>

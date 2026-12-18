@@ -191,18 +191,17 @@ export function ExtensionsPage() {
     (t) => listBackendExtensions(t, tenant),
     [tenant],
   );
-  const [rotateError, setRotateError] = React.useState<string | null>(null);
+  const [rotateError, setRotateError] = React.useState<{
+    tenant: string;
+    message: string;
+  } | null>(null);
   const [rotated, setRotated] = React.useState<{
+    tenant: string;
     name: string;
     credentials: ExtensionCredentials;
   } | null>(null);
-
-  // The rotated secret is tenant-scoped and single-use: drop it when the
-  // tenant context changes so a stale secret never leaks across tenants.
-  React.useEffect(() => {
-    setRotated(null);
-    setRotateError(null);
-  }, [tenant]);
+  const currentRotateError = rotateError?.tenant === tenant ? rotateError.message : null;
+  const currentRotated = rotated?.tenant === tenant ? rotated : null;
 
   // Refresh the registry when the management page is opened after client-side
   // navigation; the shell otherwise keeps the previous route's cached list.
@@ -350,13 +349,14 @@ export function ExtensionsPage() {
                               tenant,
                               extension.id,
                             );
-                            setRotated({ name: extension.name, credentials });
+                            setRotated({ tenant, name: extension.name, credentials });
                           } catch (err) {
-                            setRotateError(
-                              err instanceof ApiError
+                            setRotateError({
+                              tenant,
+                              message: err instanceof ApiError
                                 ? err.message
                                 : "Failed to rotate extension identity",
-                            );
+                            });
                           }
                         }}
                       />
@@ -365,24 +365,24 @@ export function ExtensionsPage() {
                 })}
               </ul>
             )}
-            {rotateError && (
+            {currentRotateError && (
               <p className="mt-3 text-sm u-danger" role="alert">
-                {rotateError}
+                {currentRotateError}
               </p>
             )}
-            {rotated && (
+            {currentRotated && (
               <div
                 className="rounded-md border u-border u-raised/40 p-3 text-sm"
                 role="status"
               >
                 <p className="font-medium">
-                  New identity secret for {rotated.name} — shown once, store it now:
+                  New identity secret for {currentRotated.name} — shown once, store it now:
                 </p>
                 <p className="mt-1 font-mono text-xs">
-                  clientId: {rotated.credentials.clientId}
+                  clientId: {currentRotated.credentials.clientId}
                 </p>
                 <p className="font-mono text-xs">
-                  secret: {rotated.credentials.secret}
+                  secret: {currentRotated.credentials.secret}
                 </p>
               </div>
             )}

@@ -5,7 +5,15 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", "coverage", "vendor", "src/api/__generated__"] },
+  {
+    ignores: [
+      "dist",
+      "coverage",
+      "vendor",
+      "src/api/__generated__",
+      "public/mockServiceWorker.js",
+    ],
+  },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],
@@ -19,17 +27,30 @@ export default tseslint.config(
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
-      // eslint-plugin-react-hooks v7 compiler rules: 21 pre-existing
-      // violations (mostly set-state-in-effect data-fetch patterns).
-      // Downgraded to warn so the v7 upgrade lands without a behavior-changing
-      // refactor; tracked as a follow-up cleanup.
-      "react-hooks/set-state-in-effect": "warn",
-      "react-hooks/immutability": "warn",
-      "react-hooks/purity": "warn",
-      "react-hooks/refs": "warn",
+      "react-hooks/set-state-in-effect": "error",
+      "react-hooks/immutability": "error",
+      "react-hooks/purity": "error",
+      "react-hooks/refs": "error",
       "react-refresh/only-export-components": [
-        "warn",
-        { allowConstantExport: true },
+        "error",
+        {
+          allowConstantExport: true,
+          // These custom hooks deliberately share a module with their provider
+          // or slot components. No other non-component exports are exempted.
+          allowExportNames: [
+            "useAuth",
+            "usePermissions",
+            "useTenant",
+            "useExtensions",
+            "useExtensionsOptional",
+            "useSlots",
+            "useExtensionSession",
+            "useSdkSlotContext",
+            "useClusterTabSlots",
+            "useExtensionFormWidgets",
+            "useOrgCapabilities",
+          ],
+        },
       ],
     },
   },

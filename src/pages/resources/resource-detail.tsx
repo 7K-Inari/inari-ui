@@ -283,7 +283,6 @@ export function ResourceDetailPage() {
   const { tenant } = useTenant();
   const {
     data: resource,
-    loading,
     error,
     refetch,
   } = useAsyncResource((token) => getResource(token, instanceId!), [instanceId], {
@@ -315,7 +314,9 @@ export function ResourceDetailPage() {
     );
   }
 
-  if (loading || !resource) {
+  // Keep current content and mutation feedback visible during background
+  // refetches; only an absent resource uses the full-page loading state.
+  if (!resource) {
     return <LoadingState label="Loading resource…" />;
   }
 

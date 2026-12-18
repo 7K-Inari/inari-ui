@@ -12,13 +12,11 @@ import { listClusters } from "@/api/clusters";
 import { listGitRepos } from "@/api/git-repos";
 import { useAsyncResource } from "@/api/hooks";
 import { listTeams } from "@/api/tenants";
-import type { ClusterSummary } from "@/api/types";
 import { useAuth } from "@/auth/auth-context";
 import { PolicyDenialNotice } from "@/components/policy-denial";
-import {
-  ValuesEditor,
-  validateValuesText,
-} from "@/pages/clusters/addons/values-editor";
+import { selectorMatches } from "@/pages/clusters/addons/addon-selector";
+import { ValuesEditor } from "@/pages/clusters/addons/values-editor";
+import { validateValuesText } from "@/pages/clusters/addons/values-editor-validation";
 import { RepoPicker } from "@/pages/settings/org/git/repo-picker";
 import { useTenant } from "@/tenant/tenant-context";
 
@@ -33,44 +31,31 @@ interface SelectorRow {
   value: string;
 }
 
-// Decision 8: fleet membership is computed by Inari server-side as an
-// equality match of the selector against cluster labels. The preview below
-// mirrors that semantics so users see the blast radius before adopting.
-export function selectorMatches(
-  selector: Record<string, string>,
-  cluster: ClusterSummary,
-): boolean {
-  return Object.entries(selector).every(([k, v]) => cluster.labels[k] === v);
-}
-
 // Adopt dialog for discovered addons (Feature C): pick the GitOps repo
 // (default = baseline), version, values, and deploy mode — this cluster via
 // Application, or fleet-wide via ApplicationSet with a label selector.
 export function AdoptAddonModal({ addon, onClose, onAdopted }: AdoptAddonModalProps) {
+  if (!addon) return null;
+  return <AdoptAddonModalForm key={addon.id} addon={addon} onClose={onClose} onAdopted={onAdopted} />;
+}
+
+type ActiveAdoptAddonModalProps = Omit<AdoptAddonModalProps, "addon"> & {
+  addon: AddonViewModel;
+};
+
+function AdoptAddonModalForm({ addon, onClose, onAdopted }: ActiveAdoptAddonModalProps) {
   const { token } = useAuth();
   const { tenant } = useTenant();
   const [repoId, setRepoId] = React.useState<string | null>(null);
   const [version, setVersion] = React.useState("");
   const [valuesText, setValuesText] = React.useState("{}");
-  const [namespace, setNamespace] = React.useState("");
+  const [namespace, setNamespace] = React.useState(addon.discovered?.namespace ?? "");
   const [deployMode, setDeployMode] = React.useState<"application" | "applicationset">(
     "application",
   );
   const [selectorRows, setSelectorRows] = React.useState<SelectorRow[]>([]);
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<ApiError | null>(null);
-
-  React.useEffect(() => {
-    if (addon) {
-      setRepoId(null);
-      setVersion("");
-      setValuesText("{}");
-      setNamespace(addon.discovered?.namespace ?? "");
-      setDeployMode("application");
-      setSelectorRows([]);
-      setError(null);
-    }
-  }, [addon]);
 
   const repos = useAsyncResource((tok) => listGitRepos(tok, tenant), [tenant]);
   const teams = useAsyncResource((tok) => listTeams(tok, tenant), [tenant]);
@@ -81,23 +66,13 @@ export function AdoptAddonModal({ addon, onClose, onAdopted }: AdoptAddonModalPr
     { enabled: addon !== null },
   );
 
-  // Default to the cluster's baseline (the org default repo) once repos load.
-  React.useEffect(() => {
-    if (repoId === null && repos.data) {
-      const def = repos.data.find((r) => r.isDefault) ?? repos.data[0];
-      if (def) setRepoId(def.id);
-    }
-  }, [repos.data, repoId]);
-
-  // Default to the catalog's effective version (latest stable / pin).
-  React.useEffect(() => {
-    if (!version && item.data?.latestVersion) setVersion(item.data.latestVersion);
-  }, [item.data, version]);
-
-  if (!addon) return null;
+  // Defaults stay derived until the user explicitly overrides them.
+  const defaultRepo = repos.data?.find((repo) => repo.isDefault) ?? repos.data?.[0];
+  const effectiveRepoId = repoId ?? defaultRepo?.id ?? null;
+  const effectiveVersion = version || item.data?.latestVersion || "";
 
   const versions = item.data?.versions ?? [];
-  const schema = versions.find((v) => v.version === version)?.schema ?? item.data?.schema ?? null;
+  const schema = versions.find((v) => v.version === effectiveVersion)?.schema ?? item.data?.schema ?? null;
   const valuesState = validateValuesText(valuesText, schema);
 
   const selector: Record<string, string> = {};
@@ -116,7 +91,7 @@ export function AdoptAddonModal({ addon, onClose, onAdopted }: AdoptAddonModalPr
 
   const canSubmit =
     !submitting &&
-    repoId !== null &&
+    effectiveRepoId !== null &&
     valuesState.errors.length === 0 &&
     valuesState.values !== null &&
     !fleetEmpty;
@@ -136,8 +111,8 @@ export function AdoptAddonModal({ addon, onClose, onAdopted }: AdoptAddonModalPr
         addon.clusterId,
         addon.catalogItem,
         {
-          repoId: repoId ?? undefined,
-          version: version || undefined,
+          repoId: effectiveRepoId ?? undefined,
+          version: effectiveVersion || undefined,
           values: valuesState.values,
           deployMode,
           ...(deployMode === "applicationset" ? { clusterSelector: selector } : {}),
@@ -175,7 +150,7 @@ export function AdoptAddonModal({ addon, onClose, onAdopted }: AdoptAddonModalPr
             <RepoPicker
               repos={repos.data}
               teams={(teams.data ?? []).map((t) => ({ id: t.id, displayName: t.displayName }))}
-              selectedId={repoId}
+              selectedId={effectiveRepoId}
               onSelect={setRepoId}
             />
           )}
@@ -189,11 +164,11 @@ export function AdoptAddonModal({ addon, onClose, onAdopted }: AdoptAddonModalPr
               </label>
               <Select
                 id="adopt-version"
-                value={version}
+                value={effectiveVersion}
                 onChange={(e) => setVersion(e.target.value)}
               >
-                {version && !versions.some((v) => v.version === version) && (
-                  <option value={version}>{version}</option>
+                {effectiveVersion && !versions.some((v) => v.version === effectiveVersion) && (
+                  <option value={effectiveVersion}>{effectiveVersion}</option>
                 )}
                 {versions.map((v) => (
                   <option key={v.version} value={v.version}>

@@ -1,4 +1,3 @@
-import type { ComponentType } from 'react';
 import {
   CatalogCardBlueprint,
   ClusterTabBlueprint,
@@ -8,10 +7,7 @@ import {
   NavItemBlueprint,
   PageBlueprint,
 } from '@7k-inari/ui-plugin-sdk';
-
-const Slot: ComponentType<{ name: string }> = ({ name }) => (
-  <div data-inari-slot={name}>Compatible {name}</div>
-);
+import { Slot } from './slot';
 
 export default createExtension({
   manifest: {

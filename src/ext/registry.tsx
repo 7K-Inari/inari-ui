@@ -41,6 +41,8 @@ interface ExtensionsContextValue {
 
 const ExtensionsContext = React.createContext<ExtensionsContextValue | null>(null);
 
+const NO_ENTRIES: ExtensionEntry[] = [];
+
 export interface ExtensionsProviderProps {
   children: React.ReactNode;
   // Test seam: override the remote loader.
@@ -56,14 +58,20 @@ export function ExtensionsProvider({
 }: ExtensionsProviderProps) {
   const { token } = useAuth();
   const { tenant } = useTenant();
-  const [entries, setEntries] = React.useState<ExtensionEntry[]>([]);
-  const [loading, setLoading] = React.useState(true);
   const [tick, setTick] = React.useState(0);
+  const request = React.useMemo(
+    () => ({ token, tenant, tick, loader }),
+    [token, tenant, tick, loader],
+  );
+  const [settled, setSettled] = React.useState<{
+    request: object;
+    entries: ExtensionEntry[];
+  } | null>(null);
+  const entries = settled?.request === request ? settled.entries : NO_ENTRIES;
+  const loading = settled?.request !== request;
 
   React.useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setEntries([]);
 
     async function run() {
       let remotes: UiExtensionRemoteViewModel[];
@@ -79,7 +87,7 @@ export function ExtensionsProvider({
         }
       } catch {
         // Registry endpoint unavailable (older server) — no extensions, shell unaffected.
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setSettled({ request, entries: [] });
         return;
       }
 
@@ -87,8 +95,10 @@ export function ExtensionsProvider({
         (r) => r.enabled,
       );
       if (cancelled) return;
-      setEntries(allowed.map((remote) => ({ remote, state: "loading" })));
-      setLoading(false);
+      setSettled({
+        request,
+        entries: allowed.map((remote) => ({ remote, state: "loading" })),
+      });
 
       await Promise.all(
         allowed.map(async (remote) => {
@@ -133,8 +143,15 @@ export function ExtensionsProvider({
             }
           }
           if (cancelled) return;
-          setEntries((prev) =>
-            prev.map((e) => (e.remote.name === remote.name ? update : e)),
+          setSettled((previous) =>
+            previous?.request === request
+              ? {
+                  request,
+                  entries: previous.entries.map((entry) =>
+                    entry.remote.name === remote.name ? update : entry,
+                  ),
+                }
+              : previous,
           );
         }),
       );
@@ -145,7 +162,7 @@ export function ExtensionsProvider({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, tenant, tick, loader]);
+  }, [request, token, tenant, loader]);
 
   const slotsOf = React.useCallback(
     (kind: SlotKind): SlotBinding[] =>
