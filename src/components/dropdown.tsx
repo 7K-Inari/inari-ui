@@ -1,5 +1,7 @@
 import * as React from "react";
 
+import { assignRef } from "@/lib/refs";
+
 interface DropdownProps {
   trigger: React.ReactElement;
   label: string;
@@ -89,11 +91,9 @@ export function Dropdown({ trigger, label, children, align = "start", className 
     "aria-expanded": open,
     "aria-label": label,
     ref: (el: HTMLElement | null) => {
-      triggerRef.current = el;
+      assignRef(triggerRef, el);
       const originalRef = (trigger as { ref?: React.Ref<HTMLElement> }).ref;
-      if (typeof originalRef === "function") originalRef(el);
-      else if (originalRef && typeof originalRef === "object")
-        (originalRef as React.MutableRefObject<HTMLElement | null>).current = el;
+      assignRef(originalRef, el);
     },
     onClick: (e: React.MouseEvent) => {
       (trigger.props as { onClick?: (e: React.MouseEvent) => void }).onClick?.(e);

@@ -8,10 +8,8 @@ import { ApiError } from "@/api/client";
 import { useAsyncResource } from "@/api/hooks";
 import { useAuth } from "@/auth/auth-context";
 import { PolicyDenialNotice } from "@/components/policy-denial";
-import {
-  ValuesEditor,
-  validateValuesText,
-} from "@/pages/clusters/addons/values-editor";
+import { ValuesEditor } from "@/pages/clusters/addons/values-editor";
+import { validateValuesText } from "@/pages/clusters/addons/values-editor-validation";
 import { useTenant } from "@/tenant/tenant-context";
 
 export interface EditAddonDrawerProps {
@@ -25,20 +23,21 @@ export interface EditAddonDrawerProps {
 // the selected version's values.schema.json. Deploy mode is fixed at adopt
 // time and shown read-only. Save → PATCH; PR-policy repos return prUrl.
 export function EditAddonDrawer({ addon, onClose, onSaved }: EditAddonDrawerProps) {
+  if (!addon) return null;
+  return <EditAddonDrawerForm key={addon.id} addon={addon} onClose={onClose} onSaved={onSaved} />;
+}
+
+type ActiveEditAddonDrawerProps = Omit<EditAddonDrawerProps, "addon"> & {
+  addon: AddonViewModel;
+};
+
+function EditAddonDrawerForm({ addon, onClose, onSaved }: ActiveEditAddonDrawerProps) {
   const { token } = useAuth();
   const { tenant } = useTenant();
-  const [version, setVersion] = React.useState("");
-  const [valuesText, setValuesText] = React.useState("");
+  const [version, setVersion] = React.useState(addon.chartVersion ?? "");
+  const [valuesText, setValuesText] = React.useState(() => YAML.stringify(addon.values));
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<ApiError | null>(null);
-
-  React.useEffect(() => {
-    if (addon) {
-      setVersion(addon.chartVersion ?? "");
-      setValuesText(YAML.stringify(addon.values));
-      setError(null);
-    }
-  }, [addon]);
 
   // The item detail carries per-version schemas for values validation.
   const { data: item } = useAsyncResource(
@@ -57,8 +56,6 @@ export function EditAddonDrawer({ addon, onClose, onSaved }: EditAddonDrawerProp
   // schema before anything is committed.
   const incompatible =
     version !== (addon?.chartVersion ?? "") && valuesState.errors.length > 0;
-
-  if (!addon) return null;
 
   const versionChanged = version !== (addon.chartVersion ?? "");
   const valuesChanged = valuesState.values !== null && valuesText !== YAML.stringify(addon.values);

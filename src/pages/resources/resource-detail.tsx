@@ -283,7 +283,6 @@ export function ResourceDetailPage() {
   const { tenant } = useTenant();
   const {
     data: resource,
-    loading,
     error,
     refetch,
   } = useAsyncResource((token) => getResource(token, instanceId!), [instanceId], {
@@ -315,7 +314,10 @@ export function ResourceDetailPage() {
     );
   }
 
-  if (loading || !resource) {
+  // Keep current content and mutation feedback visible during background
+  // refetches, but never leave the previous instance actionable under a new
+  // route identity while its replacement is loading.
+  if (!resource || resource.id !== instanceId) {
     return <LoadingState label="Loading resource…" />;
   }
 

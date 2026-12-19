@@ -14,8 +14,9 @@ vi.mock("@/auth/auth-context", () => ({
   useAuth: () => ({ token: "test-token", parsedToken: mockParsedToken }),
 }));
 
+let mockTenant = "acme";
 vi.mock("@/tenant/tenant-context", () => ({
-  useTenant: () => ({ tenant: "acme" }),
+  useTenant: () => ({ tenant: mockTenant }),
 }));
 
 beforeAll(() => mockServer.listen({ onUnhandledFrame: "error" }));
@@ -24,6 +25,7 @@ afterEach(() => {
   policyMockControl.reset();
 });
 beforeEach(() => {
+  mockTenant = "acme";
   mockParsedToken = { organization: { acme: { name: "Acme", roles: ["admin"] } } };
   policyMockControl.reset();
 });
@@ -87,6 +89,27 @@ describe("EsoStoresPage", () => {
     renderPage();
     expect(await screen.findByText("fleet-wide")).toBeInTheDocument();
     expect(screen.getByText("prod-set")).toBeInTheDocument();
+  });
+
+  it("closes an open form when the tenant changes", async () => {
+    const user = userEvent.setup();
+    const view = renderPage();
+    await screen.findByText("acme-vault");
+    await user.click(screen.getByRole("button", { name: "New store" }));
+    expect(screen.getByRole("button", { name: "Create store" })).toBeInTheDocument();
+
+    mockTenant = "globex";
+    view.rerender(
+      <MemoryRouter initialEntries={["/globex/settings/tokens/eso-stores"]}>
+        <Routes>
+          <Route
+            path="/:tenant/settings/tokens/eso-stores"
+            element={<EsoStoresPage />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("button", { name: "Create store" })).not.toBeInTheDocument();
   });
 
   it("creates a store via the schema form", async () => {

@@ -29,24 +29,19 @@ const MOCK_TOKEN: Record<string, unknown> = {
 };
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [initialized, setInitialized] = React.useState(false);
-  const [authenticated, setAuthenticated] = React.useState(false);
+  const [initialized, setInitialized] = React.useState(MOCK_AUTH);
+  const [authenticated, setAuthenticated] = React.useState(MOCK_AUTH);
   const [error, setError] = React.useState<Error | null>(null);
-  const [token, setToken] = React.useState<string | undefined>();
+  const [token, setToken] = React.useState<string | undefined>(
+    MOCK_AUTH ? "mock-dev-token" : undefined,
+  );
   const [parsedToken, setParsedToken] = React.useState<
     Record<string, unknown> | undefined
-  >();
+  >(MOCK_AUTH ? MOCK_TOKEN : undefined);
   const [attempt, setAttempt] = React.useState(0);
 
   React.useEffect(() => {
-    if (MOCK_AUTH) {
-      setError(null);
-      setAuthenticated(true);
-      setToken("mock-dev-token");
-      setParsedToken(MOCK_TOKEN);
-      setInitialized(true);
-      return;
-    }
+    if (MOCK_AUTH) return;
     let cancelled = false;
     let redirectingForOrgSwitch = false;
     initKeycloak()
@@ -97,6 +92,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       else keycloak.logout();
     },
     retry: () => {
+      if (MOCK_AUTH) {
+        window.location.reload();
+        return;
+      }
       setInitialized(false);
       setError(null);
       setAttempt((a) => a + 1);

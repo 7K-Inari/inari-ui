@@ -38,6 +38,7 @@ import type { components } from "@/api/__generated__/schema";
 
 const NAME_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 const STEPS = ["Configure", "Review", "Status"] as const;
+const EMPTY_OBJECT = {};
 type ObservabilityInput = components["schemas"]["ObservabilityInput"];
 
 function PlanStatus({ planId }: { planId: string }) {
@@ -98,17 +99,13 @@ export function DeployWizardPage() {
   const [formData, setFormData] = React.useState<Record<string, unknown>>({});
   const formRef = React.useRef<SchemaFormHandle>(null);
 
-  React.useEffect(() => {
-    if (repos.data && !repoId) {
-      const def = repos.data.find((r) => r.isDefault);
-      if (def) setRepoId(def.id);
-    }
-  }, [repos.data, repoId]);
+  const defaultRepoId = repos.data?.find((repo) => repo.isDefault)?.id ?? "";
+  const effectiveRepoId = repoId || defaultRepoId;
 
   const itemData = item.data;
   const selectedVersion = itemData?.versions.find((v) => v.version === (version || itemData.latestVersion || ""));
-  const schemaSource = reviewPreflight?.schema ?? initialPreflight.data?.schema ?? itemData?.schema ?? {};
-  const hintsSource = reviewPreflight?.uiHints ?? initialPreflight.data?.uiHints ?? itemData?.uiHints ?? {};
+  const schemaSource = reviewPreflight?.schema ?? initialPreflight.data?.schema ?? itemData?.schema ?? EMPTY_OBJECT;
+  const hintsSource = reviewPreflight?.uiHints ?? initialPreflight.data?.uiHints ?? itemData?.uiHints ?? EMPTY_OBJECT;
   const schema = React.useMemo(() => applyHintsToSchema(schemaSource as Record<string, unknown>, hintsSource as never), [schemaSource, hintsSource]);
   const uiSchema = React.useMemo(() => hintsToUiSchema(hintsSource as never), [hintsSource]);
 
@@ -129,7 +126,7 @@ export function DeployWizardPage() {
       const target = initialPreflight.data?.deploymentTargets?.find((candidate) => candidate.resourceRef.id === targetId);
       const preflight = await preflightDeploymentPlan(token, tenant, {
         ...initialRequest(),
-        deployment: { targetId: target?.id ?? "", targetRevision: target?.revision ?? 0, repoId: repoId || undefined, name, namespace, ownerTeam, spec: formData },
+        deployment: { targetId: target?.id ?? "", targetRevision: target?.revision ?? 0, repoId: effectiveRepoId || undefined, name, namespace, ownerTeam, spec: formData },
         observability,
       });
       setReviewPreflight(preflight);
@@ -190,7 +187,7 @@ export function DeployWizardPage() {
         <Input id="instance-name" label="Instance name" value={name} onChange={setName} placeholder="orders-db" error={nameError ?? undefined} />
         <div className="form-group"><label htmlFor="target-cluster" className="form-label">Target cluster</label><select id="target-cluster" className="select-native" value={targetId} onChange={(event) => setTargetId(event.target.value)}><option value="">Select a cluster…</option>{initialPreflight.data?.deploymentTargets?.map((target) => <option key={target.id} value={target.resourceRef.id}>{target.name}</option>)}</select></div>
         {observability.mode === "provision" && <><Input id="instance-namespace" label="Namespace" value={namespace} onChange={setNamespace} /><div className="form-group"><label htmlFor="owner-team" className="form-label">Owning team for folder access</label><select id="owner-team" className="select-native" value={ownerTeam} onChange={(event) => setOwnerTeam(event.target.value)}><option value="">Select a team…</option>{teams.data?.map((team) => <option key={team.id} value={team.name}>{team.displayName}</option>)}</select></div></>}
-        {repos.data && repos.data.length > 0 && <RepoPicker repos={repos.data} teams={(teams.data ?? []).map((t) => ({ id: t.id, displayName: t.displayName }))} selectedId={repoId} onSelect={setRepoId} />}
+        {repos.data && repos.data.length > 0 && <RepoPicker repos={repos.data} teams={(teams.data ?? []).map((t) => ({ id: t.id, displayName: t.displayName }))} selectedId={effectiveRepoId} onSelect={setRepoId} />}
         <SchemaForm ref={formRef} schema={schema} uiSchema={uiSchema} formData={formData} onChange={setFormData} />
         <ObservabilityPlanSection preflight={initialPreflight.data} value={observability} onChange={setObservability} loading={initialPreflight.loading} error={initialPreflight.error?.message} onRetry={() => { setSubmitError(null); initialPreflight.refetch(); }} />
         {submitError != null && <ActionErrorNotice error={submitError} fallback="Observability preflight unavailable" />}
@@ -198,7 +195,7 @@ export function DeployWizardPage() {
       </div></Card>}
 
       {step === 1 && reviewPreflight && <Card><div className="card-header"><h2 className="mono-label">Review</h2></div><div className="card-body wizard-body">
-        <dl className="wizard-review"><dt>Name</dt><dd>{name}</dd><dt>Catalog item</dt><dd>{itemData.displayName}</dd><dt>Version</dt><dd>{reviewPreflight.plan.app.version}</dd>{selectedVersion?.packageVersion && <><dt>Package version</dt><dd>{selectedVersion.packageVersion}</dd></>}{itemData.sourceState && <><dt>Source health</dt><dd>{itemData.sourceState === "stale" ? "Stale source" : itemData.sourceState}</dd></>}<dt>Target cluster</dt><dd>{targetName}</dd>{repoId && reviewPreflight.plan.capability && <><dt>Repository</dt><dd>{repos.data?.find((repo) => repo.id === repoId)?.name ?? repoId}</dd></>}<dt>Target revision</dt><dd>{reviewPreflight.plan.deployment.targetRevision}</dd><dt>Plan fingerprint</dt><dd className="break-all">{reviewPreflight.plan.planFingerprint}</dd></dl>
+        <dl className="wizard-review"><dt>Name</dt><dd>{name}</dd><dt>Catalog item</dt><dd>{itemData.displayName}</dd><dt>Version</dt><dd>{reviewPreflight.plan.app.version}</dd>{selectedVersion?.packageVersion && <><dt>Package version</dt><dd>{selectedVersion.packageVersion}</dd></>}{itemData.sourceState && <><dt>Source health</dt><dd>{itemData.sourceState === "stale" ? "Stale source" : itemData.sourceState}</dd></>}<dt>Target cluster</dt><dd>{targetName}</dd>{effectiveRepoId && reviewPreflight.plan.capability && <><dt>Repository</dt><dd>{repos.data?.find((repo) => repo.id === effectiveRepoId)?.name ?? effectiveRepoId}</dd></>}<dt>Target revision</dt><dd>{reviewPreflight.plan.deployment.targetRevision}</dd><dt>Plan fingerprint</dt><dd className="break-all">{reviewPreflight.plan.planFingerprint}</dd></dl>
         <ObservabilityReviewSection preflight={reviewPreflight} />
         {itemData.approvalPolicy !== "auto" && <Alert variant="info">Production policy: this deploy will be routed to the approvals queue.</Alert>}
         {reviewPreflight.plan.observability.mode !== "provision" && <pre className="code-block">{JSON.stringify(formData, null, 2)}</pre>}

@@ -244,10 +244,7 @@ function UserPicker({
 
   React.useEffect(() => {
     const q = query.trim();
-    if (!q) {
-      setResults(null);
-      return;
-    }
+    if (!q) return;
     let cancelled = false;
     const id = setTimeout(() => {
       listOrgMembers(token, tenant, { q })
@@ -264,7 +261,8 @@ function UserPicker({
     };
   }, [query, token, tenant]);
 
-  const visible = (results ?? []).filter((m) => !exclude.has(m.userId));
+  const visibleResults = query.trim() ? results : null;
+  const visible = (visibleResults ?? []).filter((m) => !exclude.has(m.userId));
 
   return (
     <div className="relative flex-1 space-y-1.5">
@@ -276,7 +274,7 @@ function UserPicker({
         placeholder="Search org members by email or name"
         disabled={disabled}
       />
-      {results !== null && !disabled && (
+      {visibleResults !== null && !disabled && (
         <ul className="absolute z-10 mt-1 w-full rounded-md border u-base shadow-md">
           {visible.length === 0 && (
             <li className="px-3 py-2 text-sm u-muted">

@@ -13,7 +13,11 @@ export interface RegisterRepoModalProps {
   onRegistered: (repo: GitRepoViewModel) => void;
 }
 
-export function RegisterRepoModal({
+export function RegisterRepoModal(props: RegisterRepoModalProps) {
+  return <RegisterRepoModalForm key={props.open ? "open" : "closed"} {...props} />;
+}
+
+function RegisterRepoModalForm({
   open,
   teams,
   onClose,
@@ -29,18 +33,6 @@ export function RegisterRepoModal({
   const [commitPolicy, setCommitPolicy] = React.useState<"direct" | "pull_request">("pull_request");
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-
-  React.useEffect(() => {
-    if (open) {
-      setName("");
-      setRepo("");
-      setBaseBranch("main");
-      setScope("team");
-      setTeamId("");
-      setCommitPolicy("pull_request");
-      setError(null);
-    }
-  }, [open]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();

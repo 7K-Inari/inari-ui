@@ -119,19 +119,16 @@ export function RolloutDetailPage() {
         getRollout(t, tenant, rolloutId!),
         listRolloutTargets(t, tenant, rolloutId!),
       ]);
+      // Stop live polling after an async terminal-state response, not through
+      // a synchronous state write in an effect.
+      if (rollout.state === "completed" || rollout.state === "failed" || rollout.state === "rolled-back") {
+        setTerminal(true);
+      }
       return { rollout, targets };
     },
     [rolloutId, tenant],
     { refetchIntervalMs: 1_000, enabled: Boolean(rolloutId) && !terminal },
   );
-
-  // Stop live polling once the rollout reaches a terminal state.
-  const state = resource.data?.rollout.state;
-  React.useEffect(() => {
-    if (state === "completed" || state === "failed" || state === "rolled-back") {
-      setTerminal(true);
-    }
-  }, [state]);
 
   if (resource.error) {
     const notFound = resource.error instanceof ApiError && resource.error.status === 404;

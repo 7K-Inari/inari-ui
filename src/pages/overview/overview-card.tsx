@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Alert, Button, Card, Skeleton } from "7k-design-system/react";
 
-import { ApiError } from "@/api/client";
 import type { AsyncState } from "@/api/hooks";
+import { isForbidden } from "@/pages/overview/overview-card-utils";
 
 interface OverviewCardProps<T> {
   title: string;
@@ -23,10 +23,6 @@ interface OverviewCardProps<T> {
 // A 403 (the caller may not read this resource in this tenant) hides the card
 // entirely rather than showing an error — permission gating is response-driven
 // until the server ships a per-tenant permission projection.
-export function isForbidden(error: Error | null): boolean {
-  return error instanceof ApiError && error.status === 403;
-}
-
 export function OverviewCard<T>({
   title,
   testId,
