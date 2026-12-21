@@ -1,4 +1,5 @@
 import { apiFetch } from "@/api/client";
+import type { components } from "@/api/__generated__/schema";
 import { canonicalAddonAdoptPath } from "@/api/identity";
 import { resolveTenant } from "@/tenant/current";
 
@@ -6,72 +7,34 @@ import { resolveTenant } from "@/tenant/current";
 // addons per cluster, adopts discovered releases into GitOps, edits
 // version/values (committed direct or via PR), and enables prune explicitly.
 //
-// TODO(contract-sync): the pinned OpenAPI snapshot does not yet include the
-// addons paths. The wire shapes below mirror the M3W2 contract
-// (inari-server internal/types.ClusterAddon, internal/addons/http.go);
-// after `npm run sync:api -- <m3w2-server-version>` replace them with
-// components["schemas"][...] imports from @/api/__generated__/schema.
-
 export type AddonState = "discovered" | "adopting" | "managed" | "update_failed";
 export type AddonDeployMode = "application" | "applicationset";
 export type AddonSourceKind = "helm" | "kro" | "crossplane" | "manifests" | "kustomize";
 
-export interface WireHelmSource {
-  repoUrl: string;
-  chart: string;
-  version: string;
-  valuesRef?: string;
+type ServerHelmSource = components["schemas"]["HelmSource"];
+type ServerAddonView = components["schemas"]["AddonView"];
+type ServerClusterAddon = components["schemas"]["ClusterAddon"];
+type ListAddonsOutputBody = components["schemas"]["ListAddonsOutputBody"];
+type AdoptOutputBody = components["schemas"]["AdoptOutputBody"];
+
+function addonState(value: string): AddonState {
+  return value === "discovered" || value === "adopting" || value === "managed" || value === "update_failed"
+    ? value
+    : "update_failed";
 }
 
-interface WireSourceDescriptor {
-  kind: AddonSourceKind;
-  helm?: WireHelmSource;
-  kro?: { rgdRef: string; instance?: unknown };
-  crossplane?: { manifests?: unknown };
-  manifests?: { inline?: unknown; params?: Record<string, string> };
-  kustomize?: { path: string; overlays?: string[] };
+function addonDeployMode(value: string): AddonDeployMode {
+  return value === "applicationset" ? "applicationset" : "application";
 }
 
-interface WireClusterAddon {
-  id: string;
-  orgId: string;
-  // "*" marks fleet rows deployed via an ApplicationSet.
-  clusterId: string;
-  catalogItem: string;
-  state: AddonState;
-  deployMode: AddonDeployMode;
-  repoId?: string;
-  repoPath?: string;
-  source: WireSourceDescriptor;
-  chartVersion?: string;
-  values?: Record<string, unknown>;
-  argocdApp?: string;
-  health?: string;
-  sync?: string;
-  commitSha?: string;
-  prUrl?: string;
-  pruneEnabled: boolean;
-  namespace?: string;
-  clusterSelector?: Record<string, string>;
-  discoveredMeta?: Record<string, unknown>;
-  createdAt: string;
-  updatedAt: string;
+function addonSourceKind(value: string): AddonSourceKind {
+  return value === "helm" || value === "kro" || value === "crossplane" || value === "kustomize"
+    ? value
+    : "manifests";
 }
 
-// List rows carry the catalog's available versions for the edit dropdown.
-interface WireAddonView extends WireClusterAddon {
-  availableVersions?: string[];
-}
-
-interface WireListClusterAddonsOutputBody {
-  addons?: WireAddonView[];
-}
-
-// Adopt, update, and enable-prune share one response shape.
-interface WireAddonMutationOutputBody {
-  addon: WireClusterAddon;
-  commitSha?: string;
-  prUrl?: string;
+function recordValue(value: unknown): Record<string, unknown> {
+  return typeof value === "object" && value !== null ? value as Record<string, unknown> : {};
 }
 
 export interface AddonDiscoveredMeta {
@@ -92,7 +55,7 @@ export interface AddonViewModel {
   repoId: string | null;
   repoPath: string | null;
   sourceKind: AddonSourceKind;
-  helm: WireHelmSource | null;
+  helm: ServerHelmSource | null;
   chartVersion: string | null;
   values: Record<string, unknown>;
   argocdApp: string | null;
@@ -109,23 +72,8 @@ export interface AddonViewModel {
   updatedAt: string;
 }
 
-export interface AdoptAddonInput {
-  // Empty = the cluster's bound baseline repo.
-  repoId?: string;
-  // Empty = the catalog's effective pin / latest stable.
-  version?: string;
-  values?: Record<string, unknown>;
-  deployMode?: AddonDeployMode;
-  // applicationset mode only: equality match against cluster labels,
-  // evaluated server-side by Inari (decision 8). Empty = all org clusters.
-  clusterSelector?: Record<string, string>;
-  namespace?: string;
-}
-
-export interface UpdateAddonInput {
-  chartVersion?: string;
-  values?: Record<string, unknown>;
-}
+export type AdoptAddonInput = components["schemas"]["AdoptInputBody"];
+export type UpdateAddonInput = components["schemas"]["UpdateAddonInputBody"];
 
 export interface AddonMutationResult {
   addon: AddonViewModel;
@@ -133,8 +81,9 @@ export interface AddonMutationResult {
   prUrl: string | null;
 }
 
-function mapDiscoveredMeta(raw: Record<string, unknown> | undefined): AddonDiscoveredMeta | null {
-  if (!raw) return null;
+function mapDiscoveredMeta(value: unknown): AddonDiscoveredMeta | null {
+  const raw = recordValue(value);
+  if (Object.keys(raw).length === 0) return null;
   const str = (v: unknown): string | null => (typeof v === "string" && v !== "" ? v : null);
   return {
     releaseName: str(raw.releaseName),
@@ -144,21 +93,22 @@ function mapDiscoveredMeta(raw: Record<string, unknown> | undefined): AddonDisco
   };
 }
 
-function toViewModel(w: WireAddonView): AddonViewModel {
+function toViewModel(w: ServerAddonView | ServerClusterAddon): AddonViewModel {
+  const availableVersions = "availableVersions" in w ? (w.availableVersions ?? []) : [];
   return {
     id: w.id,
     orgId: w.orgId,
     clusterId: w.clusterId,
     isFleet: w.clusterId === "*",
     catalogItem: w.catalogItem,
-    state: w.state,
-    deployMode: w.deployMode,
+    state: addonState(w.state),
+    deployMode: addonDeployMode(w.deployMode),
     repoId: w.repoId ?? null,
     repoPath: w.repoPath ?? null,
-    sourceKind: w.source.kind,
+    sourceKind: addonSourceKind(w.source.kind),
     helm: w.source.helm ?? null,
     chartVersion: w.chartVersion ?? null,
-    values: w.values ?? {},
+    values: recordValue(w.values),
     argocdApp: w.argocdApp ?? null,
     health: w.health ?? null,
     sync: w.sync ?? null,
@@ -168,13 +118,13 @@ function toViewModel(w: WireAddonView): AddonViewModel {
     namespace: w.namespace ?? null,
     clusterSelector: w.clusterSelector ?? {},
     discovered: mapDiscoveredMeta(w.discoveredMeta),
-    availableVersions: w.availableVersions ?? [],
+    availableVersions,
     createdAt: w.createdAt,
     updatedAt: w.updatedAt,
   };
 }
 
-function toMutationResult(w: WireAddonMutationOutputBody): AddonMutationResult {
+function toMutationResult(w: AdoptOutputBody): AddonMutationResult {
   return {
     addon: toViewModel(w.addon),
     commitSha: w.commitSha ?? null,
@@ -193,7 +143,7 @@ export async function listClusterAddons(
   clusterId: string,
   tenant?: string,
 ): Promise<AddonViewModel[]> {
-  const res = await apiFetch<WireListClusterAddonsOutputBody>(
+  const res = await apiFetch<ListAddonsOutputBody>(
     `${tenantPath(resolveTenant(tenant))}/clusters/${encodeURIComponent(clusterId)}/addons`,
     { token },
   );
@@ -210,7 +160,7 @@ export async function adoptAddon(
   body: AdoptAddonInput,
   tenant?: string,
 ): Promise<AddonMutationResult> {
-  const res = await apiFetch<WireAddonMutationOutputBody>(
+  const res = await apiFetch<AdoptOutputBody>(
     `${tenantPath(resolveTenant(tenant))}${canonicalAddonAdoptPath(clusterId, catalogItem)}`,
     { token, method: "POST", body },
   );
@@ -225,7 +175,7 @@ export async function updateAddon(
   body: UpdateAddonInput,
   tenant?: string,
 ): Promise<AddonMutationResult> {
-  const res = await apiFetch<WireAddonMutationOutputBody>(
+  const res = await apiFetch<AdoptOutputBody>(
     `${tenantPath(resolveTenant(tenant))}/addons/${encodeURIComponent(addonId)}`,
     { token, method: "PATCH", body },
   );
@@ -239,7 +189,7 @@ export async function enableAddonPrune(
   addonId: string,
   tenant?: string,
 ): Promise<AddonMutationResult> {
-  const res = await apiFetch<WireAddonMutationOutputBody>(
+  const res = await apiFetch<AdoptOutputBody>(
     `${tenantPath(resolveTenant(tenant))}/addons/${encodeURIComponent(addonId)}/enable-prune`,
     { token, method: "POST" },
   );

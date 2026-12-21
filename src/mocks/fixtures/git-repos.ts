@@ -1,28 +1,9 @@
-// M1.W2: GitOps repo registry fixtures (Feature A). Mirrors the M1W1 server
-// contract (inari-server internal/types.TenantGitRepo). Wire shapes are
-// hand-written here because the pinned OpenAPI snapshot does not yet include
-// the git-repos paths — see src/api/git-repos.ts (TODO contract-sync).
+// M1.W2: GitOps repo registry fixtures (Feature A), using the canonical
+// generated TenantGitRepo contract consumed by the API adapter.
 
-import type {
-  GitRepoCommitPolicy,
-  GitRepoProvider,
-  GitRepoScope,
-} from "@/api/git-repos";
+import type { components } from "@/api/__generated__/schema";
 
-export interface MockGitRepo {
-  id: string;
-  orgId: string;
-  name: string;
-  repo: string;
-  provider: GitRepoProvider;
-  scope: GitRepoScope;
-  teamId?: string;
-  commitPolicy: GitRepoCommitPolicy;
-  baseBranch: string;
-  isDefault: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
+export type MockGitRepo = components["schemas"]["TenantGitRepo"];
 
 export interface MockGitRepoRefCounts {
   instances: number;
@@ -118,16 +99,7 @@ export function gitRepoRefCounts(id: string): MockGitRepoRefCounts {
   return state.refCounts[id] ?? { instances: 0, addons: 0, clusters: 0 };
 }
 
-export interface RegisterGitRepoBody {
-  name: string;
-  repo: string;
-  provider?: GitRepoProvider;
-  scope?: GitRepoScope;
-  teamId?: string;
-  commitPolicy?: GitRepoCommitPolicy;
-  baseBranch?: string;
-  isDefault?: boolean;
-}
+export type RegisterGitRepoBody = components["schemas"]["RegisterInputBody"];
 
 export function registerGitRepoMock(
   org: string,
@@ -156,13 +128,7 @@ export function registerGitRepoMock(
   return row;
 }
 
-export interface UpdateGitRepoBody {
-  name?: string;
-  commitPolicy?: GitRepoCommitPolicy;
-  baseBranch?: string;
-  teamId?: string;
-  isDefault?: boolean;
-}
+export type UpdateGitRepoBody = components["schemas"]["UpdateInputBody"];
 
 export function updateGitRepoMock(
   org: string,

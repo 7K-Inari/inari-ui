@@ -16,6 +16,9 @@ type ListTenantsResponse = components["schemas"]["ListTenantsOutputBody"];
 export type Tenant = Organization;
 
 type TenantGitConfig = components["schemas"]["TenantGitConfig"];
+type GitConfigOutputBody = components["schemas"]["GitConfigOutputBody"];
+type TenantOutputBody = components["schemas"]["TenantOutputBody"];
+type TeamOutputBody = components["schemas"]["TeamOutputBody"];
 export type GitConfigRequest = components["schemas"]["GitConfigInputBody"];
 
 export type Team = components["schemas"]["Team"];
@@ -60,7 +63,7 @@ export async function getGitConfig(
   token: string | undefined,
   tenant: string,
 ): Promise<TenantGitConfig> {
-  const res = await apiFetch<{ config: TenantGitConfig }>(
+  const res = await apiFetch<GitConfigOutputBody>(
     `/tenants/${encodeURIComponent(resolveTenant(tenant))}/git-config`,
     { token },
   );
@@ -89,7 +92,7 @@ export async function patchTenant(
   tenant: string,
   body: PatchTenantRequest,
 ): Promise<Tenant> {
-  const res = await apiFetch<{ organization: Tenant }>(tenantPath(tenant), {
+  const res = await apiFetch<TenantOutputBody>(tenantPath(tenant), {
     token,
     method: "PATCH",
     body,
@@ -157,7 +160,7 @@ export async function createTeam(
   tenant: string,
   body: CreateTeamRequest,
 ): Promise<Team> {
-  const res = await apiFetch<{ team: Team }>(`${tenantPath(tenant)}/teams`, {
+  const res = await apiFetch<TeamOutputBody>(`${tenantPath(tenant)}/teams`, {
     token,
     method: "POST",
     body,
