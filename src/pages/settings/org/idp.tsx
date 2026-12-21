@@ -43,7 +43,7 @@ function schemaFor(isCreate: boolean): Record<string, unknown> {
     type: "object",
     required,
     properties: {
-      alias: { type: "string", title: "Alias" },
+      alias: { type: "string", title: "Alias", readOnly: !isCreate },
       issuerUrl: { type: "string", title: "Issuer URL", format: "uri" },
       clientId: { type: "string", title: "Client ID" },
       ...(isCreate
@@ -149,7 +149,7 @@ export function IdpBrokeringPage() {
     if (!formRef.current?.validate()) return;
     setActionError(null);
     try {
-      await putIdentityProvider(token, tenant, toInput(formData));
+      await putIdentityProvider(token, tenant, toInput(formData), provider?.alias);
       setEditing(false);
       refetch();
     } catch (err) {
@@ -158,10 +158,10 @@ export function IdpBrokeringPage() {
   };
 
   const rotate = async () => {
-    if (!newSecret) return;
+    if (!provider || !newSecret) return;
     setActionError(null);
     try {
-      await rotateProviderSecret(token, tenant, newSecret);
+      await rotateProviderSecret(token, tenant, provider.alias, newSecret);
       setRotating(false);
       setNewSecret("");
       setNotice("Secret rotated.");
@@ -172,6 +172,7 @@ export function IdpBrokeringPage() {
   };
 
   const remove = async () => {
+    if (!provider) return;
     if (
       !(await confirm({
         title: "Delete SSO provider",
@@ -184,7 +185,7 @@ export function IdpBrokeringPage() {
     setActionError(null);
     setNotice(null);
     try {
-      await deleteIdentityProvider(token, tenant);
+      await deleteIdentityProvider(token, tenant, provider.alias);
       refetch();
     } catch (err) {
       fail(err, "Failed to delete provider");

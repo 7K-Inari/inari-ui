@@ -157,9 +157,7 @@ import {
   deleteIdpProviderMock,
   domainClaimConflict,
   idpProviderFor,
-  putDomainHintsMock,
   putIdpProviderMock,
-  rotateIdpSecretMock,
   createNotificationEndpointMock,
   deleteNotificationEndpointMock,
   findNotificationEndpoint,
@@ -2007,73 +2005,30 @@ export const handlers = [
   ),
 
   // ---- M6.W6: IdP brokering + domains ----
-  http.get(`${BASE}/identity/provider`, ({ params }) =>
-    HttpResponse.json({ provider: idpProviderFor(params.org as string) }),
-  ),
+  http.get(`${BASE}/identity/providers`, ({ params }) => {
+    const provider = idpProviderFor(params.org as string);
+    return HttpResponse.json({ providers: provider ? [provider] : [] });
+  }),
 
-  http.put(`${BASE}/identity/provider`, async ({ params, request }) => {
+  http.post(`${BASE}/identity/providers`, async ({ params, request }) => {
     const body = (await request.json()) as OidcProviderInput;
+    const org = params.org as string;
     if (
       !body.alias ||
       !body.issuerUrl ||
       !body.clientId ||
+      !body.clientSecret ||
       !body.claimMapping ||
       !Array.isArray(body.domainHints)
     ) {
       return humaError(
         422,
-        "validation failed (alias, issuerUrl, clientId, claimMapping, domainHints are required)",
+        "validation failed (alias, issuerUrl, clientId, clientSecret, claimMapping, domainHints are required)",
       );
     }
-    if (!idpProviderFor(params.org as string) && !body.clientSecret) {
-      return humaError(
-        422,
-        "validation failed (clientSecret is required on create)",
-      );
+    if (idpProviderFor(org)) {
+      return humaError(409, "organization already has an identity provider");
     }
-    const conflict = domainClaimConflict(
-      params.org as string,
-      body.domainHints,
-    );
-    if (conflict) {
-      return humaError(
-        409,
-        `domain "${conflict}" is already claimed by another organization`,
-      );
-    }
-    const provider = putIdpProviderMock(params.org as string, body);
-    return HttpResponse.json({ provider });
-  }),
-
-  http.post(
-    `${BASE}/identity/provider/secret:rotate`,
-    async ({ params, request }) => {
-      const body = (await request.json()) as { clientSecret?: string };
-      if (!body.clientSecret) {
-        return humaError(422, "validation failed (clientSecret is required)");
-      }
-      if (!rotateIdpSecretMock(params.org as string, body.clientSecret)) {
-        return humaError(404, "no identity provider configured");
-      }
-      return new HttpResponse(null, { status: 204 });
-    },
-  ),
-
-  http.delete(`${BASE}/identity/provider`, ({ params }) => {
-    if (!deleteIdpProviderMock(params.org as string)) {
-      return humaError(404, "no identity provider configured");
-    }
-    return new HttpResponse(null, { status: 204 });
-  }),
-
-  http.put(`${BASE}/identity/provider/domains`, async ({ params, request }) => {
-    const body = (await request.json()) as { domainHints?: string[] };
-    if (!Array.isArray(body.domainHints)) {
-      return humaError(422, "validation failed (domainHints must be an array)");
-    }
-    const org = params.org as string;
-    if (!idpProviderFor(org))
-      return humaError(404, "no identity provider configured");
     const conflict = domainClaimConflict(org, body.domainHints);
     if (conflict) {
       return humaError(
@@ -2081,9 +2036,53 @@ export const handlers = [
         `domain "${conflict}" is already claimed by another organization`,
       );
     }
-    return HttpResponse.json({
-      provider: putDomainHintsMock(org, body.domainHints),
+    const provider = putIdpProviderMock(org, body);
+    return HttpResponse.json({ provider });
+  }),
+
+  http.get(`${BASE}/identity/providers/:alias`, ({ params }) => {
+    const provider = idpProviderFor(params.org as string);
+    if (!provider || provider.alias !== params.alias) {
+      return humaError(404, "identity provider not found");
+    }
+    return HttpResponse.json({ provider });
+  }),
+
+  http.patch(`${BASE}/identity/providers/:alias`, async ({ params, request }) => {
+    const body = (await request.json()) as components["schemas"]["UpdateBrokeredIdPInputBody"];
+    const org = params.org as string;
+    const existing = idpProviderFor(org);
+    if (!existing || existing.alias !== params.alias) {
+      return humaError(404, "identity provider not found");
+    }
+    if (body.domainHints !== undefined && !Array.isArray(body.domainHints)) {
+      return humaError(422, "validation failed (domainHints must be an array)");
+    }
+    const domainHints = body.domainHints ?? existing.domainHints ?? [];
+    const conflict = domainClaimConflict(org, domainHints);
+    if (conflict) {
+      return humaError(
+        409,
+        `domain "${conflict}" is already claimed by another organization`,
+      );
+    }
+    const provider = putIdpProviderMock(org, {
+      alias: existing.alias,
+      issuerUrl: body.issuerUrl ?? existing.issuerUrl,
+      clientId: body.clientId ?? existing.clientId,
+      clientSecret: body.clientSecret,
+      claimMapping: body.claimMapping ?? existing.claimMapping,
+      domainHints,
     });
+    return HttpResponse.json({ provider });
+  }),
+
+  http.delete(`${BASE}/identity/providers/:alias`, ({ params }) => {
+    const provider = idpProviderFor(params.org as string);
+    if (!provider || provider.alias !== params.alias || !deleteIdpProviderMock(params.org as string)) {
+      return humaError(404, "identity provider not found");
+    }
+    return new HttpResponse(null, { status: 204 });
   }),
 
   http.put(

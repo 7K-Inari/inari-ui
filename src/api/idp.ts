@@ -6,39 +6,68 @@ import { resolveTenant } from "@/tenant/current";
 // covers OIDC only; one provider per organization.
 
 export type OidcProvider = components["schemas"]["BrokeredIdP"];
-export type OidcProviderInput = components["schemas"]["PutProviderCompatInputBody"];
-type ProviderCompatOutputBody = components["schemas"]["ProviderCompatOutputBody"];
-type PutProviderDomainsInputBody =
-  components["schemas"]["PutProviderDomainsInputBody"];
-type RotateProviderSecretInputBody =
-  components["schemas"]["RotateProviderSecretInputBody"];
+type CreateBrokeredIdPInputBody = components["schemas"]["CreateBrokeredIdPInputBody"];
+type UpdateBrokeredIdPInputBody = components["schemas"]["UpdateBrokeredIdPInputBody"];
+type ListBrokeredIdPsOutputBody = components["schemas"]["ListBrokeredIdPsOutputBody"];
+type BrokeredIdPOutputBody = components["schemas"]["BrokeredIdPOutputBody"];
+
+// Form values are a UI view model derived from the generated create contract:
+// edit forms omit the write-only secret while create forms require it.
+export type OidcProviderInput = Omit<CreateBrokeredIdPInputBody, "clientSecret"> & {
+  clientSecret?: string;
+};
 
 function tenantPath(tenant: string): string {
-  return `/tenants/${encodeURIComponent(resolveTenant(tenant))}`;
+  return `/tenants/${encodeURIComponent(resolveTenant(tenant))}/identity/providers`;
+}
+
+function providerPath(tenant: string, alias: string): string {
+  return `${tenantPath(tenant)}/${encodeURIComponent(alias)}`;
 }
 
 export async function getIdentityProvider(
   token: string | undefined,
   tenant: string,
 ): Promise<OidcProvider | null> {
-  const res = await apiFetch<ProviderCompatOutputBody>(
-    `${tenantPath(tenant)}/identity/provider`,
-    { token },
-  );
-  // The server answers with provider null when none is configured.
-  return res.provider ?? null;
+  const res = await apiFetch<ListBrokeredIdPsOutputBody>(tenantPath(tenant), { token });
+  return res.providers?.[0] ?? null;
 }
 
-// Create-or-replace: the server enforces one IdP per org.
+// Creates without currentAlias, otherwise patches the loaded provider. The
+// server enforces one IdP per org and aliases remain stable during edits.
 export async function putIdentityProvider(
   token: string | undefined,
   tenant: string,
   body: OidcProviderInput,
+  currentAlias?: string,
 ): Promise<OidcProvider> {
-  const res = await apiFetch<ProviderCompatOutputBody>(
-    `${tenantPath(tenant)}/identity/provider`,
-    { token, method: "PUT", body },
-  );
+  if (currentAlias !== undefined) {
+    const updateBody: UpdateBrokeredIdPInputBody = {
+      issuerUrl: body.issuerUrl,
+      clientId: body.clientId,
+      clientSecret: body.clientSecret,
+      claimMapping: body.claimMapping,
+      domainHints: body.domainHints ?? undefined,
+    };
+    const res = await apiFetch<BrokeredIdPOutputBody>(providerPath(tenant, currentAlias), {
+      token,
+      method: "PATCH",
+      body: updateBody satisfies UpdateBrokeredIdPInputBody,
+    });
+    return res.provider;
+  }
+  if (!body.clientSecret) {
+    throw new Error("clientSecret is required when creating an identity provider");
+  }
+  const createBody: CreateBrokeredIdPInputBody = {
+    ...body,
+    clientSecret: body.clientSecret,
+  };
+  const res = await apiFetch<BrokeredIdPOutputBody>(tenantPath(tenant), {
+    token,
+    method: "POST",
+    body: createBody,
+  });
   return res.provider;
 }
 
@@ -46,20 +75,23 @@ export async function putIdentityProvider(
 export async function rotateProviderSecret(
   token: string | undefined,
   tenant: string,
+  alias: string,
   clientSecret: string,
 ): Promise<void> {
-  const body: RotateProviderSecretInputBody = { clientSecret };
-  await apiFetch<unknown>(
-    `${tenantPath(tenant)}/identity/provider/secret:rotate`,
-    { token, method: "POST", body },
-  );
+  const body: UpdateBrokeredIdPInputBody = { clientSecret };
+  await apiFetch<BrokeredIdPOutputBody>(providerPath(tenant, alias), {
+    token,
+    method: "PATCH",
+    body,
+  });
 }
 
 export async function deleteIdentityProvider(
   token: string | undefined,
   tenant: string,
+  alias: string,
 ): Promise<void> {
-  await apiFetch<unknown>(`${tenantPath(tenant)}/identity/provider`, {
+  await apiFetch<unknown>(providerPath(tenant, alias), {
     token,
     method: "DELETE",
   });
@@ -70,12 +102,14 @@ export async function deleteIdentityProvider(
 export async function putDomainHints(
   token: string | undefined,
   tenant: string,
+  alias: string,
   domainHints: string[],
 ): Promise<OidcProvider> {
-  const body: PutProviderDomainsInputBody = { domainHints };
-  const res = await apiFetch<ProviderCompatOutputBody>(
-    `${tenantPath(tenant)}/identity/provider/domains`,
-    { token, method: "PUT", body },
-  );
+  const body: UpdateBrokeredIdPInputBody = { domainHints };
+  const res = await apiFetch<BrokeredIdPOutputBody>(providerPath(tenant, alias), {
+    token,
+    method: "PATCH",
+    body,
+  });
   return res.provider;
 }
