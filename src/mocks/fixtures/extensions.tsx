@@ -2,26 +2,16 @@ import {
   ClusterTabBlueprint,
   InstanceActionBlueprint,
   createExtension,
-  type ClusterTabSlotProps,
   type InariExtension,
 } from "@7k-inari/ui-plugin-sdk";
 
 import type { components } from "@/api/__generated__/schema";
 import type { UiExtensionRemoteViewModel } from "@/api/extensions";
+import { ArgoCdHealthTab } from "@/mocks/fixtures/argocd-health-tab";
 
 // The inari-ext-argocd reference extension (§5.8 "first-party eats the same
 // dogfood"). Used by MSW handlers and component tests: the registry loads its
 // remote module through this fixture instead of fetching remoteEntry.js.
-
-export function ArgoCdHealthTab({ cluster }: ClusterTabSlotProps) {
-  return (
-    <div>
-      <h2>ArgoCD health</h2>
-      <p data-testid="argocd-cluster">{cluster.name}</p>
-      <p>Applications on this cluster are Healthy.</p>
-    </div>
-  );
-}
 
 export const argocdSyncRunCalls: string[] = [];
 

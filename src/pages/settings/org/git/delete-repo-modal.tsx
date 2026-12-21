@@ -15,6 +15,15 @@ export interface DeleteRepoModalProps {
 type DeleteVariant = "orphan" | "teardown";
 
 export function DeleteRepoModal({ repo, onClose, onDeleted }: DeleteRepoModalProps) {
+  if (!repo) return null;
+  return <DeleteRepoModalForm key={repo.id} repo={repo} onClose={onClose} onDeleted={onDeleted} />;
+}
+
+type ActiveDeleteRepoModalProps = Omit<DeleteRepoModalProps, "repo"> & {
+  repo: GitRepoViewModel;
+};
+
+function DeleteRepoModalForm({ repo, onClose, onDeleted }: ActiveDeleteRepoModalProps) {
   const { token } = useAuth();
   const { tenant } = useTenant();
   const [variant, setVariant] = React.useState<DeleteVariant>("orphan");
@@ -23,18 +32,6 @@ export function DeleteRepoModal({ repo, onClose, onDeleted }: DeleteRepoModalPro
   const [error, setError] = React.useState<string | null>(null);
   const [blockedInfo, setBlockedInfo] = React.useState<string | null>(null);
   const [acknowledgedBlock, setAcknowledgedBlock] = React.useState(false);
-
-  React.useEffect(() => {
-    if (repo) {
-      setVariant("orphan");
-      setConfirmText("");
-      setError(null);
-      setBlockedInfo(null);
-      setAcknowledgedBlock(false);
-    }
-  }, [repo]);
-
-  if (!repo) return null;
 
   const attemptDelete = async (force: boolean, mode?: "orphan" | "teardown") => {
     setDeleting(true);

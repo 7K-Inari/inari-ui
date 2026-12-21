@@ -10,7 +10,7 @@ import {
   OverflowNote,
   SectionSkeleton,
 } from "@/pages/overview/all-tenants-approvals";
-import { isForbidden } from "@/pages/overview/overview-card";
+import { isForbidden } from "@/pages/overview/overview-card-utils";
 import { useOrgFanout } from "@/pages/overview/use-org-fanout";
 
 interface SectionProps {

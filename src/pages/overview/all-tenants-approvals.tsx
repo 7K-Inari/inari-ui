@@ -7,7 +7,7 @@ import { useAuth } from "@/auth/auth-context";
 import { usePermissions } from "@/auth/permissions-context";
 import { Alert, Button, Card, Skeleton } from "7k-design-system/react";
 import { tenantLink } from "@/tenant/tenant-link";
-import { isForbidden } from "@/pages/overview/overview-card";
+import { isForbidden } from "@/pages/overview/overview-card-utils";
 import { ApprovalListItems, type DecideFn } from "@/pages/overview/pending-approvals-card";
 
 export const ALL_TENANTS_POLL_MS = 60_000;

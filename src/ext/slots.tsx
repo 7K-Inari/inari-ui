@@ -15,16 +15,13 @@ import type { CatalogItemSummary, ResourceInstanceSummary } from "@/api/types";
 import { Button, Spinner } from "7k-design-system/react";
 import { SlotBoundary } from "@/ext/slot-boundary";
 import { toSdkCatalogItem, toSdkResourceInstance } from "@/ext/mappers";
-import { useSlots, type SlotBinding } from "@/ext/registry";
+import { useSlots } from "@/ext/registry";
+import { slotId } from "@/ext/slot-id";
 import { tenantLink } from "@/tenant/tenant-link";
 
 // Slot host components: render typed blueprint contributions (§8.4) from ready
 // extensions, each wrapped in a SlotBoundary so a failing remote degrades
 // gracefully.
-
-export function slotId(binding: SlotBinding): string {
-  return `${binding.extensionName}:${binding.slot.name}`;
-}
 
 /* NavItem slot ----------------------------------------------------------- */
 

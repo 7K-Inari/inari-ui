@@ -16,6 +16,12 @@ export interface OrgFanoutResult<T> {
 
 const DEFAULT_CAP = 10;
 
+interface OrgState<T> {
+  request: object;
+  data: T | null;
+  error: Error | null;
+}
+
 // Bounded cross-org fan-out for the all-tenants home (no wildcard tenant
 // exists in the contract): one settled Promise per org, capped, with per-org
 // error isolation so one failing org never blanks its siblings. Polling
@@ -32,44 +38,37 @@ export function useOrgFanout<T>(
   const overflow = Math.max(0, orgs.length - capped.length);
   const orgsKey = capped.join("\n");
 
-  const [states, setStates] = React.useState<
-    Record<string, { data: T | null; loading: boolean; error: Error | null }>
-  >({});
+  const [states, setStates] = React.useState<Record<string, OrgState<T>>>({});
   const [tick, setTick] = React.useState(0);
-
-  const fetcherRef = React.useRef(fetcher);
-  fetcherRef.current = fetcher;
+  const fetch = React.useEffectEvent(fetcher);
+  const request = React.useMemo(
+    () => ({ token, orgsKey, tick }),
+    [token, orgsKey, tick],
+  );
 
   React.useEffect(() => {
     if (!orgsKey) return;
     let cancelled = false;
     const list = orgsKey.split("\n");
-    setStates((prev) => {
-      const next: typeof prev = {};
-      for (const org of list) {
-        next[org] = { data: prev[org]?.data ?? null, loading: true, error: null };
-      }
-      return next;
-    });
     // Settle each org independently: Promise.allSettled would delay every
     // org's result until the slowest one resolves, so one hung request must
     // never hold its siblings in the loading state.
     for (const org of list) {
-      fetcherRef.current(token, org).then(
+      fetch(token, org).then(
         (value) => {
           if (cancelled) return;
-          setStates((prev) => ({
-            ...prev,
-            [org]: { data: value, loading: false, error: null },
+          setStates((previous) => ({
+            ...previous,
+            [org]: { request, data: value, error: null },
           }));
         },
         (reason: unknown) => {
           if (cancelled) return;
-          setStates((prev) => ({
-            ...prev,
+          setStates((previous) => ({
+            ...previous,
             [org]: {
-              data: prev[org]?.data ?? null,
-              loading: false,
+              request,
+              data: previous[org]?.data ?? null,
               error: reason instanceof Error ? reason : new Error("Request failed"),
             },
           }));
@@ -79,7 +78,7 @@ export function useOrgFanout<T>(
     return () => {
       cancelled = true;
     };
-  }, [token, orgsKey, tick]);
+  }, [token, orgsKey, request]);
 
   React.useEffect(() => {
     if (!refetchIntervalMs) return;
@@ -94,16 +93,20 @@ export function useOrgFanout<T>(
 
   const entries = React.useMemo(
     () =>
-      capped.map((org) => ({
-        org,
-        state: {
-          data: states[org]?.data ?? null,
-          loading: states[org]?.loading ?? true,
-          error: states[org]?.error ?? null,
-          refetch: refetchAll,
-        },
-      })),
-    [capped, states, refetchAll],
+      capped.map((org) => {
+        const state = states[org];
+        return {
+          org,
+          state: {
+            data: state?.data ?? null,
+            loading: state?.request !== request,
+            // A new request clears the visible error immediately, as before.
+            error: state?.request === request ? (state.error ?? null) : null,
+            refetch: refetchAll,
+          },
+        };
+      }),
+    [capped, states, request, refetchAll],
   );
 
   return { entries, overflow, refetchAll };

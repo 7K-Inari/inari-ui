@@ -15,36 +15,32 @@ export interface RepoDrawerProps {
   onDelete: (repo: GitRepoViewModel) => void;
 }
 
-export function RepoDrawer({
+export function RepoDrawer(props: RepoDrawerProps) {
+  if (!props.repo) return null;
+  return <RepoDrawerForm key={props.repo.id} {...props} repo={props.repo} />;
+}
+
+type ActiveRepoDrawerProps = Omit<RepoDrawerProps, "repo"> & {
+  repo: GitRepoViewModel;
+};
+
+function RepoDrawerForm({
   repo,
   teams,
   canWrite,
   onClose,
   onSaved,
   onDelete,
-}: RepoDrawerProps) {
+}: ActiveRepoDrawerProps) {
   const { token } = useAuth();
   const { tenant } = useTenant();
-  const [name, setName] = React.useState("");
-  const [commitPolicy, setCommitPolicy] = React.useState<"direct" | "pull_request">("direct");
-  const [baseBranch, setBaseBranch] = React.useState("");
-  const [teamId, setTeamId] = React.useState("");
-  const [isDefault, setIsDefault] = React.useState(false);
+  const [name, setName] = React.useState(repo.name);
+  const [commitPolicy, setCommitPolicy] = React.useState<"direct" | "pull_request">(repo.commitPolicy);
+  const [baseBranch, setBaseBranch] = React.useState(repo.baseBranch);
+  const [teamId, setTeamId] = React.useState(repo.teamId ?? "");
+  const [isDefault, setIsDefault] = React.useState(repo.isDefault);
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-
-  React.useEffect(() => {
-    if (repo) {
-      setName(repo.name);
-      setCommitPolicy(repo.commitPolicy);
-      setBaseBranch(repo.baseBranch);
-      setTeamId(repo.teamId ?? "");
-      setIsDefault(repo.isDefault);
-      setError(null);
-    }
-  }, [repo]);
-
-  if (!repo) return null;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
