@@ -47,13 +47,13 @@ import type {
 } from "@/api/types";
 import {
   auditCsv,
+  auditPageFor,
   createAccount,
   createZoneMock,
   decideApprovalMock,
   findAccount,
   listAccounts,
   listApprovalsFor,
-  listAuditFor,
   listPlatformResources,
   listZonesFor,
   pollZoneMock,
@@ -1077,29 +1077,33 @@ export const handlers = [
   }),
 
   // ---- audit (M3) ----
-  http.get(`${BASE}/audit`, ({ params, request }) => {
+  http.get(`${BASE}/audit-events`, ({ params, request }) => {
     const url = new URL(request.url);
-    const events = listAuditFor(params.org as string, {
+    const page = auditPageFor(params.org as string, {
       actor: url.searchParams.get("actor") ?? undefined,
       action: url.searchParams.get("action") ?? undefined,
       objectType: url.searchParams.get("objectType") ?? undefined,
       from: url.searchParams.get("from") ?? undefined,
       to: url.searchParams.get("to") ?? undefined,
+      limit: Number(url.searchParams.get("limit")) || undefined,
+      cursor: url.searchParams.get("cursor") ?? undefined,
     });
-    return HttpResponse.json({ events });
+    return HttpResponse.json(page);
   }),
 
-  http.get(`${BASE}/audit/export`, ({ params, request }) => {
+  http.get(`${BASE}/audit-events/export`, ({ params, request }) => {
     const url = new URL(request.url);
-    const events = listAuditFor(params.org as string, {
+    const org = params.org as string;
+    const page = auditPageFor(org, {
       actor: url.searchParams.get("actor") ?? undefined,
       action: url.searchParams.get("action") ?? undefined,
       objectType: url.searchParams.get("objectType") ?? undefined,
       from: url.searchParams.get("from") ?? undefined,
       to: url.searchParams.get("to") ?? undefined,
+      limit: Number(url.searchParams.get("limit")) || undefined,
     });
-    return new HttpResponse(auditCsv(events), {
-      headers: { "content-type": "text/csv" },
+    return new HttpResponse(auditCsv(org, page.events), {
+      headers: { "content-type": "text/csv; charset=utf-8" },
     });
   }),
 
