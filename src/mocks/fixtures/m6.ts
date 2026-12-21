@@ -262,6 +262,7 @@ function seedState(): PolicyMockState {
         repo: "acme/acme-inari-state",
         baseBranch: "main",
         commitPolicy: "pull_request",
+        scaffoldGitOrg: "acme-scaffolding",
       },
     },
     nextEvaluateDecision: null,
@@ -623,6 +624,7 @@ export function setGitConfigMock(
     repo: body.repo,
     baseBranch: body.baseBranch ?? "main",
     commitPolicy: body.commitPolicy,
+    scaffoldGitOrg: body.scaffoldGitOrg,
   };
   state.gitConfigs[org] = config;
   return config;
