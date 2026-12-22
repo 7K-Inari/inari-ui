@@ -1,4 +1,4 @@
-// Settings → Git page object (Org defaults card: tenant state repo + commit
+// Settings → Git page object (Org defaults card: scaffold Git owner + commit
 // policy). Markup from inari-ui
 // src/pages/settings/org/git/org-defaults-card.tsx — the current Git
 // settings page is the GitOps repo registry; the tenant git-config write
@@ -31,8 +31,8 @@ export class GitConfigSettingsPage {
     await this.editDefaultsButton().click();
   }
 
-  /** The state-repo input (card field "Scaffold git org", #org-scaffold). */
-  repoInput(): Locator {
+  /** The scaffold-owner input (card field "Scaffold git org", #org-scaffold). */
+  scaffoldGitOrgInput(): Locator {
     return this.page.getByLabel("Scaffold git org", { exact: true });
   }
 
@@ -45,8 +45,8 @@ export class GitConfigSettingsPage {
     return this.page.getByRole("button", { name: "Save Defaults", exact: true });
   }
 
-  async setRepo(repo: string): Promise<void> {
-    await this.repoInput().fill(repo);
+  async setScaffoldGitOrg(scaffoldGitOrg: string): Promise<void> {
+    await this.scaffoldGitOrgInput().fill(scaffoldGitOrg);
   }
 
   async setCommitPolicy(policy: "direct" | "pull_request"): Promise<void> {

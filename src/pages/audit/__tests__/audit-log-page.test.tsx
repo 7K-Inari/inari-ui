@@ -53,7 +53,7 @@ describe("AuditLogPage", () => {
     const user = userEvent.setup();
     renderPage();
     await screen.findByText("deploy.create");
-    await user.type(screen.getByLabelText("Actor"), "platform-admin");
+    await user.type(screen.getByLabelText("Actor"), "platform-admin@inari.dev");
     await user.click(screen.getByRole("button", { name: "Apply" }));
     await waitFor(() => {
       expect(screen.queryByText("deploy.create")).not.toBeInTheDocument();
@@ -66,7 +66,7 @@ describe("AuditLogPage", () => {
     const user = userEvent.setup();
     renderPage();
     await screen.findByText("deploy.create");
-    await user.type(screen.getByLabelText("Actor"), "platform-admin");
+    await user.type(screen.getByLabelText("Actor"), "platform-admin@inari.dev");
     await user.click(screen.getByRole("button", { name: "Apply" }));
     await waitFor(() => {
       expect(screen.queryByText("deploy.create")).not.toBeInTheDocument();
@@ -87,7 +87,7 @@ describe("AuditLogPage", () => {
   it("renders an error message when the API fails", async () => {
     const { http, HttpResponse } = await import("msw");
     mockServer.use(
-      http.get("*/api/v1/tenants/acme/audit", () =>
+      http.get("*/api/v1/tenants/acme/audit-events", () =>
         HttpResponse.json({ message: "boom" }, { status: 500 }),
       ),
     );
@@ -111,7 +111,7 @@ describe("AuditLogPage", () => {
     try {
       renderPage();
       await screen.findByText("deploy.create");
-      await user.type(screen.getByLabelText("Actor"), "platform-admin");
+      await user.type(screen.getByLabelText("Actor"), "platform-admin@inari.dev");
       await user.click(screen.getByRole("button", { name: "Apply" }));
       await waitFor(() => {
         expect(screen.queryByText("deploy.create")).not.toBeInTheDocument();
@@ -128,7 +128,7 @@ describe("AuditLogPage", () => {
         reader.onerror = () => reject(reader.error);
         reader.readAsText(blob);
       });
-      expect(csv).toContain("at,tenant,actor,action,objectType,objectName,detail");
+      expect(csv).toContain("id,tenant,actor,action,objectType,objectName,detail,at");
       expect(csv).toContain("approval.decide");
       expect(csv).not.toContain("deploy.create");
     } finally {
@@ -143,13 +143,13 @@ describe("AuditLogPage", () => {
     const listParams: URLSearchParams[] = [];
     const exportParams: URLSearchParams[] = [];
     mockServer.use(
-      http.get("*/api/v1/tenants/acme/audit", ({ request }) => {
+      http.get("*/api/v1/tenants/acme/audit-events", ({ request }) => {
         listParams.push(new URL(request.url).searchParams);
         return HttpResponse.json({ events: [] });
       }),
-      http.get("*/api/v1/tenants/acme/audit/export", ({ request }) => {
+      http.get("*/api/v1/tenants/acme/audit-events/export", ({ request }) => {
         exportParams.push(new URL(request.url).searchParams);
-        return new HttpResponse("at,tenant,actor,action,objectType,objectName,detail\n", {
+        return new HttpResponse("id,tenant,actor,action,objectType,objectName,detail,at\n", {
           headers: { "Content-Type": "text/csv" },
         });
       }),
@@ -190,54 +190,65 @@ describe("AuditLogPage", () => {
     }
   });
 
-  it("paginates long event lists and resets to the first page on filter apply", async () => {
+  it("uses server keyset pages and resets cursor history on filter apply", async () => {
     const { http, HttpResponse } = await import("msw");
     const events = Array.from({ length: 60 }, (_, i) => ({
       id: `ev-${i}`,
-      tenant: "acme",
+      orgId: "org:acme",
       actor: i < 55 ? "jane@acme.example" : "platform-admin@inari.dev",
       action: `action.${String(i).padStart(2, "0")}`,
       objectType: "instance",
-      objectName: `obj-${i}`,
-      detail: `detail ${i}`,
-      at: new Date(Date.now() - i * 1000).toISOString(),
+      objectId: `obj-${i}`,
+      payload: { detail: `detail ${i}` },
+      createdAt: new Date(Date.now() - i * 1000).toISOString(),
     }));
+    const cursors: Array<string | null> = [];
     mockServer.use(
-      http.get("*/api/v1/tenants/acme/audit", ({ request }) => {
-        const actor = new URL(request.url).searchParams.get("actor");
-        return HttpResponse.json({
-          events: actor ? events.filter((e) => e.actor.includes(actor)) : events,
-        });
+      http.get("*/api/v1/tenants/acme/audit-events", ({ request }) => {
+        const url = new URL(request.url);
+        const actor = url.searchParams.get("actor");
+        const cursor = url.searchParams.get("cursor");
+        cursors.push(cursor);
+        const filtered = actor ? events.filter((e) => e.actor.includes(actor)) : events;
+        if (actor) {
+          return HttpResponse.json({ events: filtered, nextCursor: null });
+        }
+        if (cursor === "page-2") {
+          return HttpResponse.json({ events: filtered.slice(50), nextCursor: null });
+        }
+        return HttpResponse.json({ events: filtered.slice(0, 50), nextCursor: "page-2" });
       }),
     );
     const user = userEvent.setup();
     renderPage();
     expect(await screen.findByText("action.00")).toBeInTheDocument();
-    expect(screen.getByText("Page 1 of 2 (60 events)")).toBeInTheDocument();
+    expect(screen.getByText("Page 1")).toBeInTheDocument();
     expect(screen.queryByText("action.50")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Next" }));
     expect(await screen.findByText("action.50")).toBeInTheDocument();
-    expect(screen.getByText("Page 2 of 2 (60 events)")).toBeInTheDocument();
+    expect(screen.getByText("Page 2")).toBeInTheDocument();
     expect(screen.queryByText("action.00")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+    expect(cursors).toContain("page-2");
 
     await user.click(screen.getByRole("button", { name: "Previous" }));
     expect(await screen.findByText("action.00")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Next" }));
     await screen.findByText("action.50");
-    await user.type(screen.getByLabelText("Actor"), "platform-admin");
+    await user.type(screen.getByLabelText("Actor"), "platform-admin@inari.dev");
     await user.click(screen.getByRole("button", { name: "Apply" }));
     await waitFor(() => expect(screen.queryByText("action.00")).not.toBeInTheDocument());
     expect(screen.getByText("action.55")).toBeInTheDocument();
-    expect(screen.queryByText(/Page \d+ of \d+/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Page \d+/)).not.toBeInTheDocument();
+    expect(cursors[cursors.length - 1]).toBeNull();
   });
 
   it("surfaces an error when the export fails", async () => {
     const { http, HttpResponse } = await import("msw");
     mockServer.use(
-      http.get("*/api/v1/tenants/acme/audit/export", () =>
+      http.get("*/api/v1/tenants/acme/audit-events/export", () =>
         HttpResponse.json({ message: "export boom" }, { status: 500 }),
       ),
     );

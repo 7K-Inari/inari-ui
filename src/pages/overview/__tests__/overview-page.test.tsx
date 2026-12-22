@@ -259,6 +259,7 @@ describe("OverviewPage", () => {
     try {
       let instanceCalls = 0;
       let driftCalls = 0;
+      let auditCalls = 0;
       mockServer.use(
         http.get("*/api/v1/tenants/acme/instances", () => {
           instanceCalls += 1;
@@ -268,15 +269,18 @@ describe("OverviewPage", () => {
           driftCalls += 1;
           return HttpResponse.json({ driftEvents: [] });
         }),
+        http.get("*/api/v1/tenants/acme/audit-events", () => {
+          auditCalls += 1;
+          return HttpResponse.json({ events: [], nextCursor: null });
+        }),
       );
 
       renderPage();
-      // /instances is fetched once by the page (shared with resource health)
-      // plus the recent-activity card.
       await vi.waitFor(
         () => {
-          expect(instanceCalls).toBe(2);
+          expect(instanceCalls).toBe(1);
           expect(driftCalls).toBe(1);
+          expect(auditCalls).toBe(1);
         },
         { timeout: 10_000 },
       );
@@ -284,9 +288,10 @@ describe("OverviewPage", () => {
       await act(async () => {
         await vi.advanceTimersByTimeAsync(30_000);
       });
-      // The page polls at 30s; activity polls at 60s.
-      expect(instanceCalls).toBe(3);
+      // The page polls at 30s; audit activity polls independently at 60s.
+      expect(instanceCalls).toBe(2);
       expect(driftCalls).toBe(2);
+      expect(auditCalls).toBe(1);
     } finally {
       vi.useRealTimers();
     }

@@ -22,6 +22,10 @@ function tenantPath(tenant: string): string {
 }
 
 type ServerCluster = components["schemas"]["Cluster"];
+type ServerCapability = components["schemas"]["Capability"];
+type ListClustersOutputBody = components["schemas"]["ListClustersOutputBody"];
+type ClusterOutputBody = components["schemas"]["ClusterOutputBody"];
+type ListCapabilitiesOutputBody = components["schemas"]["ListCapabilitiesOutputBody"];
 export type CreateClusterRequest = components["schemas"]["CreateClusterInputBody"];
 
 // Shared health derivation used by the cluster list and the overview
@@ -61,15 +65,8 @@ function mapCluster(c: ServerCluster): ClusterDetail {
   };
 }
 
-interface ServerCapability {
-  id: string;
-  kind: string;
-  name: string;
-  group?: string;
-  version?: string;
-  managementMode: ManagementMode;
-  lastSeenAt?: string;
-  firstSeenAt?: string;
+function managementMode(value: string): ManagementMode {
+  return value === "observe" || value === "ignore" ? value : "adopt";
 }
 
 function mapCapability(c: ServerCapability): Capability {
@@ -79,7 +76,7 @@ function mapCapability(c: ServerCapability): Capability {
     name: c.name,
     group: c.group ?? "",
     version: c.version ?? "",
-    managementMode: c.managementMode,
+    managementMode: managementMode(c.managementMode),
     updatedAt: c.lastSeenAt ?? c.firstSeenAt ?? "",
   };
 }
@@ -88,7 +85,7 @@ export async function listClusters(
   token: string | undefined,
   tenant: string,
 ): Promise<ClusterSummary[]> {
-  const res = await apiFetch<{ clusters: ServerCluster[] | null }>(
+  const res = await apiFetch<ListClustersOutputBody>(
     `${tenantPath(resolveTenant(tenant))}/clusters`,
     { token },
   );
@@ -100,7 +97,7 @@ export async function getCluster(
   id: string,
   tenant?: string,
 ): Promise<ClusterDetail> {
-  const res = await apiFetch<{ cluster: ServerCluster }>(
+  const res = await apiFetch<ClusterOutputBody>(
     `${tenantPath(resolveTenant(tenant))}/clusters/${encodeURIComponent(id)}`,
     { token },
   );
@@ -112,7 +109,7 @@ export async function getCapabilities(
   id: string,
   tenant?: string,
 ): Promise<Capability[]> {
-  const res = await apiFetch<{ capabilities: ServerCapability[] | null }>(
+  const res = await apiFetch<ListCapabilitiesOutputBody>(
     `${tenantPath(resolveTenant(tenant))}/clusters/${encodeURIComponent(id)}/capabilities`,
     { token },
   );
@@ -213,7 +210,7 @@ export async function createCluster(
   body: CreateClusterRequest,
 ): Promise<CreateClusterResponse> {
   const org = resolveTenant(tenant);
-  const created = await apiFetch<{ cluster: ServerCluster }>(
+  const created = await apiFetch<ClusterOutputBody>(
     `${tenantPath(org)}/clusters`,
     { token, method: "POST", body },
   );

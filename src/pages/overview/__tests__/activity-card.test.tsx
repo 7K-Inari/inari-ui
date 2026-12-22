@@ -31,22 +31,16 @@ beforeEach(() => {
 });
 afterAll(() => mockServer.close());
 
-function serverInstance(id: string, name: string, updatedAt: string) {
+function serverAuditEvent(id: string, action: string, createdAt: string) {
   return {
     id,
-    orgId: "acme",
-    catalogItemId: "core/postgresql-aws",
-    version: "1.0.0",
-    clusterId: "cl-1",
-    resourceRef: { kind: "RDSInstance", name, namespace: "default" },
-    health: "healthy",
-    state: "Synced",
-    spec: {},
-    generation: 1,
-    managementMode: "adopt",
-    newVersionAvailable: false,
-    createdAt: updatedAt,
-    updatedAt,
+    orgId: "org:acme",
+    actor: "jane@acme.example",
+    action,
+    objectType: "instance",
+    objectId: "db",
+    payload: {},
+    createdAt,
   };
 }
 
@@ -61,14 +55,14 @@ function renderCard() {
 }
 
 describe("ActivityCard (per-tenant)", () => {
-  it("lists recent instances newest-first with a link to resources", async () => {
+  it("lists recent audit activity newest-first with a link to resources", async () => {
     mockServer.use(
-      http.get("*/api/v1/tenants/acme/instances", () =>
+      http.get("*/api/v1/tenants/acme/audit-events", () =>
         HttpResponse.json({
-          instances: [
-            serverInstance("ri-old", "old-db", "2026-09-01T00:00:00Z"),
-            serverInstance("ri-new", "new-db", "2026-09-09T00:00:00Z"),
-            serverInstance("ri-mid", "mid-db", "2026-09-05T00:00:00Z"),
+          events: [
+            serverAuditEvent("ri-old", "old-db", "2026-09-01T00:00:00Z"),
+            serverAuditEvent("ri-new", "new-db", "2026-09-09T00:00:00Z"),
+            serverAuditEvent("ri-mid", "mid-db", "2026-09-05T00:00:00Z"),
           ],
         }),
       ),
@@ -93,10 +87,10 @@ describe("ActivityCard (per-tenant)", () => {
 
   it("limits the feed to the newest 10", async () => {
     const instances = Array.from({ length: 12 }, (_, i) =>
-      serverInstance(`ri-${i}`, `db-${String(i).padStart(2, "0")}`, `2026-09-${String(i + 1).padStart(2, "0")}T00:00:00Z`),
+      serverAuditEvent(`ri-${i}`, `db-${String(i).padStart(2, "0")}`, `2026-09-${String(i + 1).padStart(2, "0")}T00:00:00Z`),
     );
     mockServer.use(
-      http.get("*/api/v1/tenants/acme/instances", () => HttpResponse.json({ instances })),
+      http.get("*/api/v1/tenants/acme/audit-events", () => HttpResponse.json({ events: instances })),
     );
 
     renderCard();
@@ -108,7 +102,7 @@ describe("ActivityCard (per-tenant)", () => {
 
   it("shows a purpose-built empty state", async () => {
     mockServer.use(
-      http.get("*/api/v1/tenants/acme/instances", () => HttpResponse.json({ instances: [] })),
+      http.get("*/api/v1/tenants/acme/audit-events", () => HttpResponse.json({ events: [] })),
     );
 
     renderCard();
@@ -117,7 +111,7 @@ describe("ActivityCard (per-tenant)", () => {
 
   it("hides the card entirely on 403", async () => {
     mockServer.use(
-      http.get("*/api/v1/tenants/acme/instances", () =>
+      http.get("*/api/v1/tenants/acme/audit-events", () =>
         HttpResponse.json({ title: "Forbidden", status: 403, detail: "denied" }, { status: 403 }),
       ),
     );
@@ -131,7 +125,7 @@ describe("ActivityCard (per-tenant)", () => {
 
   it("still shows an error with retry on non-403 failures", async () => {
     mockServer.use(
-      http.get("*/api/v1/tenants/acme/instances", () =>
+      http.get("*/api/v1/tenants/acme/audit-events", () =>
         HttpResponse.json(
           { title: "Error", status: 500, detail: "boom" },
           { status: 500 },
@@ -160,18 +154,18 @@ describe("AllTenantsHome activity section", () => {
 
   it("merges 5 per org into the newest 10 with org labels", async () => {
     mockServer.use(
-      http.get("*/api/v1/tenants/:org/instances", ({ params }) => {
+      http.get("*/api/v1/tenants/:org/audit-events", ({ params }) => {
         const org = params.org as string;
         const base = org === "acme" ? 0 : 20;
         const instances = Array.from({ length: 7 }, (_, i) => ({
-          ...serverInstance(
+          ...serverAuditEvent(
             `${org}-${i}`,
             `${org}-db-${i}`,
             `2026-09-${String(base + i + 1).padStart(2, "0")}T00:00:00Z`,
           ),
-          orgId: org,
+          orgId: `org:${org}`,
         }));
-        return HttpResponse.json({ instances });
+        return HttpResponse.json({ events: instances });
       }),
     );
 
@@ -187,12 +181,12 @@ describe("AllTenantsHome activity section", () => {
 
   it("drops orgs that return 403 instead of showing error chips", async () => {
     mockServer.use(
-      http.get("*/api/v1/tenants/globex/instances", () =>
+      http.get("*/api/v1/tenants/globex/audit-events", () =>
         HttpResponse.json({ title: "Forbidden", status: 403, detail: "denied" }, { status: 403 }),
       ),
-      http.get("*/api/v1/tenants/acme/instances", () =>
+      http.get("*/api/v1/tenants/acme/audit-events", () =>
         HttpResponse.json({
-          instances: [serverInstance("ri-1", "acme-db", "2026-09-09T00:00:00Z")],
+          events: [serverAuditEvent("ri-1", "acme-db", "2026-09-09T00:00:00Z")],
         }),
       ),
     );
@@ -205,7 +199,7 @@ describe("AllTenantsHome activity section", () => {
 
   it("hides the section entirely when every org returns 403", async () => {
     mockServer.use(
-      http.get("*/api/v1/tenants/:org/instances", () =>
+      http.get("*/api/v1/tenants/:org/audit-events", () =>
         HttpResponse.json({ title: "Forbidden", status: 403, detail: "denied" }, { status: 403 }),
       ),
     );
@@ -222,13 +216,13 @@ describe("AllTenantsHome activity section", () => {
     );
   });
 
-  it("shows the empty state when orgs load with no instances and a 403 org", async () => {
+  it("shows the empty state when orgs load with no audit events and a 403 org", async () => {
     mockServer.use(
-      http.get("*/api/v1/tenants/globex/instances", () =>
+      http.get("*/api/v1/tenants/globex/audit-events", () =>
         HttpResponse.json({ title: "Forbidden", status: 403, detail: "denied" }, { status: 403 }),
       ),
-      http.get("*/api/v1/tenants/acme/instances", () =>
-        HttpResponse.json({ instances: [] }),
+      http.get("*/api/v1/tenants/acme/audit-events", () =>
+        HttpResponse.json({ events: [] }),
       ),
     );
 

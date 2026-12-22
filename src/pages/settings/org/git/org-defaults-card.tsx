@@ -27,6 +27,7 @@ export function OrgDefaultsCard({ canWrite }: OrgDefaultsCardProps) {
   const { tenant } = useTenant();
   const [values, setValues] = React.useState<DefaultsValues>(INITIAL_VALUES);
   const [savedValues, setSavedValues] = React.useState<DefaultsValues>(INITIAL_VALUES);
+  const [config, setConfig] = React.useState<Awaited<ReturnType<typeof getGitConfig>> | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [loaded, setLoaded] = React.useState(false);
   const [editing, setEditing] = React.useState(false);
@@ -41,14 +42,16 @@ export function OrgDefaultsCard({ canWrite }: OrgDefaultsCardProps) {
         if (cancelled) return;
         const next = {
           commitPolicy: config.commitPolicy === "direct" ? "direct" : "pull_request",
-          scaffoldGitOrg: config.repo ?? "",
+          scaffoldGitOrg: config.scaffoldGitOrg ?? "",
         } satisfies DefaultsValues;
         setValues(next);
         setSavedValues(next);
+        setConfig(config);
         setLoaded(true);
       })
       .catch(() => {
         // Org defaults are optional; ignore load errors and retain the form.
+        if (!cancelled) setConfig(null);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -63,10 +66,14 @@ export function OrgDefaultsCard({ canWrite }: OrgDefaultsCardProps) {
     setError(null);
     setSaved(false);
     try {
+      if (!config) throw new Error("Git config could not be loaded");
       await putGitConfig(token, tenant, {
-        repo: submitted.scaffoldGitOrg,
+        repo: config.repo,
+        baseBranch: config.baseBranch,
         commitPolicy: submitted.commitPolicy,
+        scaffoldGitOrg: submitted.scaffoldGitOrg,
       });
+      setConfig({ ...config, ...submitted });
       setSavedValues(submitted);
       setLoaded(true);
       setEditing(false);

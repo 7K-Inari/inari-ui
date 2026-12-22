@@ -1,38 +1,9 @@
-// M3.W2: cluster addons fixtures (Feature C). Mirrors the M3W2 server
-// contract (inari-server internal/types.ClusterAddon + AddonView). Wire
-// shapes are hand-written here because the pinned OpenAPI snapshot does not
-// yet include the addons paths — see src/api/addons.ts (TODO contract-sync).
+// M3.W2: cluster addons fixtures (Feature C), using the canonical generated
+// ClusterAddon/AddonView contract consumed by the API adapter.
 
-import type { AddonDeployMode, AddonState } from "@/api/addons";
+import type { components } from "@/api/__generated__/schema";
 
-export interface MockAddon {
-  id: string;
-  orgId: string;
-  clusterId: string; // "*" for fleet (ApplicationSet) rows
-  catalogItem: string;
-  state: AddonState;
-  deployMode: AddonDeployMode;
-  repoId?: string;
-  repoPath?: string;
-  source: {
-    kind: "helm";
-    helm: { repoUrl: string; chart: string; version: string };
-  };
-  chartVersion?: string;
-  values?: Record<string, unknown>;
-  argocdApp?: string;
-  health?: string;
-  sync?: string;
-  commitSha?: string;
-  prUrl?: string;
-  pruneEnabled: boolean;
-  namespace?: string;
-  clusterSelector?: Record<string, string>;
-  discoveredMeta?: Record<string, unknown>;
-  availableVersions?: string[];
-  createdAt: string;
-  updatedAt: string;
-}
+export type MockAddon = components["schemas"]["AddonView"];
 
 export interface AddonsMockState {
   addons: Record<string, MockAddon[]>;
@@ -325,14 +296,13 @@ export function addonsForCluster(
   });
 }
 
-export interface AdoptAddonBody {
-  repoId?: string;
-  version?: string;
-  values?: Record<string, unknown>;
-  deployMode?: AddonDeployMode;
-  clusterSelector?: Record<string, string>;
-  namespace?: string;
+function discoveredNamespace(addon: MockAddon): string | undefined {
+  if (typeof addon.discoveredMeta !== "object" || addon.discoveredMeta === null) return undefined;
+  const namespace = (addon.discoveredMeta as Record<string, unknown>).namespace;
+  return typeof namespace === "string" ? namespace : undefined;
 }
+
+export type AdoptAddonBody = components["schemas"]["AdoptInputBody"];
 
 export function adoptAddonMock(
   org: string,
@@ -347,6 +317,8 @@ export function adoptAddonMock(
   );
   if (!existing) return "not_found";
   if (existing.state !== "discovered") return "already_managed";
+  const helm = existing.source.helm;
+  if (!helm) return "not_found";
   const nowIso = new Date().toISOString();
   const fleet = body.deployMode === "applicationset";
   existing.state = "managed";
@@ -355,13 +327,13 @@ export function adoptAddonMock(
   // visible on this cluster via selector matching in addonsForCluster.
   if (fleet) existing.clusterId = "*";
   existing.repoId = body.repoId || defaultRepoId;
-  existing.repoPath = `addons/${existing.source.helm.chart}`;
-  existing.chartVersion = body.version ?? existing.source.helm.version;
-  existing.source.helm.version = existing.chartVersion;
+  existing.repoPath = `addons/${helm.chart}`;
+  existing.chartVersion = body.version ?? helm.version;
+  helm.version = existing.chartVersion;
   existing.values = body.values ?? {};
   existing.argocdApp = fleet ? `inari-addonset-${existing.id}` : `inari-addon-${existing.id}`;
   existing.clusterSelector = fleet ? (body.clusterSelector ?? {}) : undefined;
-  existing.namespace = body.namespace ?? existing.discoveredMeta?.namespace as string | undefined;
+  existing.namespace = body.namespace ?? discoveredNamespace(existing);
   existing.health = "Progressing";
   existing.sync = "OutOfSync";
   // Decision 2: adopted addons register with prune OFF until a human flips it.
@@ -379,10 +351,7 @@ export function adoptAddonMock(
   return existing;
 }
 
-export interface UpdateAddonBody {
-  chartVersion?: string;
-  values?: Record<string, unknown>;
-}
+export type UpdateAddonBody = components["schemas"]["UpdateAddonInputBody"];
 
 export function updateAddonMock(
   org: string,
@@ -393,6 +362,7 @@ export function updateAddonMock(
   const row = findAddon(org, id);
   if (!row) return null;
   if (body.chartVersion !== undefined) {
+    if (!row.source.helm) return null;
     row.chartVersion = body.chartVersion;
     row.source.helm.version = body.chartVersion;
   }

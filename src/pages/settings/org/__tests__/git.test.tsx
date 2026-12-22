@@ -71,7 +71,7 @@ describe("GitSettingsPage (repo registry)", () => {
     expect(await within(card).findByText("Commit policy default", { selector: "dt" })).toHaveClass("mono-label");
     expect(within(card).getByText("Scaffold git org", { selector: "dt" })).toHaveClass("mono-label");
     expect(await within(card).findByText("pull_request")).toHaveClass("font-mono");
-    expect(within(card).getByText("acme/acme-inari-state")).toHaveClass("font-mono");
+    expect(within(card).getByText("acme-scaffolding")).toHaveClass("font-mono");
     expect(within(card).getByRole("button", { name: "Edit Defaults" })).toHaveClass("btn-ghost", "btn-sm");
   });
 
@@ -91,7 +91,7 @@ describe("GitSettingsPage (repo registry)", () => {
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     const card = (await screen.findByRole("heading", { name: "Organization defaults" })).closest<HTMLElement>(".card")!;
     expect(within(card).getByText("pull_request")).toBeInTheDocument();
-    expect(within(card).getByText("acme/acme-inari-state")).toBeInTheDocument();
+    expect(within(card).getByText("acme-scaffolding")).toBeInTheDocument();
     expect(within(card).queryByText("acme/unsaved")).not.toBeInTheDocument();
     expect(putCalls).toBe(0);
   });
@@ -114,7 +114,12 @@ describe("GitSettingsPage (repo registry)", () => {
     expect(await within(card).findByText("acme/new-state")).toBeInTheDocument();
     expect(within(card).getByText("direct")).toBeInTheDocument();
     expect(within(card).getByText("Defaults saved.")).toBeInTheDocument();
-    expect(bodies).toEqual([{ repo: "acme/new-state", commitPolicy: "direct" }]);
+    expect(bodies).toEqual([{
+      repo: "acme/acme-inari-state",
+      baseBranch: "main",
+      commitPolicy: "direct",
+      scaffoldGitOrg: "acme/new-state",
+    }]);
   });
 
   it("resets unsaved org defaults when the tenant changes", async () => {
@@ -133,6 +138,7 @@ describe("GitSettingsPage (repo registry)", () => {
           repo: "globex/globex-state",
           baseBranch: "main",
           commitPolicy: "direct",
+          scaffoldGitOrg: "globex-scaffolding",
         },
       })),
       http.put("*/api/v1/tenants/:org/git-config", () => {
@@ -158,7 +164,7 @@ describe("GitSettingsPage (repo registry)", () => {
     expect(screen.queryByDisplayValue("acme/unsaved")).not.toBeInTheDocument();
     const card = screen.getByRole("heading", { name: "Organization defaults" }).closest<HTMLElement>(".card")!;
     expect(within(card).queryByText("acme/acme-inari-state")).not.toBeInTheDocument();
-    expect(await within(card).findByText("globex/globex-state")).toBeInTheDocument();
+    expect(await within(card).findByText("globex-scaffolding")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Edit Defaults" })).toBeInTheDocument();
     expect(putCalls).toBe(0);
   });
@@ -188,7 +194,12 @@ describe("GitSettingsPage (repo registry)", () => {
       release();
     }
     expect(await screen.findByText(value)).toBeInTheDocument();
-    expect(bodies).toEqual([{ repo: value, commitPolicy: "pull_request" }]);
+    expect(bodies).toEqual([{
+      repo: "acme/acme-inari-state",
+      baseBranch: "main",
+      commitPolicy: "pull_request",
+      scaffoldGitOrg: value,
+    }]);
   });
 
   it("keeps a pending org defaults save open and surfaces its failure", async () => {
@@ -223,7 +234,7 @@ describe("GitSettingsPage (repo registry)", () => {
     renderPage();
     const heading = await screen.findByRole("heading", { name: "Organization defaults" });
     const card = heading.closest<HTMLElement>(".card")!;
-    expect(await within(card).findByText("acme/acme-inari-state")).toBeInTheDocument();
+    expect(await within(card).findByText("acme-scaffolding")).toBeInTheDocument();
     expect(within(card).queryByRole("button", { name: "Edit Defaults" })).not.toBeInTheDocument();
     expect(within(card).queryByRole("button", { name: "Save Defaults" })).not.toBeInTheDocument();
   });

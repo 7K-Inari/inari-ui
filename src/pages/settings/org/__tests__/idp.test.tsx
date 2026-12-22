@@ -144,18 +144,20 @@ describe("IdpBrokeringPage", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("edits a provider without a secret field", async () => {
+  it("edits a provider without a secret field or alias rename", async () => {
     seedProvider();
     const user = userEvent.setup();
     renderPage();
     await screen.findByText("acme-sso");
     await user.click(screen.getByRole("button", { name: "Edit" }));
     expect(screen.queryByLabelText(/Client secret/)).not.toBeInTheDocument();
-    const alias = screen.getByLabelText(/Alias/);
-    await user.clear(alias);
-    await user.type(alias, "acme-entra");
+    expect(screen.getByLabelText(/Alias/)).toBeDisabled();
+    const clientId = screen.getByLabelText(/Client ID/);
+    await user.clear(clientId);
+    await user.type(clientId, "inari-acme-next");
     await user.click(screen.getByRole("button", { name: "Save provider" }));
-    expect(await screen.findByText("acme-entra")).toBeInTheDocument();
+    expect(await screen.findByText("acme-sso")).toBeInTheDocument();
+    expect(screen.getByText("inari-acme-next")).toBeInTheDocument();
   });
 
   it("rotates the client secret after confirmation", async () => {

@@ -1,4 +1,5 @@
 import { apiFetch } from "@/api/client";
+import type { components } from "@/api/__generated__/schema";
 import { resolveTenant } from "@/tenant/current";
 
 // Extension per-user SSO sessions (W4): the console bootstraps a third-party
@@ -6,25 +7,9 @@ import { resolveTenant } from "@/tenant/current";
 // resulting material to the control plane, which stores it server-side. The
 // material is never persisted client-side.
 //
-// TODO(W1-contract): the pinned OpenAPI snapshot does not yet include the
-// extension-session paths. The wire shapes below mirror the W1 contract; after
-// `npm run sync:api -- <w1-server-version>` replace them with
-// components["schemas"][...] imports from @/api/__generated__/schema.
-
-interface WireExtensionSession {
-  extensionId: string;
-  state: string;
-  expiresAt?: string | null;
-}
-
-interface WireExtensionSessionInput {
-  sessionMaterial: string;
-  nonce: string;
-}
-
-interface WireExtensionSessionOutputBody {
-  session: WireExtensionSession;
-}
+type ServerExtensionSession = components["schemas"]["SessionStruct"];
+type ServerExtensionSessionInput = components["schemas"]["SessionInputBody"];
+type ServerExtensionSessionOutputBody = components["schemas"]["SessionOutputBody"];
 
 export interface ExtensionSessionViewModel {
   extensionId: string;
@@ -32,12 +17,11 @@ export interface ExtensionSessionViewModel {
   expiresAt: string | null;
 }
 
-export interface ExtensionSessionInput {
-  sessionMaterial: string;
-  nonce: string;
-}
+export type ExtensionSessionInput = Required<
+  Pick<ServerExtensionSessionInput, "sessionMaterial" | "nonce">
+>;
 
-function toSessionViewModel(w: WireExtensionSession): ExtensionSessionViewModel {
+function toSessionViewModel(w: ServerExtensionSession): ExtensionSessionViewModel {
   return {
     extensionId: w.extensionId,
     state: w.state,
@@ -53,11 +37,11 @@ export async function postExtensionSession(
   extensionId: string,
   input: ExtensionSessionInput,
 ): Promise<ExtensionSessionViewModel> {
-  const body: WireExtensionSessionInput = {
+  const body: ServerExtensionSessionInput = {
     sessionMaterial: input.sessionMaterial,
     nonce: input.nonce,
   };
-  const res = await apiFetch<WireExtensionSessionOutputBody>(
+  const res = await apiFetch<ServerExtensionSessionOutputBody>(
     `/tenants/${encodeURIComponent(resolveTenant(tenant))}/extensions/${encodeURIComponent(extensionId)}/session`,
     { token, method: "POST", body },
   );

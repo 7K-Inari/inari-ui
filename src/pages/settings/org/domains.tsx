@@ -46,9 +46,10 @@ export function OrgDomainsPage() {
   };
 
   const save = async (next: string[], fallback: string) => {
+    if (!provider) return false;
     setActionError(null);
     try {
-      await putDomainHints(token, tenant, next);
+      await putDomainHints(token, tenant, provider.alias, next);
       refetch();
       return true;
     } catch (err) {

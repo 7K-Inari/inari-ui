@@ -11,18 +11,15 @@
 // precondition proves server -> PVC -> daemon end to end. (Skipped when
 // GIT_URL is unset — the legacy kind local loop has no daemon.)
 //
-// As dev-admin in tenant "E2E Org" (slug e2e-org): point the org's git
-// config at a NEW unique state repo (e2e-org/e2e-<runId>-*-state) through
-// Settings → Git, save, then poll GET /api/v1/tenants/{org}/git-config
-// (helpers/api.ts) until the server reports the new value. The config is
-// SHARED, so the spec restores the original values through the same UI path
-// before it exits (spec independence — see README rule 4).
+// As dev-admin in tenant "E2E Org" (slug e2e-org): set a NEW unique
+// scaffoldGitOrg through Settings → Git, save, then poll
+// GET /api/v1/tenants/{org}/git-config (helpers/api.ts) until the server
+// reports the new value while the configured state repo stays unchanged. The
+// config is SHARED, so the spec restores the original values through the same
+// UI path before it exits (spec independence — see README rule 4).
 //
-// The NEW repo's on-disk materialization is deliberately NOT asserted:
-// SetGitConfig only upserts the config row (the local provider's EnsureRepo
-// runs lazily on the next materializing action), so a ls-remote poll on it
-// would be flaky by construction. Repo materialization is the seed's
-// write-path proof (scripts/e2e/seed).
+// scaffoldGitOrg is an owner/default used by later scaffold runs, not a new
+// state-repo name. No repository materialization is asserted for this field.
 
 import { expect, test } from "../../fixtures/failure-dump";
 
@@ -34,12 +31,13 @@ import { poll } from "../../helpers/poll";
 import { AppShellPage } from "../../pages/app-shell.page";
 import { GitConfigSettingsPage } from "../../pages/settings/git-config.page";
 
-const NEW_REPO = `${TENANT_SLUG}/${uniqueName("state")}`;
+const NEW_SCAFFOLD_GIT_ORG = uniqueName("scaffold");
 
 interface TenantGitConfig {
   repo: string;
   baseBranch?: string;
   commitPolicy?: string;
+  scaffoldGitOrg?: string;
 }
 
 test("git config write path persists via the local provider @p1 @settings", async ({
@@ -78,12 +76,12 @@ test("git config write path persists via the local provider @p1 @settings", asyn
 
   // --- mutate through the UI ---
   await git.editDefaults();
-  await poll(async () => expect(git.repoInput()).toHaveValue(original!.repo), {
+  await poll(async () => expect(git.scaffoldGitOrgInput()).toHaveValue(original!.scaffoldGitOrg ?? ""), {
     timeout: 20_000,
     interval: 1_000,
-    message: "git form loaded with current repo",
+    message: "git form loaded with current scaffold owner",
   });
-  await git.setRepo(NEW_REPO);
+  await git.setScaffoldGitOrg(NEW_SCAFFOLD_GIT_ORG);
   await git.save();
   await poll(async () => expect(git.savedMessage()).toBeVisible(), {
     timeout: 20_000,
@@ -91,19 +89,20 @@ test("git config write path persists via the local provider @p1 @settings", asyn
     message: "git config save confirmation",
   });
 
-  // --- persisted (settings writes may propagate asynchronously — poll) ---
+  // --- persisted without changing the configured state repo ---
   await poll(
     async () => {
       const cfg = await readConfig();
-      expect(cfg?.repo).toBe(NEW_REPO);
+      expect(cfg?.scaffoldGitOrg).toBe(NEW_SCAFFOLD_GIT_ORG);
+      expect(cfg?.repo).toBe(original!.repo);
     },
-    { timeout: 30_000, interval: 2_000, message: "git config persisted via API" },
+    { timeout: 30_000, interval: 2_000, message: "scaffold owner persisted via API" },
   );
 
   // --- restore the original config through the same UI path (shared org) ---
   // Saving returns the card to its read-only view, so enter edit mode again.
   await git.editDefaults();
-  await git.setRepo(original!.repo);
+  await git.setScaffoldGitOrg(original!.scaffoldGitOrg ?? "");
   await git.save();
   // The second save resets `saved` on submit, then unmounts the edit form and
   // returns to the read-only card. Require the success text and Edit Defaults.
@@ -117,6 +116,7 @@ test("git config write path persists via the local provider @p1 @settings", asyn
   await poll(
     async () => {
       const cfg = await readConfig();
+      expect(cfg?.scaffoldGitOrg ?? "").toBe(original!.scaffoldGitOrg ?? "");
       expect(cfg?.repo).toBe(original!.repo);
     },
     { timeout: 30_000, interval: 2_000, message: "git config restored via API" },

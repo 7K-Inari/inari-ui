@@ -53,7 +53,7 @@ export function InstancesTab({ cluster }: { cluster: ClusterDetail }) {
 export function AuditTab({ cluster }: { cluster: ClusterDetail }) {
   const { tenant } = useTenant();
   const { data: events, loading, error } = useAsyncResource(
-    (authToken) => listAuditEvents(authToken, tenant, { objectType: "cluster" }),
+    (authToken) => listAuditEvents(authToken, tenant, { objectType: "cluster", limit: 100 }),
     [cluster.id, tenant],
   );
   const clusterEvents = (events ?? []).filter(

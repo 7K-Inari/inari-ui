@@ -183,13 +183,6 @@ function ExtensionPageRoute() {
   return <ExtensionPageHost context={context} />;
 }
 
-// Legacy RBAC/member/team settings routes redirect into the Access console
-// (M1.W1 Phase A consolidation).
-function TenantAccessRedirect({ tab }: { tab: string }) {
-  const { tenant } = useParams();
-  return <Navigate to={`/${tenant}/access/${tab}`} replace />;
-}
-
 // Catch-all redirects must be tenant-absolute: a relative Navigate under a
 // "*" route appends to the unmatched path and loops ("/x/overview/overview/…").
 function TenantCatchAll({ to }: { to: string }) {
@@ -252,8 +245,6 @@ export function AppRoutes() {
           <Route path="settings" element={<SettingsLayout />}>
             <Route index element={<Navigate to="org/git" replace />} />
             <Route path="org" element={<OrgProfilePage />} />
-            <Route path="org/members" element={<TenantAccessRedirect tab="members" />} />
-            <Route path="org/teams" element={<TenantAccessRedirect tab="teams" />} />
             <Route path="org/git" element={<GitSettingsPage />} />
             <Route path="org/git/new" element={<GitOpsRepoNewPage />} />
             <Route path="org/git-connections" element={<GitConnectionsPage />} />
@@ -262,7 +253,6 @@ export function AppRoutes() {
             <Route path="notifications" element={<NotificationsPage />} />
             <Route path="identity/clients" element={<OidcClientsPage />} />
             <Route path="identity/scopes" element={<OidcScopesPage />} />
-            <Route path="identity/rbac" element={<TenantAccessRedirect tab="teams" />} />
             <Route path="policies/packs" element={<PolicyPacksPage />} />
             <Route path="policies/exemptions" element={<ExemptionsPage />} />
             <Route path="policies/compliance" element={<CompliancePage />} />

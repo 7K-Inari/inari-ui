@@ -12,6 +12,13 @@ type PolicyAssignment = components["schemas"]["PolicyAssignment"];
 type Exemption = components["schemas"]["Exemption"];
 type Policy = components["schemas"]["Policy"];
 type PolicyDecision = components["schemas"]["PolicyDecision"];
+type ListPacksOutputBody = components["schemas"]["ListPacksOutputBody"];
+type PackOutputBody = components["schemas"]["PackOutputBody"];
+type AssignPackOutputBody = components["schemas"]["AssignPackOutputBody"];
+type ListExemptionsOutputBody = components["schemas"]["ListExemptionsOutputBody"];
+type ExemptionOutputBody = components["schemas"]["ExemptionOutputBody"];
+type ListPoliciesOutputBody = components["schemas"]["ListPoliciesOutputBody"];
+type EvaluateOutputBody = components["schemas"]["EvaluateOutputBody"];
 
 export type CreatePackRequest = components["schemas"]["CreatePackInputBody"];
 export type AssignPackRequest = components["schemas"]["AssignPackInputBody"];
@@ -29,7 +36,7 @@ export async function listPolicyPacks(
   token: string | undefined,
   tenant: string,
 ): Promise<PolicyPack[]> {
-  const res = await apiFetch<{ packs: PolicyPack[] | null }>(
+  const res = await apiFetch<ListPacksOutputBody>(
     `${tenantPath(tenant)}/policy-packs`,
     { token },
   );
@@ -41,7 +48,7 @@ export async function createPolicyPack(
   tenant: string,
   body: CreatePackRequest,
 ): Promise<PolicyPack> {
-  const res = await apiFetch<{ pack: PolicyPack }>(
+  const res = await apiFetch<PackOutputBody>(
     `${tenantPath(tenant)}/policy-packs`,
     { token, method: "POST", body },
   );
@@ -54,7 +61,7 @@ export async function assignPolicyPack(
   packId: string,
   body: AssignPackRequest,
 ): Promise<PolicyAssignment> {
-  const res = await apiFetch<{ assignment: PolicyAssignment }>(
+  const res = await apiFetch<AssignPackOutputBody>(
     `${tenantPath(tenant)}/policy-packs/${encodeURIComponent(packId)}/assign`,
     { token, method: "POST", body },
   );
@@ -79,7 +86,7 @@ export async function listExemptions(
   token: string | undefined,
   tenant: string,
 ): Promise<Exemption[]> {
-  const res = await apiFetch<{ exemptions: Exemption[] | null }>(
+  const res = await apiFetch<ListExemptionsOutputBody>(
     `${tenantPath(tenant)}/exemptions`,
     { token },
   );
@@ -91,7 +98,7 @@ export async function requestExemption(
   tenant: string,
   body: RequestExemptionRequest,
 ): Promise<Exemption> {
-  const res = await apiFetch<{ exemption: Exemption }>(
+  const res = await apiFetch<ExemptionOutputBody>(
     `${tenantPath(tenant)}/exemptions`,
     { token, method: "POST", body },
   );
@@ -104,7 +111,7 @@ export async function decideExemption(
   id: string,
   body: DecideExemptionRequest,
 ): Promise<Exemption> {
-  const res = await apiFetch<{ exemption: Exemption }>(
+  const res = await apiFetch<ExemptionOutputBody>(
     `${tenantPath(tenant)}/exemptions/${encodeURIComponent(id)}/decide`,
     { token, method: "POST", body },
   );
@@ -117,7 +124,7 @@ export async function listPolicies(
   token: string | undefined,
   tenant: string,
 ): Promise<Policy[]> {
-  const res = await apiFetch<{ policies: Policy[] | null }>(
+  const res = await apiFetch<ListPoliciesOutputBody>(
     `${tenantPath(tenant)}/policies`,
     { token },
   );
@@ -129,7 +136,7 @@ export async function evaluatePolicies(
   tenant: string,
   body: EvaluatePoliciesRequest,
 ): Promise<PolicyDecision> {
-  const res = await apiFetch<{ decision: PolicyDecision }>(
+  const res = await apiFetch<EvaluateOutputBody>(
     `${tenantPath(tenant)}/policies/evaluate`,
     { token, method: "POST", body },
   );
@@ -137,8 +144,9 @@ export async function evaluatePolicies(
 }
 
 // ---- catalog visibility (tenant overlay) ----
-// TODO(contract-sync): proposed huma shapes not yet in the pinned contract
-// (1.6.0); swap for generated schemas after npm run sync:api.
+// TODO(contract-gap): the current visibility view model is semantically
+// different from generated OrgVisibilityEntry. Its dedicated migration is
+// tracked separately; do not cast the generated shape into this UI model.
 
 export interface CatalogVisibilityRule {
   itemId: string;
@@ -173,8 +181,9 @@ export async function putCatalogVisibility(
 }
 
 // ---- approvals configuration (M6.W3) ----
-// TODO(contract-sync): proposed huma shapes not yet in the pinned contract;
-// swap for generated schemas after npm run sync:api.
+// TODO(contract-gap): the current approval form is semantically different from
+// generated ConfigOutputBody/ApprovalConfig. Its dedicated migration is tracked
+// separately; preserve this behavior and do not cast the generated shape.
 
 export interface ApprovalThreshold {
   action: string;

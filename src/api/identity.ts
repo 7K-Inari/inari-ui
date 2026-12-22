@@ -1,4 +1,5 @@
 import { apiFetch } from "@/api/client";
+import type { components } from "@/api/__generated__/schema";
 import { resolveTenant } from "@/tenant/current";
 
 // Identity settings REST surface (inari-server, huma). Shapes match the
@@ -23,18 +24,39 @@ export interface OidcScope {
   scopes: string[];
 }
 
-export interface OidcClientInput {
-  name: string;
-  type: OidcClientType;
-  audiences: string[];
-  scopes: string[];
-  redirectUris: string[];
-}
+type CreateIdentityClientInputBody = components["schemas"]["CreateIdentityClientInputBody"];
+type UpdateIdentityClientInputBody = components["schemas"]["UpdateIdentityClientInputBody"];
+type PutClientScopesInputBody = components["schemas"]["PutClientScopesInputBody"];
+type ServerIdentityClient = components["schemas"]["IdentityClient"];
+type ListIdentityClientsOutputBody = components["schemas"]["ListIdentityClientsOutputBody"];
+type CreateIdentityClientOutputBody = components["schemas"]["CreateIdentityClientOutputBody"];
+type IdentityClientOutputBody = components["schemas"]["IdentityClientOutputBody"];
+type RotateSecretOutputBody = components["schemas"]["RotateSecretOutputBody"];
+type ListIdentityScopesOutputBody = components["schemas"]["ListIdentityScopesOutputBody"];
+
+export type OidcClientInput = Pick<CreateIdentityClientInputBody, "name" | "type"> & {
+  audiences: NonNullable<CreateIdentityClientInputBody["audiences"]>;
+  scopes: NonNullable<CreateIdentityClientInputBody["scopes"]>;
+  redirectUris: NonNullable<CreateIdentityClientInputBody["redirectUris"]>;
+};
 
 // One-time secret: returned only on create/rotate, never retrievable again.
 export interface ClientSecret {
   clientId: string;
   secret: string;
+}
+
+function toOidcClient(client: ServerIdentityClient): OidcClient {
+  return {
+    clientId: client.clientId,
+    name: client.name,
+    type: client.type === "public" ? "public" : "service",
+    audiences: client.audiences ?? [],
+    scopes: client.scopes ?? [],
+    redirectUris: client.redirectUris ?? [],
+    status: client.status === "active" ? "active" : "disabled",
+    createdAt: client.createdAt,
+  };
 }
 
 function tenantPath(tenant: string): string {
@@ -45,11 +67,11 @@ export async function listOidcClients(
   token: string | undefined,
   tenant: string,
 ): Promise<OidcClient[]> {
-  const res = await apiFetch<{ clients: OidcClient[] | null }>(
+  const res = await apiFetch<ListIdentityClientsOutputBody>(
     `${tenantPath(tenant)}/identity/clients`,
     { token },
   );
-  return res.clients ?? [];
+  return (res.clients ?? []).map(toOidcClient);
 }
 
 export async function createOidcClient(
@@ -57,12 +79,12 @@ export async function createOidcClient(
   tenant: string,
   body: OidcClientInput,
 ): Promise<{ client: OidcClient; secret: ClientSecret | null }> {
-  const res = await apiFetch<{ client: OidcClient; secret?: string }>(
+  const res = await apiFetch<CreateIdentityClientOutputBody>(
     `${tenantPath(tenant)}/identity/clients`,
-    { token, method: "POST", body },
+    { token, method: "POST", body: body satisfies CreateIdentityClientInputBody },
   );
   return {
-    client: res.client,
+    client: toOidcClient(res.client),
     secret: res.secret ? { clientId: res.client.clientId, secret: res.secret } : null,
   };
 }
@@ -73,20 +95,17 @@ export async function updateOidcClient(
   clientId: string,
   body: OidcClientInput,
 ): Promise<OidcClient> {
-  const res = await apiFetch<{ client: OidcClient }>(
+  const updateBody: UpdateIdentityClientInputBody = {
+    name: body.name,
+    audiences: body.audiences,
+    scopes: body.scopes,
+    redirectUris: body.redirectUris,
+  };
+  const res = await apiFetch<IdentityClientOutputBody>(
     `${tenantPath(tenant)}/identity/clients/${encodeURIComponent(clientId)}`,
-    {
-      token,
-      method: "PATCH",
-      body: {
-        name: body.name,
-        audiences: body.audiences,
-        scopes: body.scopes,
-        redirectUris: body.redirectUris,
-      },
-    },
+    { token, method: "PATCH", body: updateBody },
   );
-  return res.client;
+  return toOidcClient(res.client);
 }
 
 export async function deleteOidcClient(
@@ -105,7 +124,7 @@ export async function rotateClientSecret(
   tenant: string,
   clientId: string,
 ): Promise<ClientSecret> {
-  const res = await apiFetch<{ secret: string }>(
+  const res = await apiFetch<RotateSecretOutputBody>(
     `${tenantPath(tenant)}/identity/clients/${encodeURIComponent(clientId)}/secret:rotate`,
     { token, method: "POST" },
   );
@@ -116,11 +135,14 @@ export async function listOidcScopes(
   token: string | undefined,
   tenant: string,
 ): Promise<OidcScope[]> {
-  const res = await apiFetch<{ scopes: OidcScope[] | null }>(
+  const res = await apiFetch<ListIdentityScopesOutputBody>(
     `${tenantPath(tenant)}/identity/scopes`,
     { token },
   );
-  return res.scopes ?? [];
+  return (res.scopes ?? []).map((scope) => ({
+    audience: scope.audience,
+    scopes: scope.scopes ?? [],
+  }));
 }
 
 export async function putClientScopes(
@@ -129,11 +151,12 @@ export async function putClientScopes(
   clientId: string,
   scopes: string[],
 ): Promise<OidcClient> {
-  const res = await apiFetch<{ client: OidcClient }>(
+  const body: PutClientScopesInputBody = { scopes };
+  const res = await apiFetch<IdentityClientOutputBody>(
     `${tenantPath(tenant)}/identity/clients/${encodeURIComponent(clientId)}/scopes`,
-    { token, method: "PUT", body: { scopes } },
+    { token, method: "PUT", body },
   );
-  return res.client;
+  return toOidcClient(res.client);
 }
 
 export interface CanonicalItemID {

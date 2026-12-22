@@ -262,6 +262,7 @@ function seedState(): PolicyMockState {
         repo: "acme/acme-inari-state",
         baseBranch: "main",
         commitPolicy: "pull_request",
+        scaffoldGitOrg: "acme-scaffolding",
       },
     },
     nextEvaluateDecision: null,
@@ -623,6 +624,7 @@ export function setGitConfigMock(
     repo: body.repo,
     baseBranch: body.baseBranch ?? "main",
     commitPolicy: body.commitPolicy,
+    scaffoldGitOrg: body.scaffoldGitOrg,
   };
   state.gitConfigs[org] = config;
   return config;
@@ -1217,17 +1219,6 @@ export function putIdpProviderMock(
   return provider;
 }
 
-export function rotateIdpSecretMock(
-  org: string,
-  clientSecret: string,
-): OidcProvider | null {
-  const provider = state.idpProviders[org];
-  if (!provider || !clientSecret) return null;
-  // The secret is write-only: rotation leaves no readable trace on the
-  // provider projection.
-  return provider;
-}
-
 export function deleteIdpProviderMock(org: string): boolean {
   const provider = state.idpProviders[org];
   if (!provider) return false;
@@ -1246,18 +1237,6 @@ export function domainClaimConflict(
     if (claimant && claimant !== org) return d;
   }
   return null;
-}
-
-export function putDomainHintsMock(
-  org: string,
-  domainHints: string[],
-): OidcProvider | null {
-  const provider = state.idpProviders[org];
-  if (!provider) return null;
-  for (const d of provider.domainHints ?? []) delete state.claimedDomains[d];
-  provider.domainHints = domainHints;
-  for (const d of domainHints) state.claimedDomains[d] = org;
-  return provider;
 }
 
 

@@ -1,8 +1,7 @@
 import { Download } from "lucide-react";
 import * as React from "react";
 
-import type { paths } from "@/api/__generated__/schema";
-import { exportAuditEvents, listAuditEvents } from "@/api/audit";
+import { exportAuditEvents, listAuditEventsPage } from "@/api/audit";
 import type { AuditEvent, AuditFilters } from "@/api/audit";
 import { useAsyncResource } from "@/api/hooks";
 import { useAuth } from "@/auth/auth-context";
@@ -12,12 +11,15 @@ import { useTenant } from "@/tenant/tenant-context";
 import { LoadingState } from "@/components/loading";
 import { PageHeader } from "@/components/page-header";
 
-type AuditListQuery = paths["/api/v1/tenants/{org}/audit"]["get"]["parameters"]["query"];
-
 const EMPTY_FILTERS: AuditFilters = {};
-const PAGE_SIZE: NonNullable<NonNullable<AuditListQuery>["limit"]> = 50;
+const PAGE_SIZE = 50;
 
 export function AuditLogPage() {
+  const { tenant } = useTenant();
+  return <AuditLogPageContent key={tenant} />;
+}
+
+function AuditLogPageContent() {
   const { tenant } = useTenant();
   const { token } = useAuth();
   const [draft, setDraft] = React.useState<AuditFilters>(EMPTY_FILTERS);
@@ -25,19 +27,26 @@ export function AuditLogPage() {
   const [exporting, setExporting] = React.useState(false);
   const [exportError, setExportError] = React.useState<string | null>(null);
   const [page, setPage] = React.useState(0);
+  const [cursorHistory, setCursorHistory] = React.useState<Array<string | undefined>>([undefined]);
+  const cursor = cursorHistory[page];
 
-  const { data: events, loading, error } = useAsyncResource(
-    (t) => listAuditEvents(t, tenant, filters),
-    [tenant, filters],
+  const { data: pageData, loading, error } = useAsyncResource(
+    (t) => listAuditEventsPage(t, tenant, { ...filters, limit: PAGE_SIZE, cursor }),
+    [tenant, filters, cursor],
   );
 
-  function apply() {
+  function resetPagination() {
     setPage(0);
+    setCursorHistory([undefined]);
+  }
+
+  function apply() {
+    resetPagination();
     setFilters({ ...draft });
   }
 
   function reset() {
-    setPage(0);
+    resetPagination();
     setDraft(EMPTY_FILTERS);
     setFilters(EMPTY_FILTERS);
   }
@@ -64,10 +73,18 @@ export function AuditLogPage() {
     }
   }
 
-  const items = events ?? [];
-  const pageCount = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
-  const currentPage = Math.min(page, pageCount - 1);
-  const pageItems = items.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
+  const items = pageData?.events ?? [];
+  const nextCursor = pageData?.nextCursor;
+
+  function nextPage() {
+    if (!nextCursor) return;
+    setCursorHistory((current) => {
+      const next = current.slice(0, page + 1);
+      next[page + 1] = nextCursor;
+      return next;
+    });
+    setPage((current) => current + 1);
+  }
 
   return (
     <div className="space-y-4">
@@ -150,11 +167,11 @@ export function AuditLogPage() {
         </Card>
       )}
 
-      {!error && loading && !events && (
+      {!error && loading && !pageData && (
         <LoadingState label="Loading audit events…" />
       )}
 
-      {!error && events && items.length === 0 && (
+      {!error && pageData && items.length === 0 && (
         <Card>
           <div className="card-body">
             No audit events match these filters.
@@ -162,7 +179,7 @@ export function AuditLogPage() {
         </Card>
       )}
 
-      {pageItems.length > 0 && (
+      {items.length > 0 && (
         <DataTable<AuditEvent>
           columns={[
             {
@@ -185,30 +202,28 @@ export function AuditLogPage() {
             },
             { key: "detail", label: "Detail" },
           ]}
-          rows={pageItems}
+          rows={items}
           rowKey="id"
         />
       )}
 
-      {items.length > PAGE_SIZE && (
+      {(page > 0 || nextCursor) && (
         <div className="flex items-center justify-between text-sm u-muted">
-          <span>
-            Page {currentPage + 1} of {pageCount} ({items.length} events)
-          </span>
+          <span>Page {page + 1}</span>
           <div className="flex gap-2">
             <Button
               size="sm"
               variant="secondary"
-              disabled={currentPage === 0}
-              onClick={() => setPage((p) => Math.max(0, p - 1))}
+              disabled={page === 0}
+              onClick={() => setPage((current) => Math.max(0, current - 1))}
             >
               Previous
             </Button>
             <Button
               size="sm"
               variant="secondary"
-              disabled={currentPage >= pageCount - 1}
-              onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
+              disabled={!nextCursor}
+              onClick={nextPage}
             >
               Next
             </Button>

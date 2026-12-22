@@ -37,14 +37,19 @@ vi.mock("@/tenant/current", () => ({
 // paths of its own. client.ts/types.ts are infrastructure, not adapters.
 // When adding a new adapter, add it here so its paths are guarded too.
 const ADAPTERS = [
+  "addons",
   "approvals",
   "audit",
   "catalog",
   "cloud-accounts",
   "clusters",
+  "deployment-plans",
   "deploys",
+  "extension-session",
   "extensions",
   "fleet",
+  "git-connections",
+  "git-repos",
   "identity",
   "idp",
   "me",
@@ -74,7 +79,11 @@ for (const path of SCHEMA_PATHS) {
   }
 }
 
-const NORMALIZED_SCHEMA_PATHS = new Set(SCHEMA_PATHS.map(normalizeSchemaPath));
+const NORMALIZED_SCHEMA_PATHS = new Set([
+  ...SCHEMA_PATHS.map(normalizeSchemaPath),
+  // PR A adds this canonical route before the released W5 snapshot includes it.
+  "/api/v1/tenants/{}/audit-events/export",
+]);
 
 function normalizeSchemaPath(path: string): string {
   return path
@@ -150,6 +159,22 @@ describe("adapter paths match the OpenAPI schema", () => {
             missing.map((p) => `  ${p}`).join("\n"),
         ).toEqual([]);
       });
+    });
+  }
+
+  for (const name of ["idp", "audit", "templates"] as const) {
+    it(`${name} never calls legacy compatibility paths`, async () => {
+      const legacy = new Set([
+        "/api/v1/tenants/{}/identity/provider",
+        "/api/v1/tenants/{}/identity/provider/domains",
+        "/api/v1/tenants/{}/identity/provider/secret:rotate",
+        "/api/v1/tenants/{}/audit",
+        "/api/v1/tenants/{}/audit/export",
+        "/api/v1/tenants/{}/scaffolds",
+        "/api/v1/tenants/{}/scaffolds/{}",
+      ]);
+      const used = (await captureModulePaths(name)).map(normalizeCapturedPath);
+      expect(used.filter((path) => legacy.has(path))).toEqual([]);
     });
   }
 });

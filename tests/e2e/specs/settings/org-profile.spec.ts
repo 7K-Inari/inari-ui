@@ -26,9 +26,9 @@ const NEW_NAME = uniqueName("org");
 interface AuditEvent {
   action: string;
   objectType: string;
-  objectName: string;
-  detail: string;
-  at: string;
+  objectId: string;
+  payload?: unknown;
+  createdAt: string;
 }
 
 /** Boot the console as dev-admin and land on Settings → Profile. */
@@ -82,10 +82,10 @@ test("org display name write path persists and is audited @p1 @settings", async 
   await poll(
     async () => {
       const body = await api.get<{ events?: AuditEvent[] | null }>(
-        `/api/v1/tenants/${TENANT_SLUG}/audit`,
+        `/api/v1/tenants/${TENANT_SLUG}/audit-events`,
       );
       const hit = (body.events ?? []).find((e) =>
-        [e.action, e.objectType, e.objectName, e.detail].join(" ").includes(NEW_NAME),
+        [e.action, e.objectType, e.objectId, JSON.stringify(e.payload)].join(" ").includes(NEW_NAME),
       );
       expect(hit, `audit event mentioning ${NEW_NAME}`).toBeTruthy();
     },

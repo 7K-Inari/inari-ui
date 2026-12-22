@@ -1,6 +1,6 @@
 import type { CloudAccount } from "@/api/cloud-accounts";
 import type { ApprovalRequest } from "@/api/approvals";
-import type { AuditEvent } from "@/api/audit";
+import type { components } from "@/api/__generated__/schema";
 import type { RbacMatrix } from "@/api/rbac";
 import type { TenantPlatformResource } from "@/api/platform";
 import type { CreateZoneRequest, TenantZone, ZoneStep, ZoneStepName } from "@/api/zones";
@@ -8,10 +8,12 @@ import type { CreateZoneRequest, TenantZone, ZoneStep, ZoneStepName } from "@/ap
 const now = Date.now();
 const iso = (ms: number) => new Date(ms).toISOString();
 
+type ServerAuditEvent = components["schemas"]["AuditEvent"];
+
 interface M3State {
   accounts: CloudAccount[];
   approvals: ApprovalRequest[];
-  audit: AuditEvent[];
+  audit: ServerAuditEvent[];
   rbac: Record<string, { groupPath: string; clusterRole: string }[]>;
   platformResources: TenantPlatformResource[];
   zones: TenantZone[];
@@ -136,43 +138,43 @@ function seedState(): M3State {
     audit: [
       {
         id: "ae-1",
-        tenant: "acme",
+        orgId: "org:acme",
         actor: "jane@acme.example",
         action: "deploy.create",
         objectType: "instance",
-        objectName: "pg-orders",
-        detail: "Requested postgresql-aws 16.3 (pending approval)",
-        at: iso(now - 7_200_000),
+        objectId: "pg-orders",
+        payload: { detail: "Requested postgresql-aws 16.3 (pending approval)" },
+        createdAt: iso(now - 7_200_000),
       },
       {
         id: "ae-2",
-        tenant: "acme",
+        orgId: "org:acme",
         actor: "platform-admin@inari.dev",
         action: "approval.decide",
         objectType: "approval",
-        objectName: "ap-2",
-        detail: "Approved zone vend acme-analytics",
-        at: iso(now - 86_400_000),
+        objectId: "ap-2",
+        payload: { detail: "Approved zone vend acme-analytics" },
+        createdAt: iso(now - 86_400_000),
       },
       {
         id: "ae-3",
-        tenant: "acme",
+        orgId: "org:acme",
         actor: "me@inari.dev",
         action: "cloud-account.validate",
         objectType: "cloud-account",
-        objectName: "acme-prod",
-        detail: "Dry-run AssumeRole succeeded",
-        at: iso(now - 3_600_000),
+        objectId: "acme-prod",
+        payload: { detail: "Dry-run AssumeRole succeeded" },
+        createdAt: iso(now - 3_600_000),
       },
       {
         id: "ae-4",
-        tenant: "globex",
+        orgId: "org:globex",
         actor: "ops@globex.example",
         action: "cluster.register",
         objectType: "cluster",
-        objectName: "gke-staging",
-        detail: "Cluster registered",
-        at: iso(now - 7 * 86_400_000),
+        objectId: "gke-staging",
+        payload: { detail: "Cluster registered" },
+        createdAt: iso(now - 7 * 86_400_000),
       },
     ],
     rbac: {
@@ -416,25 +418,46 @@ export interface AuditQuery {
   objectType?: string;
   from?: string;
   to?: string;
+  limit?: number;
+  cursor?: string;
 }
 
-export function listAuditFor(tenant: string, q: AuditQuery): AuditEvent[] {
-  return state.audit.filter((e) => {
-    if (e.tenant !== tenant && tenant !== "all") return false;
-    if (q.actor && !e.actor.includes(q.actor)) return false;
-    if (q.action && e.action !== q.action) return false;
-    if (q.objectType && e.objectType !== q.objectType) return false;
-    if (q.from && e.at < q.from) return false;
-    if (q.to && e.at > q.to) return false;
-    return true;
+export function listAuditFor(tenant: string, q: AuditQuery): ServerAuditEvent[] {
+  const orgID = tenant === "all" ? null : `org:${tenant}`;
+  return state.audit
+    .filter((e) => {
+      if (orgID && e.orgId !== orgID) return false;
+      if (q.actor && e.actor !== q.actor) return false;
+      if (q.action && e.action !== q.action) return false;
+      if (q.objectType && e.objectType !== q.objectType) return false;
+      if (q.from && e.createdAt < q.from) return false;
+      if (q.to && e.createdAt > q.to) return false;
+      return true;
+    })
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id));
+}
+
+export function auditPageFor(tenant: string, q: AuditQuery): {
+  events: ServerAuditEvent[];
+  nextCursor: string | null;
+} {
+  const all = listAuditFor(tenant, q);
+  const limit = q.limit && q.limit > 0 && q.limit <= 500 ? q.limit : 100;
+  const start = q.cursor ? all.findIndex((event) => event.id === q.cursor) + 1 : 0;
+  const events = all.slice(start, start + limit);
+  const hasNext = start + limit < all.length;
+  return {
+    events,
+    nextCursor: hasNext && events.length > 0 ? events[events.length - 1].id : null,
+  };
+}
+
+export function auditCsv(tenant: string, events: ServerAuditEvent[]): string {
+  const rows = events.map((e) => {
+    const detail = e.payload == null ? "" : (JSON.stringify(e.payload) ?? "");
+    return [e.id, tenant, e.actor, e.action, e.objectType, e.objectId, `"${detail.replaceAll('"', '""')}"`, e.createdAt].join(",");
   });
-}
-
-export function auditCsv(events: AuditEvent[]): string {
-  const rows = events.map((e) =>
-    [e.at, e.tenant, e.actor, e.action, e.objectType, e.objectName, `"${e.detail.replaceAll('"', '""')}"`].join(","),
-  );
-  return ["at,tenant,actor,action,objectType,objectName,detail", ...rows].join("\n");
+  return ["id,tenant,actor,action,objectType,objectName,detail,at", ...rows].join("\n");
 }
 
 // ---- platform ----
