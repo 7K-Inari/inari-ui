@@ -199,6 +199,12 @@ type DecideExemptionInputBody =
   components["schemas"]["DecideExemptionInputBody"];
 type EvaluateInputBody = components["schemas"]["EvaluateInputBody"];
 type GitConfigInputBody = components["schemas"]["GitConfigInputBody"];
+type ApprovalConfig = components["schemas"]["ApprovalConfig"];
+type ApprovalThreshold = components["schemas"]["ApprovalThreshold"];
+type ApproverGroup = components["schemas"]["ApproverGroup"];
+type AutoApproveRule = components["schemas"]["AutoApproveRule"];
+type UpdateConfigInputBody = components["schemas"]["UpdateConfigInputBody"];
+type OrgVisibilityInputBody = components["schemas"]["OrgVisibilityInputBody"];
 
 // Handlers mirror the real inari-server REST surface: tenant slug in the
 // path (/api/v1/tenants/{org}/...) and wrapped response envelopes
@@ -421,6 +427,125 @@ function verificationPolicyMock() {
 
 function humaError(status: number, detail: string) {
   return HttpResponse.json({ title: "Error", status, detail }, { status });
+}
+
+function mockRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function mockOnlyKeys(record: Record<string, unknown>, allowed: string[]): boolean {
+  return Object.keys(record).every((key) => allowed.includes(key));
+}
+
+function mockPathParam(value: string | readonly string[] | undefined): string | null {
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+function mockApprovalPolicy(value: unknown): boolean {
+  return value === "auto" || value === "peer" || value === "platform-admin";
+}
+
+function mockApprovalTTL(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    /^(?:\d+(?:\.\d+)?(?:ns|us|µs|μs|ms|s|m|h))+$/.test(value) &&
+    /[1-9]/.test(value)
+  );
+}
+
+function mockApprovalThreshold(value: unknown): value is ApprovalThreshold {
+  if (!mockRecord(value) || !mockOnlyKeys(value, ["kind", "gt", "policy"])) return false;
+  return (
+    typeof value.kind === "string" &&
+    value.kind.length > 0 &&
+    typeof value.gt === "number" &&
+    Number.isFinite(value.gt) &&
+    value.gt >= 0 &&
+    mockApprovalPolicy(value.policy)
+  );
+}
+
+function mockApproverGroup(value: unknown): value is ApproverGroup {
+  if (!mockRecord(value) || !mockOnlyKeys(value, ["name", "subjects"])) return false;
+  return (
+    typeof value.name === "string" &&
+    value.name.length > 0 &&
+    Array.isArray(value.subjects) &&
+    value.subjects.length > 0 &&
+    value.subjects.every((subject) => typeof subject === "string")
+  );
+}
+
+function mockAutoApproveRule(value: unknown): value is AutoApproveRule {
+  if (!mockRecord(value) || !mockOnlyKeys(value, ["kind", "itemIds"])) return false;
+  return (
+    typeof value.kind === "string" &&
+    value.kind.length > 0 &&
+    Array.isArray(value.itemIds) &&
+    value.itemIds.length > 0 &&
+    value.itemIds.every((itemId) => typeof itemId === "string")
+  );
+}
+
+function mockOptionalList<T>(
+  value: unknown,
+  guard: (candidate: unknown) => candidate is T,
+): boolean {
+  return value === undefined || value === null || (Array.isArray(value) && value.every(guard));
+}
+
+function mockApprovalConfig(value: unknown): value is ApprovalConfig {
+  if (
+    !mockRecord(value) ||
+    !mockOnlyKeys(value, ["defaultPolicy", "approvalTtl", "thresholds", "approverGroups", "autoApprove"])
+  ) {
+    return false;
+  }
+  return (
+    mockApprovalPolicy(value.defaultPolicy) &&
+    mockApprovalTTL(value.approvalTtl) &&
+    mockOptionalList(value.thresholds, mockApprovalThreshold) &&
+    mockOptionalList(value.approverGroups, mockApproverGroup) &&
+    mockOptionalList(value.autoApprove, mockAutoApproveRule)
+  );
+}
+
+function mockUpdateConfigInput(value: unknown): value is UpdateConfigInputBody {
+  return (
+    mockRecord(value) &&
+    mockOnlyKeys(value, ["config"]) &&
+    mockApprovalConfig(value.config)
+  );
+}
+
+function mockVisibilityInput(value: unknown): value is OrgVisibilityInputBody {
+  return (
+    mockRecord(value) &&
+    mockOnlyKeys(value, ["visible"]) &&
+    typeof value.visible === "boolean"
+  );
+}
+
+async function mockPutVisibility(
+  orgValue: string | readonly string[] | undefined,
+  itemId: string | null,
+  request: Request,
+) {
+  const org = mockPathParam(orgValue);
+  if (!org || !getOrgMock(org)) return humaError(404, "organization not found");
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return humaError(422, "validation failed (invalid JSON body)");
+  }
+  if (!mockVisibilityInput(body) || !itemId) {
+    return humaError(422, "validation failed (visible must be a boolean)");
+  }
+  if (!putVisibilityMock(org, itemId, body.visible)) {
+    return humaError(404, "catalog item not found");
+  }
+  return new HttpResponse(null, { status: 204 });
 }
 
 export const handlers = [
@@ -1935,25 +2060,26 @@ export const handlers = [
     return new HttpResponse(null, { status: 204 });
   }),
 
-  // ---- M6.W2: catalog visibility overlay (proposed routes) ----
-  http.get(`${BASE}/catalog-visibility`, ({ params }) =>
-    HttpResponse.json({ rules: visibilityFor(params.org as string) }),
-  ),
-
-  http.put(`${BASE}/catalog-visibility/:item`, async ({ params, request }) => {
-    const body = (await request.json()) as { visible?: boolean };
-    if (typeof body.visible !== "boolean") {
-      return humaError(422, "validation failed (visible must be a boolean)");
-    }
-    if (!getOrgMock(params.org as string))
-      return humaError(404, "organization not found");
-    putVisibilityMock(
-      params.org as string,
-      params.item as string,
-      body.visible,
-    );
-    return new HttpResponse(null, { status: 204 });
+  // ---- M6.W2: canonical catalog visibility overlay ----
+  http.get(`${BASE}/catalog-visibility`, ({ params }) => {
+    const org = mockPathParam(params.org);
+    if (!org || !getOrgMock(org)) return humaError(404, "organization not found");
+    return HttpResponse.json({ items: visibilityFor(org) });
   }),
+
+  http.put(`${BASE}/catalog-visibility/:source/:name`, ({ params, request }) => {
+    const source = mockPathParam(params.source);
+    const name = mockPathParam(params.name);
+    return mockPutVisibility(
+      params.org,
+      source && name ? `${source}/${name}` : null,
+      request,
+    );
+  }),
+
+  http.put(`${BASE}/catalog-visibility/:item`, ({ params, request }) =>
+    mockPutVisibility(params.org, mockPathParam(params.item), request),
+  ),
 
   // ---- M6.W3: identity — OIDC clients (proposed routes) ----
   http.get(`${BASE}/identity/clients`, ({ params }) =>
@@ -2111,30 +2237,26 @@ export const handlers = [
     },
   ),
 
-  // ---- M6.W3: approvals configuration (proposed routes) ----
-  http.get(`${BASE}/approval-config`, ({ params }) =>
-    HttpResponse.json({ config: approvalConfigFor(params.org as string) }),
-  ),
+  // ---- M6.W3: canonical approvals configuration ----
+  http.get(`${BASE}/approval-config`, ({ params }) => {
+    const org = mockPathParam(params.org);
+    if (!org || !getOrgMock(org)) return humaError(404, "organization not found");
+    return HttpResponse.json(approvalConfigFor(org));
+  }),
 
   http.put(`${BASE}/approval-config`, async ({ params, request }) => {
-    const body = (await request.json()) as {
-      thresholds?: { action: string; approvalsRequired: number }[];
-      approverGroups?: string[];
-      autoApproveRules?: { action: string; condition: string }[];
-    };
-    if (!body.thresholds || !body.approverGroups || !body.autoApproveRules) {
-      return humaError(
-        422,
-        "validation failed (thresholds, approverGroups, autoApproveRules are required)",
-      );
+    const org = mockPathParam(params.org);
+    if (!org || !getOrgMock(org)) return humaError(404, "organization not found");
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return humaError(422, "validation failed (invalid JSON body)");
     }
-    return HttpResponse.json({
-      config: putApprovalConfigMock(params.org as string, {
-        thresholds: body.thresholds,
-        approverGroups: body.approverGroups,
-        autoApproveRules: body.autoApproveRules,
-      }),
-    });
+    if (!mockUpdateConfigInput(body)) {
+      return humaError(422, "validation failed (invalid canonical approval config)");
+    }
+    return HttpResponse.json(putApprovalConfigMock(org, body.config));
   }),
 
   // ---- M6.W4: ESO secret-store registry ----

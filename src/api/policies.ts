@@ -1,5 +1,6 @@
 import { apiFetch } from "@/api/client";
 import type { components } from "@/api/__generated__/schema";
+import { parseCanonicalItemID } from "@/api/identity";
 import { resolveTenant } from "@/tenant/current";
 
 // Policy governance REST surface (inari-server, huma): policy packs,
@@ -144,28 +145,20 @@ export async function evaluatePolicies(
 }
 
 // ---- catalog visibility (tenant overlay) ----
-// TODO(contract-gap): the current visibility view model is semantically
-// different from generated OrgVisibilityEntry. Its dedicated migration is
-// tracked separately; do not cast the generated shape into this UI model.
 
-export interface CatalogVisibilityRule {
-  itemId: string;
-  itemName: string;
-  visible: boolean;
-  updatedBy: string;
-  /** Format: date-time */
-  updatedAt: string;
-}
+export type ListOrgVisibilityOutputBody = components["schemas"]["ListOrgVisibilityOutputBody"];
+export type OrgVisibilityEntry = components["schemas"]["OrgVisibilityEntry"];
+export type OrgVisibilityInputBody = components["schemas"]["OrgVisibilityInputBody"];
 
 export async function listCatalogVisibility(
   token: string | undefined,
   tenant: string,
-): Promise<CatalogVisibilityRule[]> {
-  const res = await apiFetch<{ rules: CatalogVisibilityRule[] | null }>(
+): Promise<OrgVisibilityEntry[]> {
+  const res = await apiFetch<ListOrgVisibilityOutputBody>(
     `${tenantPath(tenant)}/catalog-visibility`,
     { token },
   );
-  return res.rules ?? [];
+  return res.items ?? [];
 }
 
 export async function putCatalogVisibility(
@@ -174,56 +167,44 @@ export async function putCatalogVisibility(
   itemId: string,
   visible: boolean,
 ): Promise<void> {
+  const canonical = parseCanonicalItemID(itemId);
+  const itemPath = canonical
+    ? `${encodeURIComponent(canonical.source)}/${encodeURIComponent(canonical.name)}`
+    : encodeURIComponent(itemId);
+  const body: OrgVisibilityInputBody = { visible };
   await apiFetch<unknown>(
-    `${tenantPath(tenant)}/catalog-visibility/${encodeURIComponent(itemId)}`,
-    { token, method: "PUT", body: { visible } },
+    `${tenantPath(tenant)}/catalog-visibility/${itemPath}`,
+    { token, method: "PUT", body },
   );
 }
 
-// ---- approvals configuration (M6.W3) ----
-// TODO(contract-gap): the current approval form is semantically different from
-// generated ConfigOutputBody/ApprovalConfig. Its dedicated migration is tracked
-// separately; preserve this behavior and do not cast the generated shape.
+// ---- approvals configuration ----
 
-export interface ApprovalThreshold {
-  action: string;
-  approvalsRequired: number;
-}
-
-export interface AutoApproveRule {
-  action: string;
-  condition: string;
-}
-
-export interface ApprovalConfig {
-  orgId: string;
-  thresholds: ApprovalThreshold[];
-  approverGroups: string[];
-  autoApproveRules: AutoApproveRule[];
-  updatedBy: string;
-  /** Format: date-time */
-  updatedAt: string;
-}
+export type ConfigOutputBody = components["schemas"]["ConfigOutputBody"];
+export type UpdateConfigInputBody = components["schemas"]["UpdateConfigInputBody"];
+export type ApprovalConfig = components["schemas"]["ApprovalConfig"];
+export type ApprovalThreshold = components["schemas"]["ApprovalThreshold"];
+export type ApproverGroup = components["schemas"]["ApproverGroup"];
+export type AutoApproveRule = components["schemas"]["AutoApproveRule"];
 
 export async function getApprovalConfig(
   token: string | undefined,
   tenant: string,
-): Promise<ApprovalConfig> {
-  const res = await apiFetch<{ config: ApprovalConfig }>(
+): Promise<ConfigOutputBody> {
+  return apiFetch<ConfigOutputBody>(
     `${tenantPath(tenant)}/approval-config`,
     { token },
   );
-  return res.config;
 }
 
 export async function putApprovalConfig(
   token: string | undefined,
   tenant: string,
-  body: Pick<ApprovalConfig, "thresholds" | "approverGroups" | "autoApproveRules">,
-): Promise<ApprovalConfig> {
-  const res = await apiFetch<{ config: ApprovalConfig }>(
+  config: ApprovalConfig,
+): Promise<ConfigOutputBody> {
+  const body: UpdateConfigInputBody = { config };
+  return apiFetch<ConfigOutputBody>(
     `${tenantPath(tenant)}/approval-config`,
     { token, method: "PUT", body },
   );
-  return res.config;
 }
