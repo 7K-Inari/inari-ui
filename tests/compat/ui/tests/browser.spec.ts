@@ -8,9 +8,11 @@ async function expectReady(page: Page) {
 
 async function expectNoContractSlots(page: Page, mode: 'missing' | 'incompatible') {
   await page.goto(`/acme/catalog?${mode}=1`);
+  await page.waitForLoadState('networkidle');
   await expect(page.locator('[data-inari-slot^="contract-"]')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Contract', exact: true })).toHaveCount(0);
   await page.goto(`/acme/ext/contract?${mode}=1`);
+  await page.waitForLoadState('networkidle');
   await expect(page.locator('[data-inari-slot="contract-page"]')).toHaveCount(0);
 }
 
