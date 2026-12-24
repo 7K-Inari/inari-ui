@@ -1,5 +1,26 @@
 # Changelog
 
+## [2.3.0](https://github.com/7K-Inari/inari-ui/compare/v2.2.2...v2.3.0) (2026-12-24)
+
+
+### Features
+
+* **ui:** canonicalize approval and visibility settings ([#286](https://github.com/7K-Inari/inari-ui/issues/286)) ([ec90074](https://github.com/7K-Inari/inari-ui/commit/ec90074455d9204687676f8eb8015ef72fc26d9c))
+* **ui:** require extension contract declarations ([#285](https://github.com/7K-Inari/inari-ui/issues/285)) ([cd9352d](https://github.com/7K-Inari/inari-ui/commit/cd9352de9fc9b60a02041e0bce343cc7b99dd8e9))
+
+
+### Bug Fixes
+
+* **ui:** enforce current React hook rules ([35caa43](https://github.com/7K-Inari/inari-ui/commit/35caa43fa8512cc16d3e3e7b59debf376cd42889))
+* **ui:** enforce current React hook rules ([7ea92db](https://github.com/7K-Inari/inari-ui/commit/7ea92dbda6ba77fc691170a48079916d017fb3af))
+* **ui:** preserve identity-scoped UI state ([3694b2c](https://github.com/7K-Inari/inari-ui/commit/3694b2caf1dd8aae00d9494b8200235f06c649d3))
+* **ui:** preserve settled loading when disabled ([ae22fb7](https://github.com/7K-Inari/inari-ui/commit/ae22fb7389d9563632f2007c25bc5f3c3635ab70))
+
+
+### Code Refactoring
+
+* **ui:** use canonical REST consumers and generated contracts ([#280](https://github.com/7K-Inari/inari-ui/issues/280)) ([c22443b](https://github.com/7K-Inari/inari-ui/commit/c22443bca65c3a4e166ad547045372412c407d09))
+
 ## [2.2.2](https://github.com/7K-Inari/inari-ui/compare/v2.2.1...v2.2.2) (2026-12-17)
 
 
