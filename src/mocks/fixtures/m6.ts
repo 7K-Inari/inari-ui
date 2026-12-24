@@ -5,7 +5,6 @@ import type {
   OidcProvider,
   OidcProviderInput,
 } from "@/api/idp";
-import type { ApprovalConfig } from "@/api/policies";
 import type {
   CreateSecretStoreInput,
   SecretStore,
@@ -24,6 +23,9 @@ type CreatePackRequest = components["schemas"]["CreatePackInputBody"];
 type RequestExemptionRequest =
   components["schemas"]["RequestExemptionInputBody"];
 type GitConfigRequest = components["schemas"]["GitConfigInputBody"];
+type ApprovalConfig = components["schemas"]["ApprovalConfig"];
+type ConfigOutputBody = components["schemas"]["ConfigOutputBody"];
+type OrgVisibilityEntry = components["schemas"]["OrgVisibilityEntry"];
 
 export type Organization = components["schemas"]["Organization"];
 export type Team = components["schemas"]["Team"];
@@ -34,15 +36,8 @@ export type Permission = components["schemas"]["Permission"];
 export type RegistrationToken = components["schemas"]["RegistrationToken"];
 
 // M6.W2: proposed wire shapes for routes not yet in the pinned contract
-// (org PATCH, org-wide members, team CRUD, catalog visibility, token
-// list/revoke). Swap for generated types after contract sync.
-export interface CatalogVisibilityRule {
-  itemId: string;
-  itemName: string;
-  visible: boolean;
-  updatedBy: string;
-  updatedAt: string;
-}
+// (org PATCH, org-wide members, team CRUD, token list/revoke). Swap for
+// generated types after contract sync.
 
 // Slice-1 settings mocks: policy packs, exemptions, compliance policies,
 // and tenant git config. Fixtures speak the huma wire shapes directly, so
@@ -70,10 +65,10 @@ export interface PolicyMockState {
   tenantCapabilities: Record<string, Record<string, boolean>>;
   teams: Record<string, Team[]>;
   teamMembers: Record<string, MemberView[]>;
-  visibility: Record<string, CatalogVisibilityRule[]>;
+  visibility: Record<string, OrgVisibilityEntry[]>;
   registrationTokens: Record<string, RegistrationToken[]>;
   oidcClients: Record<string, OidcClient[]>;
-  approvalConfigs: Record<string, ApprovalConfig>;
+  approvalConfigs: Record<string, ConfigOutputBody>;
   secretStores: Record<string, SecretStore[]>;
   idpProviders: Record<string, OidcProvider>;
   notificationEndpoints: Record<string, NotificationEndpoint[]>;
@@ -343,18 +338,36 @@ function seedState(): PolicyMockState {
     visibility: {
       acme: [
         {
-          itemId: "postgres",
-          itemName: "PostgreSQL",
+          itemId: "core/postgres-aws",
+          name: "postgres-aws",
+          displayName: "PostgreSQL",
           visible: true,
-          updatedBy: "pe@inari.dev",
-          updatedAt: iso(now - 3 * 86_400_000),
+          orgHidden: false,
+          platformHidden: false,
         },
         {
           itemId: "redis",
-          itemName: "Redis",
+          name: "redis",
+          displayName: "Redis",
           visible: false,
-          updatedBy: "pe@inari.dev",
-          updatedAt: iso(now - 2 * 86_400_000),
+          orgHidden: true,
+          platformHidden: false,
+        },
+        {
+          itemId: "core/platform-secrets",
+          name: "platform-secrets",
+          displayName: "Platform secrets",
+          visible: false,
+          orgHidden: false,
+          platformHidden: true,
+        },
+        {
+          itemId: "component:both-hidden",
+          name: "both-hidden",
+          displayName: "",
+          visible: false,
+          orgHidden: true,
+          platformHidden: true,
         },
       ],
       globex: [],
@@ -387,15 +400,22 @@ function seedState(): PolicyMockState {
     },
     approvalConfigs: {
       acme: {
-        orgId: "acme",
-        thresholds: [
-          { action: "deploy", approvalsRequired: 1 },
-          { action: "zone-decommission", approvalsRequired: 2 },
-        ],
-        approverGroups: ["tenant-acme/platform-team"],
-        autoApproveRules: [{ action: "deploy", condition: "env == 'dev'" }],
-        updatedBy: "pe@inari.dev",
+        orgId: "org:acme",
         updatedAt: iso(now - 4 * 86_400_000),
+        config: {
+          defaultPolicy: "peer",
+          approvalTtl: "48h",
+          thresholds: [
+            { kind: "cost", gt: 1000, policy: "platform-admin" },
+            { kind: "risk", gt: 7, policy: "peer" },
+          ],
+          approverGroups: [
+            { name: "sre", subjects: ["user:a", "user:b"] },
+          ],
+          autoApprove: [
+            { kind: "catalog_item", itemIds: ["item-dev", "item-sandbox"] },
+          ],
+        },
       },
     },
     secretStores: {
@@ -950,7 +970,7 @@ export function tenantCapabilitiesProjection(): Record<
   );
 }
 
-export function visibilityFor(org: string): CatalogVisibilityRule[] {
+export function visibilityFor(org: string): OrgVisibilityEntry[] {
   return state.visibility[org] ?? [];
 }
 
@@ -958,24 +978,12 @@ export function putVisibilityMock(
   org: string,
   itemId: string,
   visible: boolean,
-): CatalogVisibilityRule {
-  const rules = (state.visibility[org] ??= []);
-  const existing = rules.find((r) => r.itemId === itemId);
-  if (existing) {
-    existing.visible = visible;
-    existing.updatedBy = "me@inari.dev";
-    existing.updatedAt = new Date().toISOString();
-    return existing;
-  }
-  const rule: CatalogVisibilityRule = {
-    itemId,
-    itemName: itemId,
-    visible,
-    updatedBy: "me@inari.dev",
-    updatedAt: new Date().toISOString(),
-  };
-  rules.push(rule);
-  return rule;
+): OrgVisibilityEntry | null {
+  const existing = visibilityFor(org).find((entry) => entry.itemId === itemId);
+  if (!existing) return null;
+  existing.orgHidden = !visible;
+  existing.visible = visible && !existing.platformHidden;
+  return existing;
 }
 
 export function registrationTokensFor(clusterId: string): RegistrationToken[] {
@@ -1078,36 +1086,27 @@ export function putClientScopesMock(
   return client;
 }
 
-export function approvalConfigFor(org: string): ApprovalConfig {
+export function approvalConfigFor(org: string): ConfigOutputBody {
   return (
     state.approvalConfigs[org] ?? {
-      orgId: org,
-      thresholds: [],
-      approverGroups: [],
-      autoApproveRules: [],
-      updatedBy: "",
-      updatedAt: new Date(now).toISOString(),
+      orgId: `org:${org}`,
+      config: { defaultPolicy: "auto", approvalTtl: "168h0m0s" },
+      updatedAt: null,
     }
   );
 }
 
 export function putApprovalConfigMock(
   org: string,
-  body: Pick<
-    ApprovalConfig,
-    "thresholds" | "approverGroups" | "autoApproveRules"
-  >,
-): ApprovalConfig {
-  const config: ApprovalConfig = {
-    orgId: org,
-    thresholds: body.thresholds ?? [],
-    approverGroups: body.approverGroups ?? [],
-    autoApproveRules: body.autoApproveRules ?? [],
-    updatedBy: "me@inari.dev",
+  config: ApprovalConfig,
+): ConfigOutputBody {
+  const record: ConfigOutputBody = {
+    orgId: `org:${org}`,
+    config,
     updatedAt: new Date().toISOString(),
   };
-  state.approvalConfigs[org] = config;
-  return config;
+  state.approvalConfigs[org] = record;
+  return record;
 }
 
 // ---- M6.W4: ESO secret-store registry ----
