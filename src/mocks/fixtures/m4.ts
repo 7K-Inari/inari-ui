@@ -150,15 +150,19 @@ export const m4MockControl = {
 
 export function listUiExtensionMocks(): UiExtensionRemoteViewModel[] {
   if (import.meta.env.VITE_COMPAT_FIXTURE === "true") {
-    const incompatible = window.location.search.includes("incompatible");
+    const query = new URLSearchParams(window.location.search);
+    const incompatible = query.has("incompatible");
+    const missing = query.has("missing");
     return [{
       ...contractRemote,
-      contracts: {
-        ui: {
-          hostApi: incompatible ? "inari.ui.v2" : "inari.ui.v1",
-          sdk: ">=0.1.8 <2.0.0",
-        },
-      },
+      contracts: missing
+        ? undefined
+        : {
+            ui: {
+              hostApi: incompatible ? "inari.ui.v2" : "inari.ui.v1",
+              sdk: ">=0.1.8 <2.0.0",
+            },
+          },
     }];
   }
   return state.uiExtensions.map((e) => ({ ...e }));
@@ -167,11 +171,13 @@ export function listUiExtensionMocks(): UiExtensionRemoteViewModel[] {
 export function addUiExtensionMock(input: {
   name: string;
   remoteEntryUrl: string;
+  contracts?: UiExtensionRemoteViewModel["contracts"];
 }): UiExtensionRemoteViewModel {
   const remote: UiExtensionRemoteViewModel = {
     name: input.name,
     version: "0.0.0",
     remoteEntryUrl: input.remoteEntryUrl,
+    contracts: input.contracts,
     slots: [],
     enabled: true,
   };

@@ -1,7 +1,7 @@
 import { http, HttpResponse } from "msw";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
-import { exportAuditEvents, listAuditEvents } from "@/api/audit";
+import { exportAuditEvents, listAuditEvents, listAuditEventsPage } from "@/api/audit";
 import { mockServer } from "@/mocks/server";
 
 beforeAll(() => mockServer.listen({ onUnhandledFrame: "error" }));
@@ -53,6 +53,22 @@ describe("audit api", () => {
     for (const [name, value] of Object.entries(filters)) {
       expect(search.get(name)).toBe(value);
     }
+  });
+
+  it("forwards keyset options and returns the canonical next cursor", async () => {
+    let search = new URLSearchParams();
+    mockServer.use(
+      http.get("*/api/v1/tenants/:org/audit-events", ({ request }) => {
+        search = new URL(request.url).searchParams;
+        return HttpResponse.json({ events: [], nextCursor: "next-cursor" });
+      }),
+    );
+
+    await expect(
+      listAuditEventsPage("tok", "acme", { limit: 25, cursor: "current-cursor" }),
+    ).resolves.toEqual({ events: [], nextCursor: "next-cursor" });
+    expect(search.get("limit")).toBe("25");
+    expect(search.get("cursor")).toBe("current-cursor");
   });
 
   it("returns an empty view-model list for a null canonical events field", async () => {

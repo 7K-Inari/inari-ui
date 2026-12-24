@@ -18,6 +18,7 @@ function seedState(): AddonsMockState {
   const managedCertManager: MockAddon = {
     id: "addon-cert-manager",
     orgId: "acme",
+    scope: "cluster",
     clusterId: "cl-kind-dev",
     catalogItem: "cat-cert-manager",
     state: "managed",
@@ -48,6 +49,7 @@ function seedState(): AddonsMockState {
   const managedExternalSecrets: MockAddon = {
     id: "addon-external-secrets",
     orgId: "acme",
+    scope: "cluster",
     clusterId: "cl-kind-dev",
     catalogItem: "cat-external-secrets",
     state: "managed",
@@ -78,6 +80,7 @@ function seedState(): AddonsMockState {
   const managedExternalDns: MockAddon = {
     id: "addon-external-dns",
     orgId: "acme",
+    scope: "cluster",
     clusterId: "cl-kind-dev",
     catalogItem: "cat-external-dns",
     state: "managed",
@@ -108,6 +111,7 @@ function seedState(): AddonsMockState {
   const fleetArgocd: MockAddon = {
     id: "addon-argocd",
     orgId: "acme",
+    scope: "fleet",
     clusterId: "*",
     catalogItem: "cat-argocd",
     state: "managed",
@@ -138,6 +142,7 @@ function seedState(): AddonsMockState {
   const failedIstio: MockAddon = {
     id: "addon-istio",
     orgId: "acme",
+    scope: "cluster",
     clusterId: "cl-kind-dev",
     catalogItem: "cat-istio",
     state: "update_failed",
@@ -164,6 +169,7 @@ function seedState(): AddonsMockState {
   const fleetMonitoring: MockAddon = {
     id: "addon-monitoring",
     orgId: "acme",
+    scope: "fleet",
     clusterId: "*",
     catalogItem: "cat-monitoring-stack",
     state: "managed",
@@ -194,6 +200,7 @@ function seedState(): AddonsMockState {
   const discoveredMetricsServer: MockAddon = {
     id: "addon-disc-metrics-server",
     orgId: "acme",
+    scope: "cluster",
     clusterId: "cl-kind-dev",
     catalogItem: "cat-metrics-server",
     state: "discovered",
@@ -220,6 +227,7 @@ function seedState(): AddonsMockState {
   const discoveredIngress: MockAddon = {
     id: "addon-disc-ingress-nginx",
     orgId: "acme",
+    scope: "cluster",
     clusterId: "cl-kind-dev",
     catalogItem: "cat-ingress-nginx",
     state: "discovered",
@@ -326,6 +334,7 @@ export function adoptAddonMock(
   // Fleet-wide adoptions become "*" rows (plan §6 data model); they stay
   // visible on this cluster via selector matching in addonsForCluster.
   if (fleet) existing.clusterId = "*";
+  existing.scope = fleet ? "fleet" : "cluster";
   existing.repoId = body.repoId || defaultRepoId;
   existing.repoPath = `addons/${helm.chart}`;
   existing.chartVersion = body.version ?? helm.version;

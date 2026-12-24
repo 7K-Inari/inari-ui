@@ -103,6 +103,8 @@ components:
           type: string
         repoPath:
           type: string
+        scope:
+          type: string
         source:
           $ref: "#/components/schemas/SourceDescriptor"
         state:
@@ -116,6 +118,7 @@ components:
       required:
         - id
         - orgId
+        - scope
         - clusterId
         - catalogItem
         - state
@@ -984,6 +987,8 @@ components:
           type: string
         repoPath:
           type: string
+        scope:
+          type: string
         source:
           $ref: "#/components/schemas/SourceDescriptor"
         state:
@@ -997,6 +1002,7 @@ components:
       required:
         - id
         - orgId
+        - scope
         - clusterId
         - catalogItem
         - state
@@ -1657,46 +1663,6 @@ components:
           $ref: "#/components/schemas/RunView"
       required:
         - run
-      type: object
-    CreateScaffoldInputBody:
-      additionalProperties: false
-      properties:
-        $schema:
-          description: A URL to the JSON Schema for this object.
-          examples:
-            - https://example.com/schemas/CreateScaffoldInputBody.json
-          format: uri
-          readOnly: true
-          type: string
-        name:
-          description: Component name; becomes the run display name
-          type: string
-        parameters:
-          additionalProperties: {}
-          description: Wizard answers, validated against the template schema
-          type: object
-        templateId:
-          description: Catalog item ID (or name) of the template
-          type: string
-      required:
-        - templateId
-        - name
-        - parameters
-      type: object
-    CreateScaffoldOutputBody:
-      additionalProperties: false
-      properties:
-        $schema:
-          description: A URL to the JSON Schema for this object.
-          examples:
-            - https://example.com/schemas/CreateScaffoldOutputBody.json
-          format: uri
-          readOnly: true
-          type: string
-        scaffold:
-          $ref: "#/components/schemas/ScaffoldView"
-      required:
-        - scaffold
       type: object
     CreateTeamInputBody:
       additionalProperties: false
@@ -2650,21 +2616,6 @@ components:
       required:
         - run
       type: object
-    GetScaffoldOutputBody:
-      additionalProperties: false
-      properties:
-        $schema:
-          description: A URL to the JSON Schema for this object.
-          examples:
-            - https://example.com/schemas/GetScaffoldOutputBody.json
-          format: uri
-          readOnly: true
-          type: string
-        scaffold:
-          $ref: "#/components/schemas/ScaffoldView"
-      required:
-        - scaffold
-      type: object
     GetTemplateOutputBody:
       additionalProperties: false
       properties:
@@ -3303,25 +3254,6 @@ components:
       required:
         - addons
       type: object
-    ListAuditUIOutputBody:
-      additionalProperties: false
-      properties:
-        $schema:
-          description: A URL to the JSON Schema for this object.
-          examples:
-            - https://example.com/schemas/ListAuditUIOutputBody.json
-          format: uri
-          readOnly: true
-          type: string
-        events:
-          items:
-            $ref: "#/components/schemas/UiAuditEvent"
-          type:
-            - array
-            - "null"
-      required:
-        - events
-      type: object
     ListBrokeredIdPsOutputBody:
       additionalProperties: false
       properties:
@@ -3501,6 +3433,8 @@ components:
           type:
             - array
             - "null"
+        nextCursor:
+          type: string
       required:
         - events
       type: object
@@ -4999,21 +4933,6 @@ components:
         - targetVersion
         - targetDigest
       type: object
-    ProviderCompatOutputBody:
-      additionalProperties: false
-      properties:
-        $schema:
-          description: A URL to the JSON Schema for this object.
-          examples:
-            - https://example.com/schemas/ProviderCompatOutputBody.json
-          format: uri
-          readOnly: true
-          type: string
-        provider:
-          $ref: "#/components/schemas/BrokeredIdP"
-      required:
-        - provider
-      type: object
     ProviderDescriptor:
       additionalProperties: false
       properties:
@@ -5111,62 +5030,6 @@ components:
           type: string
       required:
         - roleId
-      type: object
-    PutProviderCompatInputBody:
-      additionalProperties: false
-      properties:
-        $schema:
-          description: A URL to the JSON Schema for this object.
-          examples:
-            - https://example.com/schemas/PutProviderCompatInputBody.json
-          format: uri
-          readOnly: true
-          type: string
-        alias:
-          maxLength: 63
-          minLength: 1
-          pattern: ^[a-z0-9][a-z0-9-]*$
-          type: string
-        claimMapping:
-          $ref: "#/components/schemas/ClaimMappingInput"
-        clientId:
-          minLength: 1
-          type: string
-        clientSecret:
-          description: "Write-only: required on create, rotates on update when set"
-          type: string
-        domainHints:
-          items:
-            type: string
-          type:
-            - array
-            - "null"
-        issuerUrl:
-          minLength: 1
-          type: string
-      required:
-        - alias
-        - issuerUrl
-        - clientId
-      type: object
-    PutProviderDomainsInputBody:
-      additionalProperties: false
-      properties:
-        $schema:
-          description: A URL to the JSON Schema for this object.
-          examples:
-            - https://example.com/schemas/PutProviderDomainsInputBody.json
-          format: uri
-          readOnly: true
-          type: string
-        domainHints:
-          items:
-            type: string
-          type:
-            - array
-            - "null"
-      required:
-        - domainHints
       type: object
     PutRBACMappingsInputBody:
       additionalProperties: false
@@ -6015,22 +5878,6 @@ components:
       required:
         - credentials
       type: object
-    RotateProviderSecretInputBody:
-      additionalProperties: false
-      properties:
-        $schema:
-          description: A URL to the JSON Schema for this object.
-          examples:
-            - https://example.com/schemas/RotateProviderSecretInputBody.json
-          format: uri
-          readOnly: true
-          type: string
-        clientSecret:
-          minLength: 1
-          type: string
-      required:
-        - clientSecret
-      type: object
     RotateSecretOutputBody:
       additionalProperties: false
       properties:
@@ -6303,69 +6150,6 @@ components:
         - suiteDigest
         - profile
         - result
-      type: object
-    ScaffoldOutputs:
-      additionalProperties: false
-      properties:
-        catalogItemId:
-          type:
-            - string
-            - "null"
-        pipelineUrl:
-          type:
-            - string
-            - "null"
-        repoUrl:
-          type:
-            - string
-            - "null"
-      required:
-        - repoUrl
-        - pipelineUrl
-        - catalogItemId
-      type: object
-    ScaffoldView:
-      additionalProperties: false
-      properties:
-        artifactDigest:
-          type: string
-        createdAt:
-          format: date-time
-          type: string
-        id:
-          type: string
-        message:
-          type:
-            - string
-            - "null"
-        name:
-          type: string
-        outputs:
-          $ref: "#/components/schemas/ScaffoldOutputs"
-        phase:
-          type: string
-        sourceId:
-          type: string
-        templateId:
-          type: string
-        templateName:
-          type: string
-        tenant:
-          type: string
-        trustTier:
-          type: string
-        unsigned:
-          type: boolean
-      required:
-        - id
-        - templateId
-        - templateName
-        - name
-        - tenant
-        - phase
-        - message
-        - outputs
-        - createdAt
       type: object
     SecretRef:
       additionalProperties: false
@@ -6918,8 +6702,6 @@ components:
           $ref: "#/components/schemas/ArtifactDescriptor"
         environment:
           type: string
-        legacyNonProductionException:
-          type: boolean
         profile:
           type: string
         sourceId:
@@ -6976,8 +6758,6 @@ components:
           type: integer
         id:
           type: string
-        legacyNonProductionException:
-          type: boolean
         maxActive:
           format: int64
           type: integer
@@ -7123,8 +6903,6 @@ components:
           type: string
         id:
           type: string
-        legacyException:
-          type: boolean
         orgId:
           type: string
         sourceFingerprint:
@@ -7875,35 +7653,6 @@ components:
         - sdk
         - hostApi
       type: object
-    UiAuditEvent:
-      additionalProperties: false
-      properties:
-        action:
-          type: string
-        actor:
-          type: string
-        at:
-          type: string
-        detail:
-          type: string
-        id:
-          type: string
-        objectName:
-          type: string
-        objectType:
-          type: string
-        tenant:
-          type: string
-      required:
-        - id
-        - tenant
-        - actor
-        - action
-        - objectType
-        - objectName
-        - detail
-        - at
-      type: object
     UiExtensionDescriptor:
       additionalProperties: false
       properties:
@@ -8554,12 +8303,36 @@ paths:
       responses:
         "204":
           description: No Content
-        default:
+        "401":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
-          description: Error
+          description: Unauthorized
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Forbidden
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Not Found
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Internal Server Error
       security:
         - bearer: []
       summary: Set per-tenant/cluster visibility rules (platform engineer)
@@ -8591,12 +8364,36 @@ paths:
       responses:
         "204":
           description: No Content
-        default:
+        "401":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
-          description: Error
+          description: Unauthorized
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Forbidden
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Not Found
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Internal Server Error
       security:
         - bearer: []
       summary: Set visibility for a source-qualified item (platform engineer)
@@ -8740,12 +8537,42 @@ paths:
       responses:
         "204":
           description: No Content
-        default:
+        "400":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
-          description: Error
+          description: Bad Request
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Unauthorized
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Forbidden
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Not Found
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Internal Server Error
       security:
         - bearer: []
       summary: Revoke platform admin (leaves the platform admin group; idempotent)
@@ -8762,12 +8589,42 @@ paths:
       responses:
         "204":
           description: No Content
-        default:
+        "400":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
-          description: Error
+          description: Bad Request
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Unauthorized
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Forbidden
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Not Found
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Internal Server Error
       security:
         - bearer: []
       summary: Grant platform admin (joins the platform admin group; org_creator tuple converges via PlatformGroupSync)
@@ -8871,12 +8728,42 @@ paths:
               schema:
                 $ref: "#/components/schemas/TenantOutputBody"
           description: OK
-        default:
+        "400":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
-          description: Error
+          description: Bad Request
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Unauthorized
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Forbidden
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Conflict
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Internal Server Error
       security:
         - bearer: []
       summary: Create a tenant (Keycloak Organization + default teams)
@@ -8962,12 +8849,48 @@ paths:
               schema:
                 $ref: "#/components/schemas/TenantOutputBody"
           description: OK
-        default:
+        "400":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
-          description: Error
+          description: Bad Request
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Unauthorized
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Forbidden
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Not Found
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Conflict
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Internal Server Error
       security:
         - bearer: []
       summary: Update the tenant profile (org admin only)
@@ -9202,12 +9125,42 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApprovalOutputBody"
           description: OK
-        default:
+        "400":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
-          description: Error
+          description: Bad Request
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Unauthorized
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Forbidden
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Not Found
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Internal Server Error
       security:
         - bearer: []
       summary: Get one approval request
@@ -9232,12 +9185,48 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApprovalOutputBody"
           description: OK
-        default:
+        "400":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
-          description: Error
+          description: Bad Request
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Unauthorized
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Forbidden
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Not Found
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Conflict
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Internal Server Error
       security:
         - bearer: []
       summary: Withdraw a pending approval request (requester only)
@@ -9268,71 +9257,51 @@ paths:
               schema:
                 $ref: "#/components/schemas/DecideOutputBody"
           description: OK
-        default:
+        "400":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
-          description: Error
+          description: Bad Request
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Unauthorized
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Forbidden
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Not Found
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Conflict
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Internal Server Error
       security:
         - bearer: []
       summary: Approve or reject a pending approval request
-  /api/v1/tenants/{org}/audit:
-    get:
-      operationId: listAuditLog
-      parameters:
-        - in: path
-          name: org
-          required: true
-          schema:
-            type: string
-        - explode: false
-          in: query
-          name: actor
-          schema:
-            type: string
-        - explode: false
-          in: query
-          name: action
-          schema:
-            type: string
-        - explode: false
-          in: query
-          name: objectType
-          schema:
-            type: string
-        - explode: false
-          in: query
-          name: from
-          schema:
-            type: string
-        - explode: false
-          in: query
-          name: to
-          schema:
-            type: string
-        - explode: false
-          in: query
-          name: limit
-          schema:
-            format: int64
-            type: integer
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ListAuditUIOutputBody"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      security:
-        - bearer: []
-      summary: Org audit log in the console's shape (filterable by actor/action/objectType/from/to)
   /api/v1/tenants/{org}/audit-events:
     get:
       operationId: listAuditEvents
@@ -9356,6 +9325,27 @@ paths:
           schema:
             description: Exact actor (subject) filter
             type: string
+        - description: Exact object type filter
+          explode: false
+          in: query
+          name: objectType
+          schema:
+            description: Exact object type filter
+            type: string
+        - description: Inclusive RFC3339 created-at lower bound
+          explode: false
+          in: query
+          name: from
+          schema:
+            description: Inclusive RFC3339 created-at lower bound
+            type: string
+        - description: Inclusive RFC3339 created-at upper bound
+          explode: false
+          in: query
+          name: to
+          schema:
+            description: Inclusive RFC3339 created-at upper bound
+            type: string
         - description: Max events to return (default 100, max 500)
           explode: false
           in: query
@@ -9364,6 +9354,14 @@ paths:
             description: Max events to return (default 100, max 500)
             format: int64
             type: integer
+        - description: Opaque keyset continuation from nextCursor
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: Opaque keyset continuation from nextCursor
+            maxLength: 2048
+            type: string
       responses:
         "200":
           content:
@@ -9371,15 +9369,45 @@ paths:
               schema:
                 $ref: "#/components/schemas/ListEventsOutputBody"
           description: OK
-        default:
+        "400":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
-          description: Error
+          description: Bad Request
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Unauthorized
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Forbidden
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Not Found
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Internal Server Error
       security:
         - bearer: []
-      summary: List org audit events, newest first (filterable by action and actor)
+      summary: List org audit events, newest first (filterable by actor, action, objectType, and time)
     post:
       operationId: ingestAuditEvent
       parameters:
@@ -9410,44 +9438,56 @@ paths:
       security:
         - bearer: []
       summary: Append a generic audit event for an authorized machine service
-  /api/v1/tenants/{org}/audit/export:
+  /api/v1/tenants/{org}/audit-events/export:
     get:
-      operationId: exportAuditLog
+      operationId: exportAuditEvents
       parameters:
         - in: path
           name: org
           required: true
           schema:
             type: string
-        - explode: false
-          in: query
-          name: actor
-          schema:
-            type: string
-        - explode: false
+        - description: Exact action filter, e.g. cluster.created
+          explode: false
           in: query
           name: action
           schema:
+            description: Exact action filter, e.g. cluster.created
             type: string
-        - explode: false
+        - description: Exact actor (subject) filter
+          explode: false
+          in: query
+          name: actor
+          schema:
+            description: Exact actor (subject) filter
+            type: string
+        - description: Exact object type filter
+          explode: false
           in: query
           name: objectType
           schema:
+            description: Exact object type filter
             type: string
-        - explode: false
+        - description: Inclusive RFC3339 created-at lower bound
+          explode: false
           in: query
           name: from
           schema:
+            description: Inclusive RFC3339 created-at lower bound
             type: string
-        - explode: false
+        - description: Inclusive RFC3339 created-at upper bound
+          explode: false
           in: query
           name: to
           schema:
+            description: Inclusive RFC3339 created-at upper bound
             type: string
-        - explode: false
+        - description: Max events to return (default 100, max 500)
+          explode: false
           in: query
           name: limit
           schema:
+            description: Max events to return (default 100, max 500)
             format: int64
             type: integer
       responses:
@@ -9462,15 +9502,45 @@ paths:
             Content-Type:
               schema:
                 type: string
-        default:
+        "400":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
-          description: Error
+          description: Bad Request
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Unauthorized
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Forbidden
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Not Found
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Internal Server Error
       security:
         - bearer: []
-      summary: Org audit log as CSV (same filters as the list)
+      summary: Org audit events as CSV (same filters as the canonical list)
   /api/v1/tenants/{org}/authz/self/extensions:
     get:
       operationId: selfExtensionPermissions
@@ -10272,12 +10342,42 @@ paths:
               schema:
                 $ref: "#/components/schemas/ClusterSetOutputBody"
           description: OK
-        default:
+        "401":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
-          description: Error
+          description: Unauthorized
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Forbidden
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Not Found
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Conflict
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Internal Server Error
       security:
         - bearer: []
       summary: Create a cluster set
@@ -11484,13 +11584,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/ExtensionOutputBody"
           description: OK
-          headers:
-            Deprecation:
-              schema:
-                type: string
-            Warning:
-              schema:
-                type: string
         default:
           content:
             application/problem+json:
@@ -11546,13 +11639,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/UiExtensionOutputBody"
           description: OK
-          headers:
-            Deprecation:
-              schema:
-                type: string
-            Warning:
-              schema:
-                type: string
         default:
           content:
             application/problem+json:
@@ -11634,13 +11720,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/ExtensionOutputBody"
           description: OK
-          headers:
-            Deprecation:
-              schema:
-                type: string
-            Warning:
-              schema:
-                type: string
         default:
           content:
             application/problem+json:
@@ -11762,13 +11841,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/ExtensionOutputBody"
           description: OK
-          headers:
-            Deprecation:
-              schema:
-                type: string
-            Warning:
-              schema:
-                type: string
         default:
           content:
             application/problem+json:
@@ -12412,143 +12484,6 @@ paths:
       security:
         - bearer: []
       summary: Rotate the client secret; the new value is returned exactly once (org admin only)
-  /api/v1/tenants/{org}/identity/provider:
-    delete:
-      operationId: deleteIdentityProviderCompat
-      parameters:
-        - description: Tenant slug
-          in: path
-          name: org
-          required: true
-          schema:
-            description: Tenant slug
-            type: string
-      responses:
-        "204":
-          description: No Content
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      security:
-        - bearer: []
-      summary: Delete the tenant's single identity provider (UI contract; org admin only)
-    get:
-      operationId: getIdentityProviderCompat
-      parameters:
-        - description: Tenant slug
-          in: path
-          name: org
-          required: true
-          schema:
-            description: Tenant slug
-            type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ProviderCompatOutputBody"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      security:
-        - bearer: []
-      summary: Get the tenant's single identity provider, or null (UI contract; org admin only)
-    put:
-      operationId: putIdentityProviderCompat
-      parameters:
-        - in: path
-          name: org
-          required: true
-          schema:
-            type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/PutProviderCompatInputBody"
-        required: true
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ProviderCompatOutputBody"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      security:
-        - bearer: []
-      summary: Create-or-replace the tenant's single identity provider (UI contract; org admin only)
-  /api/v1/tenants/{org}/identity/provider/domains:
-    put:
-      operationId: putProviderDomainsCompat
-      parameters:
-        - in: path
-          name: org
-          required: true
-          schema:
-            type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/PutProviderDomainsInputBody"
-        required: true
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ProviderCompatOutputBody"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      security:
-        - bearer: []
-      summary: Replace the provider's login-routing domain hints (UI contract; org admin only)
-  /api/v1/tenants/{org}/identity/provider/secret:rotate:
-    post:
-      operationId: rotateProviderSecretCompat
-      parameters:
-        - in: path
-          name: org
-          required: true
-          schema:
-            type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/RotateProviderSecretInputBody"
-        required: true
-      responses:
-        "204":
-          description: No Content
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      security:
-        - bearer: []
-      summary: Rotate the provider's write-only client secret (UI contract; org admin only)
   /api/v1/tenants/{org}/identity/providers:
     get:
       operationId: listIdentityProviders
@@ -12597,12 +12532,48 @@ paths:
               schema:
                 $ref: "#/components/schemas/BrokeredIdPOutputBody"
           description: OK
-        default:
+        "400":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
-          description: Error
+          description: Bad Request
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Unauthorized
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Forbidden
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Not Found
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Conflict
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Internal Server Error
       security:
         - bearer: []
       summary: Broker an OIDC identity provider into the tenant; the client secret is write-only (org admin only)
@@ -12687,12 +12658,48 @@ paths:
               schema:
                 $ref: "#/components/schemas/BrokeredIdPOutputBody"
           description: OK
-        default:
+        "400":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
-          description: Error
+          description: Bad Request
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Unauthorized
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Forbidden
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Not Found
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Conflict
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Unprocessable Entity
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Internal Server Error
       security:
         - bearer: []
       summary: Update a brokered identity provider; clientSecret rotates the secret when set (org admin only)
@@ -14995,67 +15002,6 @@ paths:
       security:
         - bearer: []
       summary: Resume a failed scaffold run from its first non-completed step
-  /api/v1/tenants/{org}/scaffolds:
-    post:
-      operationId: createScaffold
-      parameters:
-        - in: path
-          name: org
-          required: true
-          schema:
-            type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreateScaffoldInputBody"
-        required: true
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/CreateScaffoldOutputBody"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      security:
-        - bearer: []
-      summary: Create a scaffold run (UI wizard contract)
-  /api/v1/tenants/{org}/scaffolds/{runId}:
-    get:
-      operationId: getScaffold
-      parameters:
-        - in: path
-          name: org
-          required: true
-          schema:
-            type: string
-        - in: path
-          name: runId
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/GetScaffoldOutputBody"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      security:
-        - bearer: []
-      summary: Get a scaffold run (UI wizard polling contract)
   /api/v1/tenants/{org}/secret-stores:
     get:
       operationId: listSecretStores

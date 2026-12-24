@@ -16,8 +16,8 @@ import { mockServer } from "@/mocks/server";
 
 type RunView = components["schemas"]["RunView"];
 
-// W6 identity fields, ahead of the pinned contract (mirrors the wire
-// extensions in src/api/templates.ts).
+// W6 identity fields remain ahead of released server 4.2.0 (mirrors the
+// documented wire extensions in src/api/templates.ts).
 type WireRunView = RunView & {
   commitIdentity?: { kind?: string; provider?: string; login?: string } | null;
   usedFallback?: boolean;

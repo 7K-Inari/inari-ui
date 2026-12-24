@@ -1,4 +1,5 @@
 import * as React from "react";
+import { UI_HOST_API_V1, UI_PLUGIN_SDK_RANGE } from "@7k-inari/ui-plugin-sdk";
 import { ChevronLeft } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -122,7 +123,13 @@ function AddRemoteForm({
               );
             }
           }
-          await addUiExtension(token, tenant, { name, remoteEntryUrl });
+          await addUiExtension(token, tenant, {
+            name,
+            remoteEntryUrl,
+            contracts: {
+              ui: { hostApi: UI_HOST_API_V1, sdk: UI_PLUGIN_SDK_RANGE },
+            },
+          });
           setNotice(null);
           setName("");
           setRemoteEntryUrl("");
@@ -181,7 +188,7 @@ function AddRemoteForm({
 export function ExtensionsPage() {
   const { token } = useAuth();
   const { tenant } = useTenant();
-  const { entries, loading, reload } = useExtensions();
+  const { entries, loading, registryError, reload } = useExtensions();
   const [actionError, setActionError] = React.useState<string | null>(null);
   const [installOpen, setInstallOpen] = React.useState(false);
   const [installSubmitting, setInstallSubmitting] = React.useState(false);
@@ -250,6 +257,15 @@ export function ExtensionsPage() {
           <div className="card-body extension-card-body">
             {loading && entries.length === 0 ? (
               <LoadingState label="Loading UI extensions…" />
+            ) : registryError ? (
+              <div className="stack" role="alert">
+                <p className="text-sm u-danger">
+                  Failed to load UI extensions: {registryError}
+                </p>
+                <div>
+                  <Button variant="ghost" size="sm" onClick={reload}>Retry</Button>
+                </div>
+              </div>
             ) : entries.length === 0 ? (
               <p className="text-sm u-muted">No UI extensions installed.</p>
             ) : (
@@ -278,9 +294,6 @@ export function ExtensionsPage() {
                       )}
                       {entry.error && (
                         <p className="extension-details text-xs u-danger">{entry.error}</p>
-                      )}
-                      {entry.warning && (
-                        <p className="extension-details text-xs u-muted">{entry.warning}</p>
                       )}
                     </div>
                     <ExtensionRowMenu

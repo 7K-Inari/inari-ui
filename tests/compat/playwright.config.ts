@@ -3,6 +3,8 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: './ui',
   timeout: 60_000,
+  // Cold Vite/MSW startup can outlast Playwright's 5s assertion default.
+  expect: { timeout: 15_000 },
   retries: process.env.CI ? 1 : 0,
   workers: 2,
   reporter: 'list',

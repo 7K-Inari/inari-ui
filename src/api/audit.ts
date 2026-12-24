@@ -13,27 +13,15 @@ export interface AuditEvent {
   at: string;
 }
 
-type CanonicalAuditListQuery = NonNullable<
+type AuditListQuery = NonNullable<
   paths["/api/v1/tenants/{org}/audit-events"]["get"]["parameters"]["query"]
 >;
 
-// TODO(w5-contract-sync): remove this single additive query/body intersection
-// after the released snapshot contains the canonical filters and keyset fields.
-type AuditContractQuery = CanonicalAuditListQuery & {
-  objectType?: string;
-  from?: string;
-  to?: string;
-  cursor?: string;
-};
-type AuditContractBody = components["schemas"]["ListEventsOutputBody"] & {
-  nextCursor?: string;
-};
-
 export type AuditFilters = Pick<
-  AuditContractQuery,
+  AuditListQuery,
   "actor" | "action" | "objectType" | "from" | "to"
 >;
-export type AuditListOptions = AuditFilters & Pick<AuditContractQuery, "limit" | "cursor">;
+export type AuditListOptions = AuditFilters & Pick<AuditListQuery, "limit" | "cursor">;
 
 export interface AuditEventPage {
   events: AuditEvent[];
@@ -72,7 +60,7 @@ export async function listAuditEventsPage(
   filters: AuditListOptions = {},
 ): Promise<AuditEventPage> {
   const canonicalTenant = resolveTenant(tenant);
-  const res = await apiFetch<AuditContractBody>(
+  const res = await apiFetch<components["schemas"]["ListEventsOutputBody"]>(
     `/tenants/${encodeURIComponent(canonicalTenant)}/audit-events${query(filters)}`,
     { token },
   );

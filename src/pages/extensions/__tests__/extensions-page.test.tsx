@@ -2,7 +2,9 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { UI_HOST_API_V1, UI_PLUGIN_SDK_RANGE } from "@7k-inari/ui-plugin-sdk";
 
+import { listUiExtensions } from "@/api/extensions";
 import { ExtensionsProvider } from "@/ext/registry";
 import { ExtensionCompatibilityError, type ExtensionLoader } from "@/ext/load-extension";
 import { m4MockControl } from "@/mocks/fixtures/m4";
@@ -32,7 +34,13 @@ afterAll(() => mockServer.close());
 // remote to a minimal valid extension module.
 const stubLoader = () =>
   Promise.resolve({
-    manifest: { name: "stub", version: "0.0.0", kind: "ui" as const, slots: [] },
+    manifest: {
+      name: "stub",
+      version: "0.0.0",
+      kind: "ui" as const,
+      contracts: { ui: { hostApi: UI_HOST_API_V1, sdk: UI_PLUGIN_SDK_RANGE } },
+      slots: [],
+    },
     slots: [],
   });
 
@@ -67,6 +75,48 @@ describe("ExtensionsPage", () => {
     expect(screen.getAllByText("instance-action")).toHaveLength(2);
     expect(await screen.findByText("Loaded")).toBeInTheDocument();
     expect(document.querySelectorAll(".extensions-grid > .extension-card")).toHaveLength(2);
+  });
+
+  it("shows registry failure with Retry instead of a false empty state", async () => {
+    const { http, HttpResponse } = await import("msw");
+    let unavailable = true;
+    mockServer.use(
+      http.get("*/api/v1/tenants/:org/extensions/ui", () =>
+        unavailable
+          ? HttpResponse.json({ detail: "registry unavailable" }, { status: 500 })
+          : HttpResponse.json({ extensions: [{
+              name: "inari-ext-argocd",
+              version: "0.1.0",
+              remoteEntryUrl: "/extensions/inari-ext-argocd/remoteEntry.js",
+              contracts: { ui: { hostApi: UI_HOST_API_V1, sdk: UI_PLUGIN_SDK_RANGE } },
+              slots: [],
+              enabled: true,
+            }] }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("registry unavailable");
+    expect(screen.queryByText("No UI extensions installed.")).not.toBeInTheDocument();
+
+    unavailable = false;
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    expect((await screen.findAllByText("inari-ext-argocd")).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/registry unavailable/)).not.toBeInTheDocument();
+  });
+
+  it("preserves a real empty registry state without an error alert", async () => {
+    const { http, HttpResponse } = await import("msw");
+    mockServer.use(
+      http.get("*/api/v1/tenants/:org/extensions/ui", () =>
+        HttpResponse.json({ extensions: [] }),
+      ),
+    );
+    renderPage();
+    expect(await screen.findByText("No UI extensions installed.")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("focuses the registration modal without mutations on repeated open/close", async () => {
@@ -164,6 +214,12 @@ describe("ExtensionsPage", () => {
     );
     await user.click(screen.getByRole("button", { name: "Add remote" }));
     expect((await screen.findAllByText("cost-ext")).length).toBeGreaterThan(0);
+    const added = (await listUiExtensions("test-token", "acme")).find(
+      (remote) => remote.name === "cost-ext",
+    );
+    expect(added?.contracts).toEqual({
+      ui: { hostApi: UI_HOST_API_V1, sdk: UI_PLUGIN_SDK_RANGE },
+    });
   });
 
   it("keeps the install modal open while registration is submitting", async () => {

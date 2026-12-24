@@ -1,5 +1,6 @@
 import {
   evaluateUICompatibility,
+  evaluateUIRegistryCompatibility,
   extensionContainerName,
   parseExtensionManifest,
   type UICompatibilityResult,
@@ -11,13 +12,8 @@ import { API_BASE_URL } from "@/api/client";
 import type { UiExtensionRemoteViewModel } from "@/api/extensions";
 import { getHostRuntime } from "@/ext/host-runtime";
 
-export interface LoadExtensionOptions {
-  requireContracts?: boolean;
-}
-
 export type ExtensionLoader = (
   remote: UiExtensionRemoteViewModel,
-  options?: LoadExtensionOptions,
 ) => Promise<InariExtension>;
 
 // The registry returns a server-relative remoteEntryUrl (served by the
@@ -151,11 +147,10 @@ export async function checkRemoteEntryHealth(
 // SDK contract. Any failure (network, invalid manifest, remote crash) throws;
 // callers (registry) catch and mark the extension failed so the shell is never
 // broken by a bad remote.
-export const loadExtension: ExtensionLoader = async (remote, options = {}) => {
+export const loadExtension: ExtensionLoader = async (remote) => {
   const entryUrl = resolveRemoteEntryUrl(remote.remoteEntryUrl);
-  const registryCompatibility = evaluateUICompatibility({
+  const registryCompatibility = evaluateUIRegistryCompatibility({
     registry: remote.contracts?.ui,
-    requireContracts: options.requireContracts,
   });
   if (registryCompatibility.status === "incompatible") {
     throw new ExtensionCompatibilityError(entryUrl, registryCompatibility);
@@ -200,13 +195,9 @@ export const loadExtension: ExtensionLoader = async (remote, options = {}) => {
   const compatibility = evaluateUICompatibility({
     registry: remote.contracts?.ui,
     remote: extension.manifest.contracts?.ui,
-    requireContracts: options.requireContracts,
   });
   if (compatibility.status === "incompatible") {
     throw new ExtensionCompatibilityError(entryUrl, compatibility);
-  }
-  if (compatibility.status === "legacy") {
-    console.warn(`[inari] extension ${remote.name} uses deprecated missing contract metadata`);
   }
   parseExtensionManifest(extension.manifest);
   return extension;

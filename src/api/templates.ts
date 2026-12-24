@@ -24,12 +24,11 @@ type CreateRunOutputBody = components["schemas"]["CreateRunOutputBody"];
 type GetRunOutputBody = components["schemas"]["GetRunOutputBody"];
 type RetryRunOutputBody = components["schemas"]["RetryRunOutputBody"];
 
-// TODO(contract-sync): the pinned OpenAPI snapshot does not yet include the
-// W6 template identity fields (scope on TemplateSummary/TemplateDetail;
-// commitIdentity/usedFallback/fallbackPolicy on RunView). The wire shapes
-// below mirror the W6 contract; after `npm run sync:api -- <w6-server-version>`
-// replace them with components["schemas"][...] imports from
-// @/api/__generated__/schema.
+// W6 residual: released server 4.2.0 does not yet expose the template identity
+// fields (scope on TemplateSummary/TemplateDetail;
+// commitIdentity/usedFallback/fallbackPolicy on RunView). Keep these narrow
+// forward-compatible wire extensions until a released schema supplies them;
+// then use the generated fields directly.
 interface WireTemplateScopeField {
   scope?: string;
 }

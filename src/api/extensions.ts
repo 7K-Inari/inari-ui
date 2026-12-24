@@ -104,7 +104,7 @@ export async function listUiExtensions(
 export async function addUiExtension(
   token: string | undefined,
   tenant: string,
-  input: Pick<WireRegisterUiExtensionInput, "name" | "remoteEntryUrl">,
+  input: Pick<WireRegisterUiExtensionInput, "name" | "remoteEntryUrl" | "contracts">,
 ): Promise<UiExtensionRemoteViewModel> {
   const res = await apiFetch<WireUiExtensionResponse>(
     `/tenants/${encodeURIComponent(resolveTenant(tenant))}/extensions/ui`,

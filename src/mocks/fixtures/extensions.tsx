@@ -2,6 +2,8 @@ import {
   ClusterTabBlueprint,
   InstanceActionBlueprint,
   createExtension,
+  UI_HOST_API_V1,
+  UI_PLUGIN_SDK_RANGE,
   type InariExtension,
 } from "@7k-inari/ui-plugin-sdk";
 
@@ -49,7 +51,7 @@ export const contractRemote: UiExtensionRemoteViewModel = {
   version: "0.1.0",
   title: "Contract fixture",
   remoteEntryUrl: "http://127.0.0.1:8080/remoteEntry.js",
-  contracts: { ui: { hostApi: "inari.ui.v1", sdk: ">=0.1.8 <2.0.0" } },
+  contracts: { ui: { hostApi: UI_HOST_API_V1, sdk: UI_PLUGIN_SDK_RANGE } },
   slots: [
     { kind: "nav-item", name: "contract-nav" },
     { kind: "catalog-card", name: "contract-card" },
@@ -69,6 +71,7 @@ export const argocdRemote: UiExtensionRemoteViewModel = {
   title: "ArgoCD",
   description: "ArgoCD health tab and sync/refresh actions.",
   remoteEntryUrl: "/extensions/inari-ext-argocd/remoteEntry.js",
+  contracts: { ui: { hostApi: UI_HOST_API_V1, sdk: UI_PLUGIN_SDK_RANGE } },
   slots: [
     { kind: "cluster-tab", name: "argocd-health" },
     { kind: "instance-action", name: "argocd-sync" },
