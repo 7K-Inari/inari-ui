@@ -148,36 +148,57 @@ describe("loadExtension contract preflight", () => {
     },
   };
 
-  it("rejects an unsupported registry declaration before downloading", async () => {
+  it("rejects a missing registry declaration before any network or runtime call", async () => {
+    const err = await loadExtension({ ...argocdRemote, contracts: undefined }).catch(
+      (e: unknown) => e,
+    );
+    expect(err).toBeInstanceOf(ExtensionCompatibilityError);
+    expect((err as ExtensionCompatibilityError).reason).toBe("contract_required");
+    expect(fetch).not.toHaveBeenCalled();
+    expect(registerRemotes).not.toHaveBeenCalled();
+    expect(loadRemote).not.toHaveBeenCalled();
+  });
+
+  it("rejects malformed non-string registry values before any network or runtime call", async () => {
+    const malformed = {
+      ...argocdRemote,
+      contracts: { ui: { hostApi: 42, sdk: UI_PLUGIN_SDK_RANGE } },
+    } as unknown as typeof argocdRemote;
+    const err = await loadExtension(malformed).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ExtensionCompatibilityError);
+    expect((err as ExtensionCompatibilityError).reason).toBe("contract_malformed");
+    expect(fetch).not.toHaveBeenCalled();
+    expect(registerRemotes).not.toHaveBeenCalled();
+    expect(loadRemote).not.toHaveBeenCalled();
+  });
+
+  it("rejects an unsupported registry declaration before any network or runtime call", async () => {
     const err = await loadExtension({
       ...argocdRemote,
       contracts: { ui: { hostApi: "inari.ui.v2", sdk: UI_PLUGIN_SDK_RANGE } },
     }).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ExtensionCompatibilityError);
     expect((err as ExtensionCompatibilityError).reason).toBe("contract_unsupported");
+    expect(fetch).not.toHaveBeenCalled();
     expect(registerRemotes).not.toHaveBeenCalled();
-  });
-
-  it("rejects an unsupported remote before exposing slots", async () => {
-    loadRemote.mockResolvedValue(future);
-    const err = await loadExtension(argocdRemote).catch((e: unknown) => e);
-    expect(err).toBeInstanceOf(ExtensionCompatibilityError);
-    expect((err as ExtensionCompatibilityError).reason).toBe("contract_unsupported");
+    expect(loadRemote).not.toHaveBeenCalled();
   });
 
   it("distinguishes registry and remote declaration mismatch", async () => {
     loadRemote.mockResolvedValue(future);
-    const err = await loadExtension({
-      ...argocdRemote,
-      contracts: { ui: { hostApi: UI_HOST_API_V1, sdk: UI_PLUGIN_SDK_RANGE } },
-    }).catch((e: unknown) => e);
+    const err = await loadExtension(argocdRemote).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ExtensionCompatibilityError);
     expect((err as ExtensionCompatibilityError).reason).toBe("declaration_mismatch");
   });
 
-  it("requires both declarations when enforcement is enabled", async () => {
-    const err = await loadExtension(argocdRemote, { requireContracts: true }).catch((e: unknown) => e);
+  it("rejects a missing remote declaration after registry preflight", async () => {
+    loadRemote.mockResolvedValue({
+      ...argocdExtension,
+      manifest: { ...argocdExtension.manifest, contracts: undefined },
+    });
+    const err = await loadExtension(argocdRemote).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ExtensionCompatibilityError);
     expect((err as ExtensionCompatibilityError).reason).toBe("contract_required");
-    expect(registerRemotes).not.toHaveBeenCalled();
   });
 
   it("classifies malformed remote SDK ranges", async () => {
@@ -192,7 +213,7 @@ describe("loadExtension contract preflight", () => {
     expect((err as ExtensionCompatibilityError).reason).toBe("contract_malformed");
   });
 
-  it("allows legacy absence during the optional phase", async () => {
+  it("loads a fully declared compatible extension", async () => {
     loadRemote.mockResolvedValue(argocdExtension);
     await expect(loadExtension(argocdRemote)).resolves.toBe(argocdExtension);
   });

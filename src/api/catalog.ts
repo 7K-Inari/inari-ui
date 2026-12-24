@@ -24,9 +24,9 @@ type ServerCatalogItem = components["schemas"]["ItemView"];
 type ListCatalogResponse = components["schemas"]["ListCatalogOutputBody"];
 type CatalogItemResponse = components["schemas"]["ItemOutputBody"];
 
-// TODO(contract-sync): the pinned OpenAPI snapshot does not yet include the
-// W6 template identity scope on ItemView; mirror the W6 contract here until
-// `npm run sync:api -- <w6-server-version>` lands.
+// W6 residual: released server 4.2.0 does not yet expose template identity
+// scope on ItemView. Keep this narrow forward-compatible field until a
+// released schema supplies it, then use the generated field directly.
 interface WireItemScopeField {
   scope?: string;
 }

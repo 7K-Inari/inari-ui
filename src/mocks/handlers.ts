@@ -1175,6 +1175,7 @@ export const handlers = [
     const body = (await request.json()) as {
       name?: string;
       remoteEntryUrl?: string;
+      contracts?: components["schemas"]["Contracts"];
     };
     if (!body.name || !/^[a-z0-9][a-z0-9-]*$/.test(body.name)) {
       return humaError(400, "name must be lowercase alphanumeric with dashes");
@@ -1185,12 +1186,16 @@ export const handlers = [
     ) {
       return humaError(400, "remoteEntryUrl must be a URL or absolute path");
     }
+    if (!body.contracts?.ui) {
+      return humaError(422, "contract_required: spec.contracts.ui is required");
+    }
     if (listUiExtensionMocks().some((e) => e.name === body.name)) {
       return humaError(409, "extension already installed");
     }
     const extension = addUiExtensionMock({
       name: body.name,
       remoteEntryUrl: body.remoteEntryUrl,
+      contracts: body.contracts,
     });
     return HttpResponse.json({ extension }, { status: 201 });
   }),

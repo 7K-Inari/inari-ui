@@ -5,7 +5,10 @@ import { defineConfig } from "@playwright/test";
 // usability properties of the console against the mocked API + mock auth.
 export default defineConfig({
   testDir: "./tests/ui",
-  timeout: 60_000,
+  // Multi-state routes repeatedly reload the mocked shell under constrained CI.
+  timeout: 120_000,
+  // Cold Vite/MSW startup and screenshot capture can outlast the 5s default.
+  expect: { timeout: 15_000 },
   retries: process.env.CI ? 1 : 0,
   // 2 workers: screenshot rendering is timing-sensitive under CPU contention.
   workers: 2,

@@ -74,12 +74,35 @@ describe("extensions api", () => {
     expect(backend.degradedDetail).toBe("plugin reports inari.plugin.v2");
   });
 
-  it("registers a UI extension remote", async () => {
+  it("registers a UI extension remote with its exact declaration", async () => {
+    const { http, HttpResponse } = await import("msw");
+    let submitted: unknown;
+    const contracts = { ui: { hostApi: "inari.ui.v1", sdk: ">=0.1.8 <2.0.0" } };
+    mockServer.use(
+      http.post("*/api/v1/tenants/:org/extensions/ui", async ({ request }) => {
+        submitted = await request.json();
+        return HttpResponse.json({
+          extension: {
+            ...submitted as Record<string, unknown>,
+            version: "1.0.0",
+            slots: [],
+            enabled: true,
+          },
+        }, { status: 201 });
+      }),
+    );
+
     const remote = await addUiExtension("tok", "acme", {
       name: "inari-ext-test",
       remoteEntryUrl: "/extensions/inari-ext-test/remoteEntry.js",
+      contracts,
     });
-    expect(remote.name).toBe("inari-ext-test");
+    expect(submitted).toEqual({
+      name: "inari-ext-test",
+      remoteEntryUrl: "/extensions/inari-ext-test/remoteEntry.js",
+      contracts,
+    });
+    expect(remote.contracts).toEqual(contracts);
     expect(remote.slots).toEqual([]);
     expect(remote.enabled).toBe(true);
   });

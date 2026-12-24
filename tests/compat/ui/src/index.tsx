@@ -6,6 +6,8 @@ import {
   InstanceActionBlueprint,
   NavItemBlueprint,
   PageBlueprint,
+  UI_HOST_API_V1,
+  UI_PLUGIN_SDK_RANGE,
 } from '@7k-inari/ui-plugin-sdk';
 import { Slot } from './slot';
 
@@ -15,6 +17,9 @@ export default createExtension({
     version: '0.1.0',
     kind: 'ui',
     title: 'Contract fixture',
+    contracts: {
+      ui: { hostApi: UI_HOST_API_V1, sdk: UI_PLUGIN_SDK_RANGE },
+    },
   },
   slots: [
     NavItemBlueprint({ name: 'contract-nav', title: 'Contract', path: 'contract' }),

@@ -23,7 +23,6 @@ export interface ExtensionEntry {
   errorUrl?: string;
   errorStatus?: number;
   compatibility?: UICompatibilityResult;
-  warning?: string;
 }
 
 export interface SlotBinding {
@@ -35,6 +34,8 @@ interface ExtensionsContextValue {
   entries: ExtensionEntry[];
   // true while the registry list itself is loading
   loading: boolean;
+  // Request-scoped registry failure; an empty successful list has null here.
+  registryError: string | null;
   slotsOf: (kind: SlotKind) => SlotBinding[];
   reload: () => void;
 }
@@ -66,8 +67,10 @@ export function ExtensionsProvider({
   const [settled, setSettled] = React.useState<{
     request: object;
     entries: ExtensionEntry[];
+    registryError: string | null;
   } | null>(null);
   const entries = settled?.request === request ? settled.entries : NO_ENTRIES;
+  const registryError = settled?.request === request ? settled.registryError : null;
   const loading = settled?.request !== request;
 
   React.useEffect(() => {
@@ -85,9 +88,16 @@ export function ExtensionsProvider({
             getSelfExtensionPermissions(token, tenant).catch(() => null),
           ]);
         }
-      } catch {
-        // Registry endpoint unavailable (older server) — no extensions, shell unaffected.
-        if (!cancelled) setSettled({ request, entries: [] });
+      } catch (err) {
+        // A failed registry request is not a successful empty registry. Keep
+        // the error scoped to this request so retry/tenant/token changes clear it.
+        if (!cancelled) {
+          setSettled({
+            request,
+            entries: [],
+            registryError: err instanceof Error ? err.message : "Failed to load UI extensions",
+          });
+        }
         return;
       }
 
@@ -98,6 +108,7 @@ export function ExtensionsProvider({
       setSettled({
         request,
         entries: allowed.map((remote) => ({ remote, state: "loading" })),
+        registryError: null,
       });
 
       await Promise.all(
@@ -109,9 +120,6 @@ export function ExtensionsProvider({
               remote,
               state: "ready",
               extension,
-              warning: !remote.contracts?.ui || !extension.manifest.contracts?.ui
-                ? "Legacy extension contract metadata is deprecated."
-                : undefined,
             };
           } catch (err) {
             console.error(
@@ -150,6 +158,7 @@ export function ExtensionsProvider({
                   entries: previous.entries.map((entry) =>
                     entry.remote.name === remote.name ? update : entry,
                   ),
+                  registryError: previous.registryError,
                 }
               : previous,
           );
@@ -180,6 +189,7 @@ export function ExtensionsProvider({
   const value: ExtensionsContextValue = {
     entries,
     loading,
+    registryError,
     slotsOf,
     reload,
   };
