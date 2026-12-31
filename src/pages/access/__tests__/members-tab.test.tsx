@@ -38,17 +38,19 @@ afterAll(() => mockServer.close());
 async function expandTeamMembers(
   user: ReturnType<typeof userEvent.setup>,
 ): Promise<HTMLElement> {
-  const card = (await screen.findByText("Platform Team")).closest(".card")! as HTMLElement;
-  await user.click(within(card).getByRole("button", { name: "Members" }));
+  const membersButton = await screen.findByRole("button", { name: "Members" });
+  const card = membersButton.closest(".card")! as HTMLElement;
+  await user.click(membersButton);
   return card;
 }
 
 describe("MembersTab", () => {
-  it("lists org members with roles", async () => {
+  it("lists org members with pure team membership", async () => {
     render(<MembersTab />);
     expect(await screen.findByText("Ada Admin")).toBeInTheDocument();
     expect(screen.getByText("Dev Dorian")).toBeInTheDocument();
-    expect(screen.getByLabelText("Role for Ada Admin")).toHaveValue("admin");
+    expect(screen.getAllByText("platform-team").length).toBeGreaterThan(0);
+    expect(screen.queryByLabelText("Role for Ada Admin")).not.toBeInTheDocument();
   });
 
   it("invites a new member by email", async () => {
@@ -57,14 +59,14 @@ describe("MembersTab", () => {
     await screen.findByText("Ada Admin");
     await user.type(screen.getByLabelText("Email"), "erin@acme.example");
     await user.selectOptions(
-      screen.getByLabelText("Role", { selector: "#invite-role" }),
-      "viewer",
+      screen.getByLabelText("Team (optional)", { selector: "#invite-team" }),
+      "platform-team",
     );
     await user.click(screen.getByRole("button", { name: "Invite" }));
     const added = policyMockControl
       .getState()
       .orgMembers.acme.find((m) => m.email === "erin@acme.example");
-    expect(added?.roles).toEqual(["viewer"]);
+    expect(added?.teams).toEqual(["platform-team"]);
   });
 
   it("shows seat usage and an upgrade CTA when an invite is capped", async () => {
@@ -86,18 +88,11 @@ describe("MembersTab", () => {
     expect(screen.getByRole("link", { name: /View upgrade options/i })).toHaveAttribute("href", "https://7kgroup.org");
   });
 
-  it("changes and removes org member roles", async () => {
+  it("removes an org member without altering IAM RoleBindings", async () => {
     const user = userEvent.setup();
     render(<MembersTab />);
     const row = (await screen.findByText("Dev Dorian")).closest("tr")!;
-    await user.selectOptions(
-      within(row).getByLabelText("Role for Dev Dorian"),
-      "admin",
-    );
-    expect(
-      policyMockControl.getState().orgMembers.acme.find((m) => m.userId === "u-dev")
-        ?.roles,
-    ).toEqual(["admin"]);
+    expect(within(row).queryByLabelText("Role for Dev Dorian")).not.toBeInTheDocument();
 
     await user.click(within(row).getByRole("button", { name: "Remove" }));
     expect(
@@ -161,7 +156,7 @@ describe("MembersTab", () => {
   it("creates a team", async () => {
     const user = userEvent.setup();
     render(<MembersTab />);
-    await screen.findByText("Platform Team");
+    await screen.findByRole("button", { name: "Members" });
     await user.type(screen.getByLabelText("Name"), "data-eng");
     await user.click(screen.getByRole("button", { name: "Create" }));
     expect(
@@ -179,7 +174,7 @@ describe("MembersTab", () => {
     render(<MembersTab />);
     await screen.findByText("Ada Admin");
 
-    expect(screen.getByLabelText("Role for Ada Admin")).toBeDisabled();
+    expect(screen.queryByLabelText("Role for Ada Admin")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Email")).toBeDisabled();
     expect(screen.getByLabelText("Name")).toBeDisabled();
 

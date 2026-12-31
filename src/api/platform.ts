@@ -17,7 +17,7 @@ import { resolveTenant } from "@/tenant/current";
 // the cluster addons page — see platformResourceKindInfo below.
 
 export type TenantPlatformResource = components["schemas"]["ResourceView"];
-type ListResourcesOutputBody = components["schemas"]["ListOutputBody2"];
+type ListResourcesOutputBody = components["schemas"]["ListOutputBody"];
 
 // UI-known literal sets. The contract types kind/status as plain strings, so
 // pages must fall back gracefully on values outside these unions.

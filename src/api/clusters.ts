@@ -23,7 +23,7 @@ function tenantPath(tenant: string): string {
 
 type ServerCluster = components["schemas"]["Cluster"];
 type ServerCapability = components["schemas"]["Capability"];
-type ListClustersOutputBody = components["schemas"]["ListClustersOutputBody"];
+type ListClustersOutputBody = components["schemas"]["SemanticClusterListOutputBody"];
 type ClusterOutputBody = components["schemas"]["ClusterOutputBody"];
 type ListCapabilitiesOutputBody = components["schemas"]["ListCapabilitiesOutputBody"];
 export type CreateClusterRequest = components["schemas"]["CreateClusterInputBody"];

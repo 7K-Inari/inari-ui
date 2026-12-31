@@ -2,16 +2,14 @@ import { Link, useParams } from "react-router-dom";
 
 import { Card } from "7k-design-system/react";
 import { MembersTab } from "@/pages/access/members-tab";
-import { RoleMatrix } from "@/pages/access/role-matrix";
-import { RolesTab } from "@/pages/access/roles-tab";
+import { IAMTab } from "@/pages/access/iam-tab";
 import { PageHeader } from "@/components/page-header";
 import { useTenant } from "@/tenant/tenant-context";
 import { tenantLink } from "@/tenant/tenant-link";
 
 const TABS = [
   { id: "members", label: "Members" },
-  { id: "teams", label: "Teams & Roles" },
-  { id: "roles", label: "Roles" },
+  { id: "iam", label: "IAM" },
   { id: "identity", label: "Identity" },
 ] as const;
 
@@ -58,7 +56,7 @@ export function AccessPage() {
       <PageHeader
         breadcrumb="Govern / Access"
         title="Access"
-        lede="Members, team roles, and identity for this organization."
+        lede="Members, resource-oriented IAM, and identity for this organization."
       />
 
       <nav className="tabs" aria-label="Access sections">
@@ -75,8 +73,7 @@ export function AccessPage() {
       </nav>
 
       {active === "members" && <MembersTab />}
-      {active === "teams" && <RoleMatrix />}
-      {active === "roles" && <RolesTab />}
+      {active === "iam" && <IAMTab />}
       {active === "identity" && <IdentityTab tenant={tenant} />}
     </div>
   );

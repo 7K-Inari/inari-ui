@@ -7,8 +7,7 @@ import type { Locator, Page } from "@playwright/test";
 import { TENANT_NAME, TENANT_SLUG } from "../helpers/env";
 import { IdentityTabPage } from "../pages/access/identity.page";
 import { MembersTabPage } from "../pages/access/members.page";
-import { RolesTabPage } from "../pages/access/roles.page";
-import { TeamsRolesTabPage } from "../pages/access/teams-roles.page";
+import { IAMTabPage } from "../pages/access/iam.page";
 import { AppShellPage } from "../pages/app-shell.page";
 import { OrgProfileSettingsPage } from "../pages/settings/org-profile.page";
 
@@ -74,21 +73,16 @@ export const KEY_PAGES: readonly KeyPage[] = [
     marker: (page) => new MembersTabPage(page).marker(),
   },
   {
-    name: "access-teams-roles",
-    path: `/${TENANT_SLUG}/access/teams`,
-    marker: (page) => new TeamsRolesTabPage(page).marker(),
-  },
-  {
-    name: "access-roles",
-    path: `/${TENANT_SLUG}/access/roles`,
-    marker: (page) => new RolesTabPage(page).marker(),
+    name: "access-iam",
+    path: `/${TENANT_SLUG}/access/iam`,
+    marker: (page) => new IAMTabPage(page).marker(),
   },
   {
     name: "access-identity",
     path: `/${TENANT_SLUG}/access/identity`,
     marker: (page) => new IdentityTabPage(page).marker(),
     // Identity is the visual Access baseline: its static cards preserve the
-    // complete four-tab shell without hiding live members/teams/roles data.
+    // complete three-tab shell without hiding live member/IAM data.
     masks: shellMasks,
   },
   {

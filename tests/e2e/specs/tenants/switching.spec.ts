@@ -53,7 +53,7 @@ import { AppShellPage } from "../../pages/app-shell.page";
 const SLUG = `e2e-${RUN_ID}-switching`;
 const DISPLAY_NAME = `E2E ${RUN_ID} Switching`;
 
-/** Seeded role-less persona (scripts/e2e/seed) — member of e2e-org only. */
+/** Seeded member persona (scripts/e2e/seed) — member of e2e-org only. */
 const MEMBER_EMAIL = "e2e-member@inari.local";
 
 interface ListedTenants {

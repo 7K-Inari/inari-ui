@@ -11,7 +11,7 @@ export type GitRepoCommitPolicy = "direct" | "pull_request";
 
 type ServerTenantGitRepo = components["schemas"]["TenantGitRepo"];
 type ServerGitProviderStatus = components["schemas"]["GitProviderStatus"];
-type ListGitReposOutputBody = components["schemas"]["ListOutputBody3"];
+type ListGitReposOutputBody = components["schemas"]["SemanticGitRepoListOutputBody"];
 type GitRepoOutputBody = components["schemas"]["RepoOutputBody"];
 type UnregisterOutputBody = components["schemas"]["UnregisterOutputBody"];
 

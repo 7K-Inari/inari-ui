@@ -14,7 +14,7 @@ export type AddonSourceKind = "helm" | "kro" | "crossplane" | "manifests" | "kus
 type ServerHelmSource = components["schemas"]["HelmSource"];
 type ServerAddonView = components["schemas"]["AddonView"];
 type ServerClusterAddon = components["schemas"]["ClusterAddon"];
-type ListAddonsOutputBody = components["schemas"]["ListAddonsOutputBody"];
+type ListAddonsOutputBody = components["schemas"]["SemanticAddonListOutputBody"];
 type AdoptOutputBody = components["schemas"]["AdoptOutputBody"];
 
 function addonState(value: string): AddonState {

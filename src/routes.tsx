@@ -139,9 +139,6 @@ const OrgDomainsPage = React.lazy(() =>
 const NotificationsPage = React.lazy(() =>
   import("@/pages/settings/notifications").then((m) => ({ default: m.NotificationsPage })),
 );
-const VisibilityPage = React.lazy(() =>
-  import("@/pages/settings/policies/visibility").then((m) => ({ default: m.VisibilityPage })),
-);
 const RegistrationTokensPage = React.lazy(() =>
   import("@/pages/settings/tokens/registration-tokens").then((m) => ({ default: m.RegistrationTokensPage })),
 );
@@ -239,7 +236,7 @@ export function AppRoutes() {
           <Route path="audit-log" element={<AuditLogPage />} />
           <Route path="access" element={<Navigate to="members" replace />} />
           <Route path="access/:tab" element={<AccessPage />} />
-          <Route path="rbac" element={<Navigate to="access/teams" replace />} />
+          <Route path="rbac" element={<Navigate to="access/iam" replace />} />
           <Route path="ext/*" element={<ExtensionPageRoute />} />
           <Route path="extensions" element={<ExtensionsPage />} />
           <Route path="settings" element={<SettingsLayout />}>
@@ -256,7 +253,6 @@ export function AppRoutes() {
             <Route path="policies/packs" element={<PolicyPacksPage />} />
             <Route path="policies/exemptions" element={<ExemptionsPage />} />
             <Route path="policies/compliance" element={<CompliancePage />} />
-            <Route path="policies/visibility" element={<VisibilityPage />} />
             <Route path="policies/approvals" element={<ApprovalsConfigPage />} />
             <Route path="tokens/registration" element={<RegistrationTokensPage />} />
             <Route path="tokens/eso-stores" element={<EsoStoresPage />} />

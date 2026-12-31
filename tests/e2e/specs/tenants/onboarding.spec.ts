@@ -2,7 +2,7 @@
 //
 // As dev-admin: open the header tenant switcher → "Create organization",
 // submit the form with the run-scoped slug (e2e-<runId>-onboarding), land in
-// the new tenant context, assert the four Access console tabs render their
+// the new tenant context, assert the three Access console tabs render their
 // markers (same markers as the @p0 smoke spec), and confirm via the API
 // that the org exists with the expected metadata. The duplicate-slug step
 // then re-submits the same slug and asserts the rejection surfaces as a
@@ -28,7 +28,7 @@
 //
 // Onboarding is async end to end — the Keycloak organization claim only
 // lists the new org after a forced token refresh, and OrgTeamSync provisions
-// the org's teams/built-in roles on an interval — so EVERY step below polls
+// the org's teams and IAM documents on an interval — so EVERY step below polls
 // (helpers/poll.ts); nothing asserts immediately after clicking Create.
 //
 // Timeout budget: expected runtime ~60s, dominated by the landing/tab
@@ -44,8 +44,7 @@ import { poll } from "../../helpers/poll";
 import { AccessPage } from "../../pages/access/access.page";
 import { IdentityTabPage } from "../../pages/access/identity.page";
 import { MembersTabPage } from "../../pages/access/members.page";
-import { RolesTabPage } from "../../pages/access/roles.page";
-import { TeamsRolesTabPage } from "../../pages/access/teams-roles.page";
+import { IAMTabPage } from "../../pages/access/iam.page";
 import { AppShellPage } from "../../pages/app-shell.page";
 import { CreateOrganizationPage } from "../../pages/organizations/create-organization.page";
 
@@ -148,15 +147,14 @@ test.describe.serial("tenant onboarding via the console UI @p1 @tenants", () => 
 
     const tabs = [
       { label: MembersTabPage.LABEL, marker: () => new MembersTabPage(page).marker() },
-      { label: TeamsRolesTabPage.LABEL, marker: () => new TeamsRolesTabPage(page).marker() },
-      { label: RolesTabPage.LABEL, marker: () => new RolesTabPage(page).marker() },
+      { label: IAMTabPage.LABEL, marker: () => new IAMTabPage(page).marker() },
       { label: IdentityTabPage.LABEL, marker: () => new IdentityTabPage(page).marker() },
     ];
 
     for (const { label, marker } of tabs) {
       await test.step(`tab "${label}"`, async () => {
-        // Async: the tab APIs (and the Roles tab's built-in rows) only
-        // return data once KC organization creation + OrgTeamSync have run
+        // Async: the tab APIs and IAM documents only return data once KC
+        // organization creation and IAM initialization have run
         // for the fresh org, so poll instead of asserting right away.
         await poll(
           async () => {

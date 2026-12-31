@@ -24,9 +24,9 @@ export const test = base.extend<{ _domDump: void }>({
         console.log("[diag] url:", page.url());
         console.log(
           "[diag] teams-section:",
-          html.includes("Team membership"),
-          "| roles-table:",
-          html.includes("Built-in"),
+          html.includes("Create team"),
+          "| iam-workflows:",
+          html.includes("Plan and apply"),
           "| loading:",
           /Loading…/.test(text),
         );

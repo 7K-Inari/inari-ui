@@ -91,7 +91,7 @@ export interface DecommissionResult {
 
 type ServerTenantZone = components["schemas"]["TenantZone"];
 type ServerTenantZoneStep = components["schemas"]["TenantZoneStep"];
-type ListZonesResponse = components["schemas"]["ListZonesOutputBody"];
+type ListZonesResponse = components["schemas"]["SemanticZoneListOutputBody"];
 type ZoneResponse = components["schemas"]["RequestZoneOutputBody"];
 type GetZoneResponse = components["schemas"]["GetZoneOutputBody"];
 type DecommissionResponse = components["schemas"]["DecommissionOutputBody1"];

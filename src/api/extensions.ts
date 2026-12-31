@@ -11,7 +11,7 @@ import { resolveTenant } from "@/tenant/current";
 // below are UI view models (`/extensions/ui` is a UI-specific projection).
 
 type WireUiExtensionRemote = components["schemas"]["UiExtensionRemote"];
-type WireListUiExtensionsResponse = components["schemas"]["ListUiOutputBody"];
+type WireListUiExtensionsResponse = components["schemas"]["SemanticUIListOutputBody"];
 type WireUiExtensionResponse = components["schemas"]["UiExtensionOutputBody"];
 type WireRegisterUiExtensionInput = components["schemas"]["RegisterUiInputBody"];
 type WireExtension = components["schemas"]["Extension"];

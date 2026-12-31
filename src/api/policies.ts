@@ -1,6 +1,5 @@
 import { apiFetch } from "@/api/client";
 import type { components } from "@/api/__generated__/schema";
-import { parseCanonicalItemID } from "@/api/identity";
 import { resolveTenant } from "@/tenant/current";
 
 // Policy governance REST surface (inari-server, huma): policy packs,
@@ -13,12 +12,12 @@ type PolicyAssignment = components["schemas"]["PolicyAssignment"];
 type Exemption = components["schemas"]["Exemption"];
 type Policy = components["schemas"]["Policy"];
 type PolicyDecision = components["schemas"]["PolicyDecision"];
-type ListPacksOutputBody = components["schemas"]["ListPacksOutputBody"];
+type ListPacksOutputBody = components["schemas"]["SemanticPackListOutputBody"];
 type PackOutputBody = components["schemas"]["PackOutputBody"];
 type AssignPackOutputBody = components["schemas"]["AssignPackOutputBody"];
-type ListExemptionsOutputBody = components["schemas"]["ListExemptionsOutputBody"];
+type ListExemptionsOutputBody = components["schemas"]["SemanticExemptionListOutputBody"];
 type ExemptionOutputBody = components["schemas"]["ExemptionOutputBody"];
-type ListPoliciesOutputBody = components["schemas"]["ListPoliciesOutputBody"];
+type ListPoliciesOutputBody = components["schemas"]["SemanticPolicyListOutputBody"];
 type EvaluateOutputBody = components["schemas"]["EvaluateOutputBody"];
 
 export type CreatePackRequest = components["schemas"]["CreatePackInputBody"];
@@ -142,40 +141,6 @@ export async function evaluatePolicies(
     { token, method: "POST", body },
   );
   return res.decision;
-}
-
-// ---- catalog visibility (tenant overlay) ----
-
-export type ListOrgVisibilityOutputBody = components["schemas"]["ListOrgVisibilityOutputBody"];
-export type OrgVisibilityEntry = components["schemas"]["OrgVisibilityEntry"];
-export type OrgVisibilityInputBody = components["schemas"]["OrgVisibilityInputBody"];
-
-export async function listCatalogVisibility(
-  token: string | undefined,
-  tenant: string,
-): Promise<OrgVisibilityEntry[]> {
-  const res = await apiFetch<ListOrgVisibilityOutputBody>(
-    `${tenantPath(tenant)}/catalog-visibility`,
-    { token },
-  );
-  return res.items ?? [];
-}
-
-export async function putCatalogVisibility(
-  token: string | undefined,
-  tenant: string,
-  itemId: string,
-  visible: boolean,
-): Promise<void> {
-  const canonical = parseCanonicalItemID(itemId);
-  const itemPath = canonical
-    ? `${encodeURIComponent(canonical.source)}/${encodeURIComponent(canonical.name)}`
-    : encodeURIComponent(itemId);
-  const body: OrgVisibilityInputBody = { visible };
-  await apiFetch<unknown>(
-    `${tenantPath(tenant)}/catalog-visibility/${itemPath}`,
-    { token, method: "PUT", body },
-  );
 }
 
 // ---- approvals configuration ----

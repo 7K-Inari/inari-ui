@@ -17,6 +17,7 @@ const ROUTES: Array<{ name: string; path: string }> = [
   { name: "templates", path: "/acme/templates" },
   { name: "platform", path: "/acme/platform" },
   { name: "access", path: "/acme/access/members" },
+  { name: "access-iam", path: "/acme/access/iam" },
   { name: "extensions", path: "/acme/extensions" },
   { name: "settings-notifications", path: "/acme/settings/notifications" },
   { name: "settings-org", path: "/acme/settings/org" },

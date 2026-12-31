@@ -17,7 +17,7 @@ function tenantPath(tenant: string): string {
 }
 
 type ServerInstance = components["schemas"]["InstanceView"];
-type ListInstancesResponse = components["schemas"]["ListOutputBody1"];
+type ListInstancesResponse = components["schemas"]["SemanticListOutputBody"];
 type GetInstanceResponse = components["schemas"]["GetOutputBody"];
 type DiffResponse = components["schemas"]["DiffOutputBody"];
 type DeployResponse = components["schemas"]["DeployOutputBody"];

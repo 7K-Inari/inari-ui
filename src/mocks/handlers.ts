@@ -34,6 +34,16 @@ import {
   upgradeDiffFor,
   upgradeResourceMock,
 } from "@/mocks/fixtures/catalog";
+import {
+  iamEffectivePage,
+  iamPolicyPage,
+  iamReconciliation,
+  iamResourcePolicyPage,
+  iamRoleBindingPage,
+  iamRolePage,
+  iamSimulation,
+  mockIAMPlan,
+} from "@/mocks/fixtures/iam";
 import type { ApprovalRequest } from "@/api/approvals";
 import type { CloudAccount } from "@/api/cloud-accounts";
 import type { CreateClusterRequest } from "@/api/clusters";
@@ -58,9 +68,7 @@ import {
   listZonesFor,
   pollZoneMock,
   providerConfigManifestFor,
-  rbacMatrixFor,
   requestDecommissionMock,
-  setRbacMappingsMock,
   validateAccount,
 } from "@/mocks/fixtures/m3";
 
@@ -113,12 +121,6 @@ import {
   policyMockControl,
   listOrgsMock,
   orgMembersFor,
-  createRoleMock,
-  deleteRoleMock,
-  findRole,
-  permissionCatalog,
-  rolesFor,
-  updateRoleMock,
   grantPlatformAdminMock,
   packsFor,
   platformAdminsList,
@@ -128,7 +130,6 @@ import {
   patchOrgMock,
   policiesFor,
   putOrgMemberMock,
-  putVisibilityMock,
   recordRegistrationTokenMock,
   registrationTokensFor,
   removeTeamMemberMock,
@@ -138,7 +139,6 @@ import {
   teamMembersFor,
   teamsFor,
   unassignPackMock,
-  visibilityFor,
   approvalConfigFor,
   createOidcClientMock,
   createSecretStoreMock,
@@ -204,7 +204,6 @@ type ApprovalThreshold = components["schemas"]["ApprovalThreshold"];
 type ApproverGroup = components["schemas"]["ApproverGroup"];
 type AutoApproveRule = components["schemas"]["AutoApproveRule"];
 type UpdateConfigInputBody = components["schemas"]["UpdateConfigInputBody"];
-type OrgVisibilityInputBody = components["schemas"]["OrgVisibilityInputBody"];
 
 // Handlers mirror the real inari-server REST surface: tenant slug in the
 // path (/api/v1/tenants/{org}/...) and wrapped response envelopes
@@ -518,36 +517,6 @@ function mockUpdateConfigInput(value: unknown): value is UpdateConfigInputBody {
   );
 }
 
-function mockVisibilityInput(value: unknown): value is OrgVisibilityInputBody {
-  return (
-    mockRecord(value) &&
-    mockOnlyKeys(value, ["visible"]) &&
-    typeof value.visible === "boolean"
-  );
-}
-
-async function mockPutVisibility(
-  orgValue: string | readonly string[] | undefined,
-  itemId: string | null,
-  request: Request,
-) {
-  const org = mockPathParam(orgValue);
-  if (!org || !getOrgMock(org)) return humaError(404, "organization not found");
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return humaError(422, "validation failed (invalid JSON body)");
-  }
-  if (!mockVisibilityInput(body) || !itemId) {
-    return humaError(422, "validation failed (visible must be a boolean)");
-  }
-  if (!putVisibilityMock(org, itemId, body.visible)) {
-    return humaError(404, "catalog item not found");
-  }
-  return new HttpResponse(null, { status: 204 });
-}
-
 export const handlers = [
   // ---- global permissions (OpenFGA projection, M1.W2) ----
   // M1.W1 Phase A adds the per-tenant capability projection (`tenants`).
@@ -637,7 +606,7 @@ export const handlers = [
   // ---- catalog ----
   http.get(`${BASE}/catalog`, ({ request }) => {
     const url = new URL(request.url);
-    const { items, total } = listCatalogItemsFiltered({
+    const { items, nextOffset } = listCatalogItemsFiltered({
       q: url.searchParams.get("q"),
       source: url.searchParams.get("source"),
       sourceId: url.searchParams.get("sourceId"),
@@ -647,7 +616,7 @@ export const handlers = [
       limit: Number(url.searchParams.get("limit") ?? "0"),
       offset: Number(url.searchParams.get("offset") ?? "0"),
     });
-    return HttpResponse.json({ items: items.map(toServerItem), total });
+    return HttpResponse.json({ items: items.map(toServerItem), nextOffset });
   }),
 
   http.get(`${BASE}/catalog/:item`, ({ params }) => {
@@ -1105,59 +1074,6 @@ export const handlers = [
     return HttpResponse.json({ account: toServerCloudAccount(account) });
   }),
 
-  // ---- rbac (M3) ----
-  http.get(`${BASE}/rbac`, ({ params }) => {
-    return HttpResponse.json({ rbac: rbacMatrixFor(params.org as string) });
-  }),
-
-  http.put(`${BASE}/rbac/mappings`, async ({ params, request }) => {
-    const body = (await request.json()) as {
-      mappings?: { team: string; roleId: string }[];
-    };
-    // Contract: declarative whole-set replace of team→roleId mappings (ADR-
-    // 0013), applied atomically. Translate team slugs back to group paths and
-    // roleIds to synthesized ClusterRole names for mock state.
-    if (!Array.isArray(body.mappings)) {
-      return humaError(422, "validation failed (mappings is required)");
-    }
-    // Server enforces one role per team: duplicate team entries are rejected.
-    const seenTeams = new Set<string>();
-    for (const m of body.mappings) {
-      if (seenTeams.has(m.team)) {
-        return humaError(400, `duplicate mapping for team "${m.team}"`);
-      }
-      seenTeams.add(m.team);
-    }
-    const org = params.org as string;
-    const groups = rbacMatrixFor(org).groups;
-    const mappings = body.mappings.map((m) => ({
-      groupPath:
-        groups.find((g) => g.team === m.team)?.path ?? `tenant-${org}/${m.team}`,
-      // The server resolves roleId (roles.id or name) to the role entity and
-      // synthesizes the ClusterRole from the role NAME
-      // (tenant-<slug>-<name>); resolve here so the read-back join in the
-      // matrix recovers the role instead of degrading to "Unknown role".
-      clusterRole: `tenant-${org}-${findRole(org, m.roleId)?.name ?? m.roleId}`,
-    }));
-    const before = rbacMatrixFor(org).mappings;
-    setRbacMappingsMock(org, mappings);
-    const roleByPath = new Map(mappings.map((m) => [m.groupPath, m.clusterRole]));
-    const changes = groups
-      .filter(
-        (g) =>
-          roleByPath.get(g.path) !==
-          before.find((b) => b.groupPath === g.path)?.clusterRole,
-      )
-      .map((g) => ({
-        teamId: g.team,
-        name: g.team,
-        oldRoleId: before.find((b) => b.groupPath === g.path)?.clusterRole ?? "",
-        oldPermissions: [],
-        newRoleId: roleByPath.get(g.path) ?? "",
-        newPermissions: [],
-      }));
-    return HttpResponse.json({ changes });
-  }),
 
   // ---- approvals inbox aggregate (server v1.6.0, caller-scoped) ----
   http.get("*/api/v1/approvals/inbox", () => {
@@ -1865,6 +1781,27 @@ export const handlers = [
     return HttpResponse.json({ addon: row });
   }),
 
+  // ---- Resource-oriented IAM documents and server-side workflows ----
+  http.get(`${BASE}/iam/policies`, () => HttpResponse.json(iamPolicyPage)),
+  http.get(`${BASE}/iam/roles`, () => HttpResponse.json(iamRolePage)),
+  http.get(`${BASE}/iam/role-bindings`, () => HttpResponse.json(iamRoleBindingPage)),
+  http.get(`${BASE}/iam/resource-policies`, () => HttpResponse.json(iamResourcePolicyPage)),
+  http.get(`${BASE}/iam/reconciliation`, () => HttpResponse.json(iamReconciliation)),
+  http.get(`${BASE}/iam/effective`, () => HttpResponse.json(iamEffectivePage)),
+  http.post(`${BASE}/iam/plan`, async ({ request }) => {
+    const body = (await request.json()) as components["schemas"]["IAMPlanRequest"];
+    return HttpResponse.json(mockIAMPlan(body));
+  }),
+  http.post(`${BASE}/iam/apply`, async ({ request }) => {
+    const body = (await request.json()) as { plan: components["schemas"]["IAMPlan"]; idempotencyKey: string };
+    return HttpResponse.json({
+      revision: body.plan.expectedPolicySetRevision + 1,
+      planHash: body.plan.planHash,
+      projectionState: "pending_projection",
+    } satisfies components["schemas"]["IAMApplyOutcome"]);
+  }),
+  http.post(`${BASE}/iam/simulate`, () => HttpResponse.json(iamSimulation)),
+
   // ---- M6.W2: org profile (proposed PATCH route) ----
   http.patch(BASE, async ({ params, request }) => {
     const body = (await request.json()) as { displayName?: string };
@@ -1890,14 +1827,11 @@ export const handlers = [
   }),
 
   http.put(`${BASE}/members/:subject`, async ({ params, request }) => {
-    const body = (await request.json()) as { roleId?: string };
-    if (!body.roleId) {
-      return humaError(422, "validation failed (roleId is required)");
-    }
+    const body = (await request.json()) as components["schemas"]["PutMemberInputBody"];
     if (!getOrgMock(params.org as string))
       return humaError(404, "organization not found");
     putOrgMemberMock(params.org as string, params.subject as string, {
-      roleId: body.roleId,
+      teams: body.teams ?? undefined,
     });
     return new HttpResponse(null, { status: 204 });
   }),
@@ -1915,7 +1849,7 @@ export const handlers = [
   ),
 
   http.post(`${BASE}/teams`, async ({ params, request }) => {
-    const body = (await request.json()) as { name?: string; roleId?: string };
+    const body = (await request.json()) as components["schemas"]["CreateTeamInputBody"];
     if (!body.name || !/^[a-z0-9][a-z0-9-]*$/.test(body.name)) {
       return humaError(
         422,
@@ -1924,87 +1858,8 @@ export const handlers = [
     }
     if (!getOrgMock(params.org as string))
       return humaError(404, "organization not found");
-    const team = createTeamMock(params.org as string, body.name, body.roleId);
+    const team = createTeamMock(params.org as string, body.name);
     return HttpResponse.json({ team }, { status: 201 });
-  }),
-
-  // ---- M1.W2 role engine (ADR-0013) ----
-  http.get(`${BASE}/permissions/catalog`, () =>
-    HttpResponse.json({ permissions: permissionCatalog() }),
-  ),
-
-  http.get(`${BASE}/roles`, ({ params }) =>
-    HttpResponse.json({ roles: rolesFor(params.org as string) }),
-  ),
-
-  http.post(`${BASE}/roles`, async ({ params, request }) => {
-    const body = (await request.json()) as {
-      name?: string;
-      displayName?: string;
-      description?: string;
-      permissions?: string[] | null;
-    };
-    if (!body.name || !/^[a-z0-9][a-z0-9-]*$/.test(body.name)) {
-      return humaError(
-        422,
-        "validation failed (name must be lowercase alphanumeric with dashes)",
-      );
-    }
-    if (!Array.isArray(body.permissions)) {
-      return humaError(422, "validation failed (permissions is required)");
-    }
-    if (!getOrgMock(params.org as string))
-      return humaError(404, "organization not found");
-    if (findRole(params.org as string, body.name)) {
-      return humaError(409, `role "${body.name}" already exists`);
-    }
-    const role = createRoleMock(params.org as string, {
-      name: body.name,
-      displayName: body.displayName,
-      description: body.description,
-      permissions: body.permissions,
-    });
-    return HttpResponse.json({ role }, { status: 201 });
-  }),
-
-  http.get(`${BASE}/roles/:role`, ({ params }) => {
-    const role = findRole(params.org as string, params.role as string);
-    if (!role) return humaError(404, "role not found");
-    return HttpResponse.json({ role });
-  }),
-
-  http.patch(`${BASE}/roles/:role`, async ({ params, request }) => {
-    const body = (await request.json()) as {
-      name?: string;
-      displayName?: string;
-      description?: string;
-      permissions?: string[];
-    };
-    const org = params.org as string;
-    const updated = updateRoleMock(org, params.role as string, body);
-    if (updated === null) return humaError(404, "role not found");
-    if (updated === "builtin-rename") {
-      return humaError(409, "built-in role names are immutable");
-    }
-    if (updated === "guardrail") {
-      return humaError(
-        409,
-        "this edit would leave the organization without a team holding the tenant.admin permission",
-      );
-    }
-    return HttpResponse.json({ role: updated });
-  }),
-
-  http.delete(`${BASE}/roles/:role`, ({ params }) => {
-    const result = deleteRoleMock(params.org as string, params.role as string);
-    if (result === "not-found") return humaError(404, "role not found");
-    if (result === "builtin") {
-      return humaError(409, "built-in roles are never deletable");
-    }
-    if (result === "bound") {
-      return humaError(409, "role is bound to teams; remap them first");
-    }
-    return new HttpResponse(null, { status: 204 });
   }),
 
   http.delete(`${BASE}/teams/:team`, ({ params }) => {
@@ -2059,27 +1914,6 @@ export const handlers = [
     }
     return new HttpResponse(null, { status: 204 });
   }),
-
-  // ---- M6.W2: canonical catalog visibility overlay ----
-  http.get(`${BASE}/catalog-visibility`, ({ params }) => {
-    const org = mockPathParam(params.org);
-    if (!org || !getOrgMock(org)) return humaError(404, "organization not found");
-    return HttpResponse.json({ items: visibilityFor(org) });
-  }),
-
-  http.put(`${BASE}/catalog-visibility/:source/:name`, ({ params, request }) => {
-    const source = mockPathParam(params.source);
-    const name = mockPathParam(params.name);
-    return mockPutVisibility(
-      params.org,
-      source && name ? `${source}/${name}` : null,
-      request,
-    );
-  }),
-
-  http.put(`${BASE}/catalog-visibility/:item`, ({ params, request }) =>
-    mockPutVisibility(params.org, mockPathParam(params.item), request),
-  ),
 
   // ---- M6.W3: identity — OIDC clients (proposed routes) ----
   http.get(`${BASE}/identity/clients`, ({ params }) =>

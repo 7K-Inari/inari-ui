@@ -37,7 +37,7 @@ export interface CreateCloudAccountRequest {
 }
 
 type ServerCloudAccount = components["schemas"]["CloudAccount"];
-type ListAccountsResponse = components["schemas"]["ListAccountsOutputBody"];
+type ListAccountsResponse = components["schemas"]["SemanticAccountListOutputBody"];
 type AccountResponse = components["schemas"]["AccountOutputBody"];
 
 function mapCloudAccount(a: ServerCloudAccount): CloudAccount {

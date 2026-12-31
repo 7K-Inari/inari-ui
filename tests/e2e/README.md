@@ -40,7 +40,7 @@ tests/e2e/
 │   │                           #   "Loading…" waits
 │   ├── catalog.page.ts         # Catalog browse marker
 │   ├── deploys.page.ts         # Deploys (resource inventory) marker
-│   ├── access/                 # Access section + Members / Teams & Roles / Roles / Identity tabs
+│   ├── access/                 # Access section + Members / IAM / Identity tabs
 │   ├── organizations/          # create-organization form (ids from inari-ui)
 │   └── settings/               # Settings inner nav (admin-filtered), read-only notice,
 │                               #   Org profile / Git config sub-pages
@@ -50,7 +50,7 @@ tests/e2e/
     ├── a11y/
     │   └── key-pages.spec.ts   # @p2 @a11y — axe on the shell/dashboard/Access tabs/profile
     ├── smoke/
-    │   └── access-tabs.spec.ts # @p0 @smoke — the four RBAC tabs render their markers
+    │   └── access-tabs.spec.ts # @p0 @smoke — Members / IAM / Identity render their markers
     ├── settings/
     │   ├── org-profile.spec.ts # @p1 @settings — display-name write path: save → reload →
     │   │                       #   persisted → audit event via the API; restores the shared
@@ -58,16 +58,9 @@ tests/e2e/
     │   └── git-config.spec.ts  # @p1 @settings — state-repo write path; git-daemon
     │                           #   precondition via E2E_GIT_URL (in-cluster git service);
     │                           #   restores the original config at the end
-    └── rbac/
-        ├── role-lifecycle.spec.ts # @p0 @rbac — custom role CRUD, team→role mapping,
-        │                          #   propagation to e2e-member's /me/permissions,
-        │                          #   delete-in-use 409, cleanup
-        ├── builtin-protection.spec.ts # @p0 @rbac — built-in role rename/delete 409s (UI + API)
-        │                              #   and the tenant.admin last-admin guardrail (P0-3/P0-4)
-        └── role-gating-matrix.spec.ts # @p1 @rbac — per-persona gating matrix (P1-1): each
-                                       #   role persona's control set vs its migration-0029
-                                       #   bundle, negative direct-URL nav, bundle regression
-                                       #   guard (API)
+    └── access/
+        └── gating.spec.ts        # @p1 @access — per-persona member/team/IAM control gating,
+                                   #   read-only direct navigation, and usable read surfaces
     └── tenants/
         ├── onboarding.spec.ts    # @p1 @tenants — org creation through the console UI,
         │                         #   tenant landing, Access tabs in the fresh org,
@@ -85,12 +78,6 @@ is no clean synchronous delete). Each spec creates its own org
 self-contained and never depends on the onboarding spec's leftovers. On the
 persistent env the janitor CronWorkflow reaps the `e2e-<runId>-*`
 leftovers — this is why `E2E_RUN_ID` is part of the env contract.
-
-The role-lifecycle spec's propagation step polls `GET /me/permissions` with
-`e2e-member`'s token for up to **120s** (5s interval) — that budget covers
-the OrgTeamSync interval plus the `/me/permissions` cache TTL and dominates
-the spec's ~90s expected runtime; the describe sets a 180s test timeout so
-the project default (60s) can't kill the poll.
 
 ## Running against the live e2e environment
 
@@ -161,7 +148,7 @@ There is no separate workflow leg or release gate.
 ### Visual baselines
 
 The initial four baselines cover the all-tenants app shell, tenant dashboard,
-Access → Identity (including the four-tab strip), and Settings → Organization
+Access → Identity (including the three-tab strip), and Settings → Organization
 profile. The home baseline clips to stable shell chrome above the
 variable-height live aggregates. All baselines run against the real seeded
 environment: **never stub API routes** to make a screenshot deterministic.
@@ -197,7 +184,7 @@ committed.
 ### Accessibility scans
 
 `helpers/a11y.ts` runs axe with `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, and `wcag22aa`.
-The shell, dashboard, all four Access tabs, and org profile must have zero
+The shell, dashboard, all three Access tabs, and org profile must have zero
 unexpected violations. Fix-forward in inari-ui is the default. If a violation
 is genuinely accepted, add it only to that page's `ACCEPTED` list with a
 non-empty `rule`, `issue` (for example `7K-Inari/inari-ui#123`), and `reason`.
@@ -210,22 +197,20 @@ baseline needed **no accepted exclusions**.
 ## Personas
 
 Seeded by the Go seed step (`scripts/e2e/seed`) — run as a workflow step
-between env-prep and the suite legs; idempotent, safe to re-run. One per
-ADR-0013 built-in role, plus the role-less member:
+between env-prep and the suite legs; idempotent, safe to re-run. Each user has
+a fixed membership and resource-oriented IAM profile:
 
-| User | Password | Role | Purpose | Mutation policy |
+| User | Password | Access profile | Purpose | Mutation policy |
 |---|---|---|---|---|
-| `dev-admin` | `$E2E_PASSWORD` (Vault `inari-e2e/personas` on the live env; `dev-admin` locally) | `admin` (platform-admins, E2E Org creator) | default `chromium` project identity | never touched by specs |
-| `e2e-operator` | `$E2E_OPERATOR_PASSWORD` | `operator` (Platform Engineer) | operator-scope RBAC coverage | **specs must never change the assignment** |
-| `e2e-editor` | `$E2E_EDITOR_PASSWORD` | `editor` (Developer) | developer-scope RBAC coverage | **specs must never change the assignment** |
-| `e2e-viewer` | `$E2E_VIEWER_PASSWORD` | `viewer` | read-only RBAC surface | **specs must never change the assignment** |
-| `e2e-member` | `$E2E_MEMBER_PASSWORD` | *(none)* | org member with no role/team — propagation target for the role-lifecycle spec | owned by the role-lifecycle spec, which **must restore it to role-less** (afterEach/afterAll) |
+| `dev-admin` | `$E2E_PASSWORD` (Vault `inari-e2e/personas` on the live env; `dev-admin` locally) | platform admin and E2E Org creator | default `chromium` project identity | never touched by specs |
+| `e2e-operator` | `$E2E_OPERATOR_PASSWORD` | operator | operator-scope access coverage | **specs must never change the assignment** |
+| `e2e-editor` | `$E2E_EDITOR_PASSWORD` | editor | developer-scope access coverage | **specs must never change the assignment** |
+| `e2e-viewer` | `$E2E_VIEWER_PASSWORD` | viewer | read-only access surface | **specs must never change the assignment** |
+| `e2e-member` | `$E2E_MEMBER_PASSWORD` | member | organization membership without additional IAM grants | **specs must never change the assignment** |
 
-Role assignment goes through the real inari-server membership API
-(`PUT /api/v1/tenants/{org}/members/{subject}` with a built-in `roleId`) —
-never KC groups, never direct DB — so seeding doubles as a membership-path
-signal. The seed fails fast if that API misbehaves (P0-class, not a seed
-bug).
+Membership and team assignment go through the real inari-server membership
+APIs. Resource grants are seeded as IAM documents, never as legacy role IDs,
+direct Keycloak groups, or direct database writes.
 
 ## Rules for spec authors
 
@@ -242,18 +227,16 @@ bug).
    nightly (GitHub schedule → Argo `e2e-nightly`) runs the full `@p0|@p1|@p2` set
    including `@quarantine`. Flake → issue → quarantine lifecycle: see
    "Flakiness containment" in `scripts/e2e/README.md`.
-4. **Personas are fixed, spec objects are unique.** Never mutate the role
-   personas' assignments or `dev-admin` (see the table above); only
-   `e2e-member`'s role may change, and only inside the role-lifecycle spec.
-   Spec-created objects (orgs/teams/roles) go through the `fixtures/org.ts`
-   unique-name factory — never create fixed-name objects that could collide
-   with the seed.
+4. **Personas are fixed, spec objects are unique.** Never mutate persona
+   memberships or IAM assignments (see the table above). Spec-created objects
+   (orgs, teams, IAM documents) go through the `fixtures/org.ts` unique-name
+   factory — never create fixed-name objects that could collide with the seed.
 5. **API client is read-only — except `raw()`.** `ApiClient.get/post` are for
    setup/assertion reads. The sole exception is `raw()`, which returns the
    status without throwing and exists only for negative-path assertions where
-   the spec's subject IS the rejection (e.g. the 409 guardrails in
-   `specs/rbac/`). Never use `raw()` to set up state or to bypass the UI for
-   behavior a spec is meant to exercise through the console.
+   the spec's subject IS the rejection (for example an IAM guardrail). Never
+   use `raw()` to set up state or to bypass the UI for behavior a spec is
+   meant to exercise through the console.
 6. **Screenshots belong only in `specs/visual/`.** Use the shared key-page
    registry, the container-locked baseline flow, and narrow live-data masks.
    Never introduce ad-hoc screenshots in functional specs or route stubs for

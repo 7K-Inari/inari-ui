@@ -100,9 +100,9 @@ export function CatalogBrowsePage() {
   }, [searchParams, setSearchParams]);
 
   const items = result.data?.items ?? [];
-  const total = result.data?.total ?? 0;
-  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const currentPage = Math.min(state.page, pageCount - 1);
+  const nextOffset = result.data?.nextOffset;
+  const hasNext = nextOffset !== undefined;
+  const currentPage = state.page;
 
   return (
     <div>
@@ -241,11 +241,9 @@ export function CatalogBrowsePage() {
         </table>
       )}
 
-      {total > PAGE_SIZE && (
+      {result.data && (currentPage > 0 || hasNext) && (
         <div className="pagination-row">
-          <span className="mono-caption">
-            Page {currentPage + 1} of {pageCount} ({total} items)
-          </span>
+          <span className="mono-caption">Page {currentPage + 1}</span>
           <div className="pagination">
             <button
               type="button"
@@ -258,8 +256,8 @@ export function CatalogBrowsePage() {
             <button
               type="button"
               className="page-btn"
-              disabled={currentPage >= pageCount - 1}
-              onClick={() => update({ page: currentPage + 1 })}
+              disabled={!hasNext}
+              onClick={() => update({ page: Math.floor(nextOffset! / PAGE_SIZE) })}
             >
               Next
             </button>

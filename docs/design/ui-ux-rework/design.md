@@ -19,7 +19,7 @@
 | Catalog | `catalog-browse`, `catalog-item-detail`, `deploy-wizard` | Filter bar (search/source/category/cluster/sort/view), grid/list, 3-step wizard |
 | Deliver | `templates/template-list`, `templates/scaffold-wizard`, `approvals/approvals-page` | Inbox/requested toggle, modal decision with mandatory reason |
 | Operate | `clusters/cluster-list`, `cluster-detail` (+connect tab, register wizard, kubectl card), `fleet/*`, `cloud-accounts/*`, `zones/*` | Status filter button row (9 statuses), 15s polling |
-| Govern | `platform`, `access/*` (members/roles/role-matrix/feature-flags), `audit-log`, `extensions`, `settings/*` | Settings has its own sub-nav |
+| Govern | `platform`, `access/*` (members/iam/identity/feature-flags), `audit-log`, `extensions`, `settings/*` | Settings has its own sub-nav |
 | Resources | `resources/resource-list`, `resource-detail`, `upgrade-flow` | Per-cluster resources, drift status, version upgrades |
 | Zones | `zones/zone-list`, `zone-detail`, `vend-wizard` | Tenant zones; vend wizard provisions a zone |
 | Cloud accounts | `cloud-accounts/cloud-account-list`, `cloud-account-detail`, `connect-wizard` | Status badges, connect wizard |

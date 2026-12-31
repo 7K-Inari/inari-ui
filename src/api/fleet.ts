@@ -98,14 +98,14 @@ type ServerRolloutStage = components["schemas"]["RolloutStage"];
 type ServerRolloutTarget = components["schemas"]["RolloutTarget"];
 type ServerDriftEvent = components["schemas"]["DriftEvent"];
 type ServerAgentChannel = components["schemas"]["AgentChannel"];
-type ListClusterSetsResponse = components["schemas"]["ListClusterSetsOutputBody"];
+type ListClusterSetsResponse = components["schemas"]["SemanticSetListOutputBody"];
 type ClusterSetResponse = components["schemas"]["ClusterSetOutputBody"];
 type MembersResponse = components["schemas"]["MembersOutputBody"];
-type ListRolloutsResponse = components["schemas"]["ListRolloutsOutputBody"];
+type ListRolloutsResponse = components["schemas"]["SemanticRolloutListOutputBody"];
 type RolloutResponse = components["schemas"]["RolloutOutputBody"];
-type TargetsResponse = components["schemas"]["TargetsOutputBody"];
-type ListDriftResponse = components["schemas"]["ListDriftOutputBody"];
-type ListChannelsResponse = components["schemas"]["ListChannelsOutputBody"];
+type TargetsResponse = components["schemas"]["SemanticTargetsOutputBody"];
+type ListDriftResponse = components["schemas"]["SemanticDriftListOutputBody"];
+type ListChannelsResponse = components["schemas"]["SemanticChannelListOutputBody"];
 type ChannelResponse = components["schemas"]["ChannelOutputBody"];
 
 function mapClusterSet(c: ServerClusterSet): ClusterSet {

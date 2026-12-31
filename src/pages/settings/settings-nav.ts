@@ -1,7 +1,6 @@
 import {
   Bell,
   Building2,
-  Eye,
   FileCheck2,
   FolderGit2,
   GitBranch,
@@ -57,7 +56,6 @@ export const SETTINGS_NAV_SECTIONS: SettingsNavSection[] = [
       { label: "Packs", path: "policies/packs", icon: ScrollText, requiredCapability: "viewer" },
       { label: "Exemptions", path: "policies/exemptions", icon: TicketCheck, requiredCapability: "viewer" },
       { label: "Compliance", path: "policies/compliance", icon: FileCheck2, requiredCapability: "viewer" },
-      { label: "Visibility", path: "policies/visibility", icon: Eye, requiredCapability: "viewer" },
       { label: "Approvals", path: "policies/approvals", icon: Scale, requiredCapability: "viewer" },
     ],
   },

@@ -30,7 +30,7 @@ export interface ApprovalRequest {
 }
 
 type ServerApprovalRequest = components["schemas"]["ApprovalRequest"];
-type ListApprovalsResponse = components["schemas"]["ListOutputBody"];
+type ListApprovalsResponse = components["schemas"]["SemanticApprovalListOutputBody"];
 type InboxResponse = components["schemas"]["InboxOutputBody"];
 type DecideResponse = components["schemas"]["DecideOutputBody"];
 
