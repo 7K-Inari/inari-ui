@@ -8,12 +8,10 @@ import {
   decideExemption,
   evaluatePolicies,
   getApprovalConfig,
-  listCatalogVisibility,
   listExemptions,
   listPolicies,
   listPolicyPacks,
   putApprovalConfig,
-  putCatalogVisibility,
   requestExemption,
   unassignPolicyPack,
 } from "@/api/policies";
@@ -153,57 +151,6 @@ describe("canonical approval and visibility api", () => {
     expect(bodies[0]).not.toHaveProperty("updatedBy");
   });
 
-  it("reads visibility items and normalizes a null collection", async () => {
-    const entries: components["schemas"]["OrgVisibilityEntry"][] = [
-      {
-        itemId: "core/postgres-aws",
-        name: "postgres-aws",
-        displayName: "PostgreSQL AWS",
-        visible: false,
-        orgHidden: true,
-        platformHidden: true,
-      },
-    ];
-    mockServer.use(
-      http.get("*/api/v1/tenants/acme/catalog-visibility", () =>
-        HttpResponse.json({ items: entries }),
-      ),
-    );
-    await expect(listCatalogVisibility("tok", "acme")).resolves.toEqual(entries);
-
-    mockServer.use(
-      http.get("*/api/v1/tenants/acme/catalog-visibility", () =>
-        HttpResponse.json({ items: null }),
-      ),
-    );
-    await expect(listCatalogVisibility("tok", "acme")).resolves.toEqual([]);
-  });
-
-  it("uses source-qualified and encoded single-segment visibility paths", async () => {
-    const paths: string[] = [];
-    const bodies: unknown[] = [];
-    const capture = async (request: Request) => {
-      paths.push(new URL(request.url).pathname);
-      bodies.push(await request.json());
-      return new HttpResponse(null, { status: 204 });
-    };
-    mockServer.use(
-      http.put("*/api/v1/tenants/acme/catalog-visibility/:source/:name", ({ request }) =>
-        capture(request),
-      ),
-      http.put("*/api/v1/tenants/acme/catalog-visibility/:item", ({ request }) =>
-        capture(request),
-      ),
-    );
-    await putCatalogVisibility("tok", "acme", "core/postgres-aws", true);
-    await putCatalogVisibility("tok", "acme", "component:payments api", false);
-    expect(paths).toEqual([
-      "/api/v1/tenants/acme/catalog-visibility/core/postgres-aws",
-      "/api/v1/tenants/acme/catalog-visibility/component%3Apayments%20api",
-    ]);
-    expect(bodies).toEqual([{ visible: true }, { visible: false }]);
-  });
-
   it("rejects legacy approval writes without changing the stored record", async () => {
     const before = approvalConfigFor("acme");
     const response = await fetch("/api/v1/tenants/acme/approval-config", {
@@ -221,13 +168,6 @@ describe("canonical approval and visibility api", () => {
     expect(approvalConfigFor("acme")).toEqual(before);
   });
 
-  it("does not invent a catalog entry for an unknown visibility update", async () => {
-    await expect(putCatalogVisibility("tok", "acme", "core/missing", true)).rejects.toThrow(/not found/i);
-    expect(
-      policyMockControl.getState().visibility.acme?.some((entry) => entry.itemId === "core/missing"),
-    ).toBe(false);
-  });
-
   it("propagates server errors and rejects the all-tenants scope", async () => {
     mockServer.use(
       http.get("*/api/v1/tenants/acme/approval-config", () =>
@@ -236,7 +176,6 @@ describe("canonical approval and visibility api", () => {
     );
     await expect(getApprovalConfig("tok", "acme")).rejects.toThrow("approvals_manage denied");
     await expect(getApprovalConfig("tok", "all")).rejects.toThrow(/tenant/i);
-    await expect(listCatalogVisibility("tok", "all")).rejects.toThrow(/tenant/i);
   });
 });
 

@@ -1,12 +1,12 @@
-// Access → Members tab page object. Marker text ("Org-wide membership") and
-// the Teams section markup come from inari-ui
-// src/pages/access/members-tab.tsx. The only assertion is the enabled-wait in showMembers (capability-gate settle, not a post-mutation check).
+// Access → Members tab page object for pure organization/team membership.
+// The only assertion is the enabled-wait in showMembers (capability-gate
+// settle, not a post-mutation check).
 
 import { expect, type Locator, type Page } from "@playwright/test";
 
 export class MembersTabPage {
   static readonly LABEL = "Members";
-  static readonly MARKER = "Org-wide membership";
+  static readonly MARKER = "Organization and team membership, independent of IAM RoleBindings.";
 
   constructor(readonly page: Page) {}
 
@@ -40,9 +40,9 @@ export class MembersTabPage {
     return this.page.getByText("Read-only", { exact: true }).first();
   }
 
-  /** First member role select (aria-label "Role for <displayName>"). */
-  anyMemberRoleSelect(): Locator {
-    return this.page.getByLabel(/^Role for /).first();
+  /** Optional additive team selection for an invite. */
+  inviteTeamSelect(): Locator {
+    return this.page.locator("#invite-team");
   }
 
   /** Submit button of the invite form. Disabled for users without the
@@ -57,8 +57,7 @@ export class MembersTabPage {
     return this.page.locator("#team-name");
   }
 
-  /** Create a team via the "Create team" form (role select left at its
-   *  default; the Teams & Roles matrix owns team→role mapping). */
+  /** Create a pure-membership team. IAM RoleBindings are separate. */
   async createTeam(name: string): Promise<void> {
     await this.page.locator("#team-name").fill(name);
     await this.page.getByRole("button", { name: "Create", exact: true }).click();

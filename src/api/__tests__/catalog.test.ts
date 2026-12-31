@@ -21,7 +21,7 @@ async function captureQuery(): Promise<string> {
   mockServer.use(
     http.get("*/api/v1/tenants/acme/catalog", ({ request }) => {
       seen = new URL(request.url).search;
-      return HttpResponse.json({ items: [], total: 0 });
+      return HttpResponse.json({ items: [] });
     }),
   );
   await listCatalogItems("tok", "acme", {
@@ -58,16 +58,16 @@ describe("catalog api", () => {
     mockServer.use(
       http.get("*/api/v1/tenants/acme/catalog", ({ request }) => {
         seen = new URL(request.url).search;
-        return HttpResponse.json({ items: [], total: 0 });
+        return HttpResponse.json({ items: [] });
       }),
     );
     await listCatalogItems("tok", "acme", {});
     expect(seen).toBe("");
   });
 
-  it("returns items with category and the server total", async () => {
+  it("returns items with category and bounded-pagination metadata", async () => {
     const res = await listCatalogItems("tok", "acme", { sourceId: "core" });
-    expect(res.total).toBe(1);
+    expect(res.nextOffset).toBeUndefined();
     expect(res.items).toHaveLength(1);
     expect(res.items[0].category).toBe("database");
     expect(res.items[0].createdAt).toBeTruthy();

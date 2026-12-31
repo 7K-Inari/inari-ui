@@ -21,7 +21,7 @@ function tenantPath(tenant: string): string {
 
 type ServerCatalogItemVersion = components["schemas"]["CatalogItemVersion"];
 type ServerCatalogItem = components["schemas"]["ItemView"];
-type ListCatalogResponse = components["schemas"]["ListCatalogOutputBody"];
+type ListCatalogResponse = components["schemas"]["SemanticListCatalogOutputBody"];
 type CatalogItemResponse = components["schemas"]["ItemOutputBody"];
 
 // W6 residual: released server 4.2.0 does not yet expose template identity
@@ -105,7 +105,7 @@ export interface CatalogFilters {
 
 export interface CatalogListResult {
   items: CatalogItemSummary[];
-  total: number;
+  nextOffset?: number;
 }
 
 function catalogQuery(filters: CatalogFilters): string {
@@ -132,7 +132,7 @@ export async function listCatalogItems(
     `${tenantPath(resolveTenant(tenant))}/catalog${catalogQuery(filters)}`,
     { token },
   );
-  return { items: (res.items ?? []).map(mapItem), total: res.total };
+  return { items: (res.items ?? []).map(mapItem), nextOffset: res.nextOffset };
 }
 
 export async function getCatalogItem(

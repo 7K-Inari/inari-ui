@@ -7,7 +7,7 @@ export type VerificationView = components["schemas"]["VerificationView"];
 export type VerificationPolicyPreview = components["schemas"]["PolicyPreview"];
 export type VerificationRun = components["schemas"]["Run"];
 export type VerificationRunOutput = components["schemas"]["RunOutputBody"];
-export type VerificationRunList = components["schemas"]["RunListOutputBody"];
+export type VerificationRunList = components["schemas"]["SemanticRunListOutputBody"];
 
 function instancePath(tenant: string, instanceId: string): string {
   return `/tenants/${encodeURIComponent(resolveTenant(tenant))}/instances/${encodeURIComponent(instanceId)}`;

@@ -351,7 +351,7 @@ export function listCatalogItemsFiltered(filters: {
   sort?: string | null;
   limit?: number | null;
   offset?: number | null;
-}): { items: ItemView[]; total: number } {
+}): { items: ItemView[]; nextOffset?: number } {
   let items = catalogItems.filter(
     (i) =>
       (!filters.source || i.source === filters.source) &&
@@ -386,7 +386,8 @@ export function listCatalogItemsFiltered(filters: {
   const limit = filters.limit ?? 0;
   if (offset > 0) items = items.slice(offset);
   if (limit > 0) items = items.slice(0, limit);
-  return { items, total };
+  const nextOffset = offset + items.length < total ? offset + items.length : undefined;
+  return { items, nextOffset };
 }
 
 export function findCatalogItem(id: string): ItemView | undefined {

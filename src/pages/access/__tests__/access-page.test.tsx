@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 import type { MyPermissions } from "@/api/me";
 import { AccessPage } from "@/pages/access/access-page";
+import { useIAMHandlers } from "@/pages/access/__tests__/iam-test-utils";
 import { m3MockControl } from "@/mocks/fixtures/m3";
 import { policyMockControl } from "@/mocks/fixtures/m6";
 import { mockServer } from "@/mocks/server";
@@ -35,6 +36,7 @@ afterEach(() => {
 beforeEach(() => {
   m3MockControl.reset();
   policyMockControl.reset();
+  useIAMHandlers();
 });
 afterAll(() => mockServer.close());
 
@@ -57,37 +59,26 @@ describe("AccessPage", () => {
     expect(members).toHaveAttribute("aria-current", "page");
     expect(members).toHaveClass("tab", "active");
     expect(members.closest("nav")).toHaveClass("tabs");
-    expect(screen.getByRole("link", { name: "Teams & Roles" })).toHaveClass("tab");
-    expect(screen.getByRole("link", { name: "Teams & Roles" })).not.toHaveClass("active");
-    expect(screen.getByRole("link", { name: "Teams & Roles" })).toHaveAttribute("href", "/acme/access/teams");
-    expect(screen.getByRole("link", { name: "Teams & Roles" })).not.toHaveAttribute("role", "tab");
-    expect(screen.getByRole("link", { name: "Roles" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "IAM" })).toHaveClass("tab");
+    expect(screen.getByRole("link", { name: "IAM" })).not.toHaveClass("active");
+    expect(screen.getByRole("link", { name: "IAM" })).toHaveAttribute("href", "/acme/access/iam");
+    expect(screen.getByRole("link", { name: "IAM" })).not.toHaveAttribute("role", "tab");
     expect(screen.getByRole("link", { name: "Identity" })).toBeInTheDocument();
     // Members tab content loads
     expect(await screen.findByText("Ada Admin")).toBeInTheDocument();
   });
 
-  it("shows the role editor on the Roles tab", async () => {
-    renderPage("/acme/access/roles");
-    expect(screen.getByRole("link", { name: "Roles" })).toHaveAttribute(
+  it("shows resource-oriented IAM documents on the IAM tab", async () => {
+    renderPage("/acme/access/iam");
+    expect(screen.getByRole("link", { name: "IAM" })).toHaveAttribute(
       "aria-current",
       "page",
     );
-    expect(await screen.findByText("Admin")).toBeInTheDocument();
-    expect(screen.getAllByText("Built-in")).toHaveLength(4);
-    expect(screen.getByRole("button", { name: "New role" })).toBeInTheDocument();
-  });
-
-  it("shows the role matrix on the Teams & Roles tab", async () => {
-    renderPage("/acme/access/teams");
-    expect(screen.getByRole("link", { name: "Teams & Roles" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    expect(await screen.findByText("Platform Team")).toBeInTheDocument();
-    expect(screen.getByLabelText("Role for Platform Team")).toHaveValue(
-      "role-operator",
-    );
+    expect(await screen.findByText("reader")).toBeInTheDocument();
+    expect(screen.getByText("auditor")).toBeInTheDocument();
+    expect(screen.getByText("admins")).toBeInTheDocument();
+    expect(screen.getByText("public-catalog")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Review plan" })).toBeInTheDocument();
   });
 
   it("shows identity settings links on the Identity tab", async () => {
@@ -103,7 +94,7 @@ describe("AccessPage", () => {
     const user = userEvent.setup();
     renderPage("/acme/access/members");
     await screen.findByText("Ada Admin");
-    await user.click(screen.getByRole("link", { name: "Teams & Roles" }));
-    expect(await screen.findByText("Platform Team")).toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: "IAM" }));
+    expect(await screen.findByText("reader")).toBeInTheDocument();
   });
 });

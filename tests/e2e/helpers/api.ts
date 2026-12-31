@@ -5,7 +5,7 @@
 // provisioned by the golden-path stack suite — same token the golden path itself uses).
 // Never use this client to mutate what a spec is supposed to exercise
 // through the UI; DELETE exists only for spec-owned cleanup of objects the
-// spec itself created (see specs/rbac/role-lifecycle.spec.ts).
+// spec itself created.
 
 import { API_BASE, KC_REALM, KC_URL } from "./env";
 import { PERSONAS } from "../fixtures/auth";
@@ -100,8 +100,8 @@ export class ApiClient {
   /**
    * Negative-path escape hatch: send a request (optionally with a JSON body)
    * and return the raw status + parsed body WITHOUT throwing on non-2xx.
-   * Reserved for specs whose whole point is asserting a rejection (e.g. the
-   * 409 guardrails in specs/rbac/) — never use it to mutate state a spec is
+   * Reserved for specs whose whole point is asserting a rejection (for
+   * example an IAM guardrail) — never use it to mutate state a spec is
    * supposed to exercise through the UI, and never for setup.
    */
   async raw(

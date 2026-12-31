@@ -160,7 +160,7 @@ describe("CatalogBrowsePage", () => {
     expect(screen.getByText("cert-manager")).toBeInTheDocument();
   });
 
-  it("paginates with the server total", async () => {
+  it("paginates with the server next offset", async () => {
     const { http, HttpResponse } = await import("msw");
     const many = Array.from({ length: 30 }, (_, i) => ({
       id: `cat-item-${String(i).padStart(2, "0")}`,
@@ -178,13 +178,14 @@ describe("CatalogBrowsePage", () => {
         const offset = Number(url.searchParams.get("offset") ?? "0");
         const limit = Number(url.searchParams.get("limit") ?? "0");
         const slice = limit > 0 ? many.slice(offset, offset + limit) : many;
-        return HttpResponse.json({ items: slice, total: many.length });
+        const nextOffset = offset + slice.length < many.length ? offset + slice.length : undefined;
+        return HttpResponse.json({ items: slice, nextOffset });
       }),
     );
     const user = userEvent.setup();
     renderPage();
     expect(await screen.findByText("Item 00")).toBeInTheDocument();
-    expect(screen.getByText(/Page 1 of 2/)).toBeInTheDocument();
+    expect(screen.getByText("Page 1")).toBeInTheDocument();
     expect(screen.queryByText("Item 24")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Next" }));
     expect(await screen.findByText("Item 24")).toBeInTheDocument();
@@ -259,7 +260,7 @@ describe("CatalogBrowsePage", () => {
       http.get("*/api/v1/tenants/acme/catalog", () =>
         failing
           ? HttpResponse.json({ message: "boom" }, { status: 500 })
-          : HttpResponse.json({ items: [], total: 0 }),
+          : HttpResponse.json({ items: [] }),
       ),
     );
     const user = userEvent.setup();

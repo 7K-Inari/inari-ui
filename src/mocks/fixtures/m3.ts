@@ -1,7 +1,6 @@
 import type { CloudAccount } from "@/api/cloud-accounts";
 import type { ApprovalRequest } from "@/api/approvals";
 import type { components } from "@/api/__generated__/schema";
-import type { RbacMatrix } from "@/api/rbac";
 import type { TenantPlatformResource } from "@/api/platform";
 import type { CreateZoneRequest, TenantZone, ZoneStep, ZoneStepName } from "@/api/zones";
 
@@ -14,17 +13,9 @@ interface M3State {
   accounts: CloudAccount[];
   approvals: ApprovalRequest[];
   audit: ServerAuditEvent[];
-  rbac: Record<string, { groupPath: string; clusterRole: string }[]>;
   platformResources: TenantPlatformResource[];
   zones: TenantZone[];
   validateCount: Record<string, number>;
-}
-
-function seedRbac(tenant: string) {
-  return [
-    { groupPath: `tenant-${tenant}/platform-team`, clusterRole: `tenant-${tenant}-operator` },
-    { groupPath: `tenant-${tenant}/developers`, clusterRole: `tenant-${tenant}-viewer` },
-  ];
 }
 
 function zoneSteps(done: number, failedStep?: string): ZoneStep[] {
@@ -177,10 +168,6 @@ function seedState(): M3State {
         createdAt: iso(now - 7 * 86_400_000),
       },
     ],
-    rbac: {
-      acme: seedRbac("acme"),
-      globex: seedRbac("globex"),
-    },
     platformResources: [
       {
         id: "pr-realm-acme",
@@ -330,51 +317,6 @@ export function providerConfigManifestFor(account: CloudAccount, clusterId: stri
     ...(account.externalId ? [`      externalID: ${account.externalId}`] : []),
     "",
   ].join("\n");
-}
-
-// ---- rbac ----
-
-export function rbacMatrixFor(tenant: string): RbacMatrix {
-  return {
-    groups: [
-      { path: `tenant-${tenant}/platform-team`, team: "platform-team", memberCount: 3 },
-      { path: `tenant-${tenant}/developers`, team: "developers", memberCount: 12 },
-      { path: `tenant-${tenant}/data`, team: "data", memberCount: 5 },
-    ],
-    roles: [
-      {
-        name: `tenant-${tenant}-operator`,
-        kind: "operator",
-        description: "Full manage rights on tenant-scoped namespaces and resources",
-      },
-      {
-        name: `tenant-${tenant}-viewer`,
-        kind: "viewer",
-        description: "Read-only access to tenant namespaces and resources",
-      },
-    ],
-    mappings: (state.rbac[tenant] ?? []).map((m) => ({ ...m })),
-  };
-}
-
-export function setRbacMappingMock(
-  tenant: string,
-  groupPath: string,
-  clusterRole: string,
-  mapped: boolean,
-): void {
-  const list = (state.rbac[tenant] = state.rbac[tenant] ?? []);
-  const idx = list.findIndex((m) => m.groupPath === groupPath && m.clusterRole === clusterRole);
-  if (mapped && idx === -1) list.push({ groupPath, clusterRole });
-  if (!mapped && idx !== -1) list.splice(idx, 1);
-}
-
-// Declarative whole-set replace (M6.W3 settings editor).
-export function setRbacMappingsMock(
-  tenant: string,
-  mappings: { groupPath: string; clusterRole: string }[],
-): void {
-  state.rbac[tenant] = mappings.map((m) => ({ ...m }));
 }
 
 // ---- approvals ----

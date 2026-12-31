@@ -25,14 +25,11 @@ type RequestExemptionRequest =
 type GitConfigRequest = components["schemas"]["GitConfigInputBody"];
 type ApprovalConfig = components["schemas"]["ApprovalConfig"];
 type ConfigOutputBody = components["schemas"]["ConfigOutputBody"];
-type OrgVisibilityEntry = components["schemas"]["OrgVisibilityEntry"];
 
 export type Organization = components["schemas"]["Organization"];
-export type Team = components["schemas"]["Team"];
+export type Team = components["schemas"]["TeamView"];
 export type MemberView = components["schemas"]["MemberView"];
 export type OrgMemberView = components["schemas"]["OrgMemberView"];
-export type Role = components["schemas"]["Role"];
-export type Permission = components["schemas"]["Permission"];
 export type RegistrationToken = components["schemas"]["RegistrationToken"];
 
 // M6.W2: proposed wire shapes for routes not yet in the pinned contract
@@ -55,9 +52,6 @@ export interface PolicyMockState {
   nextEvaluateDecision: PolicyDecision | null;
   orgs: Record<string, Organization>;
   orgMembers: Record<string, OrgMemberView[]>;
-  // M1.W2 role engine (ADR-0013): org roles over the static permission
-  // catalog; built-ins are seeded per tenant.
-  roles: Record<string, Role[]>;
   // M1.W1 RBAC Phase A: platform admins (GET/PUT/DELETE /platform/admins) and
   // the per-tenant capability projection on GET /me/permissions. Proposed
   // wire shapes — swap for generated types after contract sync.
@@ -65,7 +59,6 @@ export interface PolicyMockState {
   tenantCapabilities: Record<string, Record<string, boolean>>;
   teams: Record<string, Team[]>;
   teamMembers: Record<string, MemberView[]>;
-  visibility: Record<string, OrgVisibilityEntry[]>;
   registrationTokens: Record<string, RegistrationToken[]>;
   oidcClients: Record<string, OidcClient[]>;
   approvalConfigs: Record<string, ConfigOutputBody>;
@@ -192,59 +185,6 @@ export const denyDecision: PolicyDecision = {
   ],
 };
 
-// ADR-0013 static permission catalog (mirrors inari-server
-// internal/authz/permissions.go): the only thing the FGA model encodes.
-const PERMISSION_CATALOG: Permission[] = [
-  { slug: "tenant.read", name: "Read organization", description: "View organization settings and resources.", domain: "tenant" },
-  { slug: "tenant.settings.write", name: "Write settings", description: "Edit organization settings and git config.", domain: "tenant" },
-  { slug: "tenant.members.manage", name: "Manage members", description: "Invite and remove organization members.", domain: "tenant" },
-  { slug: "tenant.teams.manage", name: "Manage teams", description: "Create, edit, and delete teams.", domain: "tenant" },
-  { slug: "tenant.rbac.manage", name: "Manage roles", description: "Create and edit roles and team role mappings.", domain: "tenant" },
-  { slug: "tenant.identity.manage", name: "Manage identity", description: "Manage OIDC clients and scopes.", domain: "tenant" },
-  { slug: "tenant.notifications.manage", name: "Manage notifications", description: "Manage notification endpoints.", domain: "tenant" },
-  { slug: "tenant.admin", name: "Organization admin", description: "Destructive tenant operations; the guardrail anchor.", domain: "tenant" },
-  { slug: "clusters.register", name: "Register clusters", description: "Register and manage clusters.", domain: "fleet" },
-  { slug: "cloudaccounts.manage", name: "Manage cloud accounts", description: "Connect and validate cloud accounts.", domain: "fleet" },
-  { slug: "zones.manage", name: "Manage zones", description: "Vend and manage tenant zones.", domain: "fleet" },
-  { slug: "fleet.manage", name: "Manage fleet", description: "Manage cluster sets and fleet rollouts.", domain: "fleet" },
-  { slug: "policies.manage", name: "Manage policies", description: "Manage policy packs and assignments.", domain: "governance" },
-  { slug: "secretstores.manage", name: "Manage secret stores", description: "Manage secret store integrations.", domain: "governance" },
-  { slug: "extensions.manage", name: "Manage extensions", description: "Install and configure extensions.", domain: "extensions" },
-  { slug: "extensions.invoke", name: "Invoke extensions", description: "Invoke installed extensions.", domain: "extensions" },
-  { slug: "catalog.manage", name: "Manage catalog", description: "Curate the service catalog.", domain: "catalog" },
-  { slug: "deployments.create", name: "Create deployments", description: "Deploy from the catalog.", domain: "catalog" },
-  { slug: "approvals.manage", name: "Manage approvals", description: "Decide approval requests.", domain: "catalog" },
-];
-
-// Bundles mirror the retired hierarchy (ADR-0013): names double as the
-// pinned ClusterRole suffixes.
-function builtinRoles(orgId: string): Role[] {
-  const createdAt = iso(now - 90 * 86_400_000);
-  const role = (
-    name: string,
-    displayName: string,
-    description: string,
-    permissions: string[],
-  ): Role => ({
-    id: `role-${name}`,
-    orgId,
-    name,
-    displayName,
-    description,
-    builtin: true,
-    permissions,
-    createdAt,
-    updatedAt: createdAt,
-  });
-  const all = PERMISSION_CATALOG.map((p) => p.slug);
-  return [
-    role("admin", "Admin", "Full organization administration.", all),
-    role("operator", "Operator", "Platform operations without tenant administration.", all.filter((p) => p !== "tenant.admin")),
-    role("editor", "Editor", "Deploy and manage day-to-day resources.", ["tenant.read", "catalog.manage", "deployments.create", "approvals.manage", "extensions.invoke"]),
-    role("viewer", "Viewer", "Read-only access.", ["tenant.read"]),
-  ];
-}
-
 function seedState(): PolicyMockState {
   return {
     packs: [{ ...baselinePack }, { ...platformPack }],
@@ -285,14 +225,12 @@ function seedState(): PolicyMockState {
           userId: "u-admin",
           displayName: "Ada Admin",
           email: "ada@acme.example",
-          roles: ["admin"],
           teams: ["platform-team"],
         },
         {
           userId: "u-dev",
           displayName: "Dev Dorian",
           email: "dorian@acme.example",
-          roles: ["editor"],
           teams: [],
         },
       ],
@@ -301,14 +239,9 @@ function seedState(): PolicyMockState {
           userId: "u-globex",
           displayName: "Gail Globex",
           email: "gail@globex.example",
-          roles: ["admin"],
           teams: [],
         },
       ],
-    },
-    roles: {
-      acme: builtinRoles("t-acme"),
-      globex: builtinRoles("t-globex"),
     },
     teams: {
       acme: [
@@ -317,8 +250,6 @@ function seedState(): PolicyMockState {
           orgId: "t-acme",
           name: "platform-team",
           displayName: "Platform Team",
-          roleId: "admin",
-          roleName: "admin",
           keycloakGroupPath: "/acme/platform-team",
           createdAt: iso(now - 80 * 86_400_000),
         },
@@ -331,46 +262,8 @@ function seedState(): PolicyMockState {
           userId: "u-admin",
           displayName: "Ada Admin",
           email: "ada@acme.example",
-          role: "admin",
         },
       ],
-    },
-    visibility: {
-      acme: [
-        {
-          itemId: "core/postgres-aws",
-          name: "postgres-aws",
-          displayName: "PostgreSQL",
-          visible: true,
-          orgHidden: false,
-          platformHidden: false,
-        },
-        {
-          itemId: "redis",
-          name: "redis",
-          displayName: "Redis",
-          visible: false,
-          orgHidden: true,
-          platformHidden: false,
-        },
-        {
-          itemId: "core/platform-secrets",
-          name: "platform-secrets",
-          displayName: "Platform secrets",
-          visible: false,
-          orgHidden: false,
-          platformHidden: true,
-        },
-        {
-          itemId: "component:both-hidden",
-          name: "both-hidden",
-          displayName: "",
-          visible: false,
-          orgHidden: true,
-          platformHidden: true,
-        },
-      ],
-      globex: [],
     },
     registrationTokens: {},
     oidcClients: {
@@ -684,7 +577,7 @@ export function disconnectGitProviderMock(org: string, provider: string): boolea
   return gitConnectionsFor(org).length < before;
 }
 
-// ---- M6.W2: org profile / members / teams / visibility / tokens ----
+// ---- Organization profile, pure membership, teams, and tokens ----
 
 export function listOrgsMock(): Organization[] {
   return Object.values(state.orgs);
@@ -714,22 +607,21 @@ export function orgMembersFor(org: string): OrgMemberView[] {
 export function putOrgMemberMock(
   org: string,
   subject: string,
-  body: { roleId: string },
+  body: { teams?: string[] },
 ): OrgMemberView {
   const members = (state.orgMembers[org] ??= []);
   const existing = members.find(
     (m) => m.userId === subject || m.email === subject,
   );
   if (existing) {
-    existing.roles = [body.roleId];
+    existing.teams = [...new Set([...(existing.teams ?? []), ...(body.teams ?? [])])];
     return existing;
   }
   const member: OrgMemberView = {
     userId: subject,
     displayName: subject,
     email: subject,
-    roles: [body.roleId],
-    teams: [],
+    teams: body.teams ?? [],
   };
   members.push(member);
   return member;
@@ -746,119 +638,13 @@ export function teamsFor(org: string): Team[] {
   return state.teams[org] ?? [];
 }
 
-// ---- M1.W2 role engine (ADR-0013) ----
-
-export function permissionCatalog(): Permission[] {
-  return PERMISSION_CATALOG;
-}
-
-// Built-ins are seeded per tenant; lazily seed for orgs created at runtime.
-export function rolesFor(org: string): Role[] {
-  return (state.roles[org] ??= builtinRoles(state.orgs[org]?.id ?? `t-${org}`));
-}
-
-export function findRole(org: string, nameOrId: string): Role | undefined {
-  return rolesFor(org).find((r) => r.id === nameOrId || r.name === nameOrId);
-}
-
-export function createRoleMock(
-  org: string,
-  body: {
-    name: string;
-    displayName?: string;
-    description?: string;
-    permissions?: string[] | null;
-  },
-): Role {
-  const roles = rolesFor(org);
-  const created = new Date().toISOString();
-  const role: Role = {
-    id: nextId("role"),
-    orgId: state.orgs[org]?.id ?? `t-${org}`,
-    name: body.name,
-    displayName: body.displayName ?? body.name,
-    description: body.description ?? "",
-    builtin: false,
-    permissions: body.permissions ?? [],
-    createdAt: created,
-    updatedAt: created,
-  };
-  roles.push(role);
-  return role;
-}
-
-// The tenant.admin guardrail (server: 409 + explanation): some team in the
-// org must retain the tenant.admin permission after any role edit, or the
-// tenant locks itself out.
-function adminRetained(
-  org: string,
-  patched: { id: string; permissions: string[] | null },
-): boolean {
-  return teamsFor(org).some((team) => {
-    const role = findRole(org, team.roleId);
-    const permissions =
-      role?.id === patched.id ? (patched.permissions ?? []) : (role?.permissions ?? []);
-    return permissions.includes("tenant.admin");
-  });
-}
-
-// Built-in names are immutable; the tenant.admin guardrail is enforced here
-// (it needs the team→role state to answer 409).
-export function updateRoleMock(
-  org: string,
-  nameOrId: string,
-  patch: {
-    name?: string;
-    displayName?: string;
-    description?: string;
-    permissions?: string[];
-  },
-): Role | "builtin-rename" | "guardrail" | null {
-  const role = findRole(org, nameOrId);
-  if (!role) return null;
-  if (role.builtin && patch.name !== undefined && patch.name !== role.name) {
-    return "builtin-rename";
-  }
-  if (
-    patch.permissions !== undefined &&
-    !adminRetained(org, { id: role.id, permissions: patch.permissions })
-  ) {
-    return "guardrail";
-  }
-  if (patch.name !== undefined) role.name = patch.name;
-  if (patch.displayName !== undefined) role.displayName = patch.displayName;
-  if (patch.description !== undefined) role.description = patch.description;
-  if (patch.permissions !== undefined) role.permissions = patch.permissions;
-  role.updatedAt = new Date().toISOString();
-  return role;
-}
-
-// Custom roles bound to teams cannot be deleted (server: 409, remap first).
-export function deleteRoleMock(
-  org: string,
-  nameOrId: string,
-): "ok" | "builtin" | "bound" | "not-found" {
-  const role = findRole(org, nameOrId);
-  if (!role) return "not-found";
-  if (role.builtin) return "builtin";
-  if (teamsFor(org).some((t) => t.roleId === role.id || t.roleId === role.name)) {
-    return "bound";
-  }
-  state.roles[org] = rolesFor(org).filter((r) => r.id !== role.id);
-  return "ok";
-}
-
-export function createTeamMock(org: string, name: string, roleId?: string): Team {
+export function createTeamMock(org: string, name: string): Team {
   const teams = (state.teams[org] ??= []);
-  // Server default per CreateTeamInputBody: roleId defaults to viewer.
-  const role = roleId || "viewer";
   const team: Team = {
     id: nextId("team"),
     orgId: state.orgs[org]?.id ?? `t-${org}`,
     name,
     displayName: name,
-    roleId: role,
-    roleName: role,
     keycloakGroupPath: `/${org}/${name}`,
     createdAt: new Date().toISOString(),
   };
@@ -890,13 +676,11 @@ export function addTeamMemberMock(
         userId: orgMember.userId,
         displayName: orgMember.displayName,
         email: orgMember.email,
-        role: orgMember.roles?.[0] ?? "",
       }
     : {
         userId: subject,
         displayName: subject,
         email: "",
-        role: "",
       };
   const members = (state.teamMembers[`${org}/${team}`] ??= []);
   if (!members.some((m) => m.userId === subject)) members.push(member);
@@ -968,22 +752,6 @@ export function tenantCapabilitiesProjection(): Record<
       { ...caps },
     ]),
   );
-}
-
-export function visibilityFor(org: string): OrgVisibilityEntry[] {
-  return state.visibility[org] ?? [];
-}
-
-export function putVisibilityMock(
-  org: string,
-  itemId: string,
-  visible: boolean,
-): OrgVisibilityEntry | null {
-  const existing = visibilityFor(org).find((entry) => entry.itemId === itemId);
-  if (!existing) return null;
-  existing.orgHidden = !visible;
-  existing.visible = visible && !existing.platformHidden;
-  return existing;
 }
 
 export function registrationTokensFor(clusterId: string): RegistrationToken[] {

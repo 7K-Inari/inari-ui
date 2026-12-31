@@ -21,10 +21,9 @@ type TenantOutputBody = components["schemas"]["TenantOutputBody"];
 type TeamOutputBody = components["schemas"]["TeamOutputBody"];
 export type GitConfigRequest = components["schemas"]["GitConfigInputBody"];
 
-export type Team = components["schemas"]["Team"];
+export type Team = components["schemas"]["TeamView"];
 export type MemberView = components["schemas"]["MemberView"];
-// Org-wide members (ADR-0013): the role is a set of role names (direct grant
-// plus team-derived), not a single "highest" role.
+// Organization membership is independent from resource-oriented IAM grants.
 export type OrgMemberView = components["schemas"]["OrgMemberView"];
 type ListTeamsResponse = components["schemas"]["ListTeamsOutputBody"];
 type ListMembersResponse = components["schemas"]["ListMembersOutputBody"];
@@ -33,8 +32,8 @@ type ListOrgMembersResponse =
 type AddMemberRequest = components["schemas"]["AddMemberInputBody"];
 
 export type PatchTenantRequest = components["schemas"]["UpdateTenantInputBody"];
-// Server contract (setMemberRole): subject is a Keycloak user UUID or email;
-// the body carries only the org role.
+// Subject is a Keycloak user UUID or email. Teams are additive and do not
+// replace existing memberships or IAM RoleBindings.
 export type PutOrgMemberRequest = components["schemas"]["PutMemberInputBody"];
 export type CreateTeamRequest = components["schemas"]["CreateTeamInputBody"];
 

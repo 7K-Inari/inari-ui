@@ -11,7 +11,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List catalog source health and last-good snapshots (platform engineer) */
+        /** List catalog source health */
         get: operations["listCatalogSources"];
         put?: never;
         post?: never;
@@ -30,42 +30,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sync trusted catalog sources independently (platform engineer) */
+        /** Sync trusted catalog sources */
         post: operations["syncCatalog"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/catalog/{item}/visibility": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Set per-tenant/cluster visibility rules (platform engineer) */
-        put: operations["setCatalogVisibility"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/catalog/{source}/{name}/visibility": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Set visibility for a source-qualified item (platform engineer) */
-        put: operations["setSourceCatalogVisibility"];
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -79,7 +45,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List template source health and last-good snapshots (platform engineer) */
+        /** List template source health */
         get: operations["listTemplateSources"];
         put?: never;
         post?: never;
@@ -98,7 +64,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sync trusted template sources independently (platform engineer) */
+        /** Sync trusted template sources */
         post: operations["syncTemplates"];
         delete?: never;
         options?: never;
@@ -529,60 +495,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List catalog items visible to the tenant (optionally per cluster) */
+        /** List semantically authorized catalog items */
         get: operations["listCatalog"];
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/tenants/{org}/catalog-visibility": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List effective catalog visibility for the tenant (platform rule AND org overlay) */
-        get: operations["listCatalogVisibility"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/tenants/{org}/catalog-visibility/{item}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Set the org-level visibility overlay for one catalog item (org admin) */
-        put: operations["setCatalogOrgVisibility"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/tenants/{org}/catalog-visibility/{source}/{name}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Set org visibility for a source-qualified item */
-        put: operations["setSourceCatalogOrgVisibility"];
         post?: never;
         delete?: never;
         options?: never;
@@ -597,7 +512,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get a catalog item with schema, UI hints, and versions */
+        /** Get a semantically authorized catalog item */
         get: operations["getCatalogItem"];
         put?: never;
         post?: never;
@@ -615,10 +530,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Pin the tenant to a catalog item version */
+        /** Pin an authorized catalog item version */
         put: operations["pinCatalogVersion"];
         post?: never;
-        /** Remove the tenant's version pin */
+        /** Remove an authorized catalog version pin */
         delete: operations["unpinCatalogVersion"];
         options?: never;
         head?: never;
@@ -882,6 +797,58 @@ export interface paths {
         post?: never;
         /** Cancel a pending cluster registration (409 once registered) */
         delete: operations["deleteCluster"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{org}/clusters/{id}/access-grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Review native ClusterAccessGrants */
+        get: operations["listClusterAccessGrants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{org}/clusters/{id}/access-grants/{grantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Deactivate a ClusterAccessGrant */
+        delete: operations["deactivateClusterAccessGrant"];
+        options?: never;
+        head?: never;
+        /** Adjust a proposed ClusterAccessGrant */
+        patch: operations["adjustClusterAccessGrant"];
+        trace?: never;
+    };
+    "/api/v1/tenants/{org}/clusters/{id}/access-grants/{grantId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm a reviewed ClusterAccessGrant */
+        post: operations["confirmClusterAccessGrant"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1256,7 +1223,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Approve or reject a pending exemption (platform_engineer only, v1 gate) */
+        /** Approve or reject a pending exemption */
         post: operations["decideExemption"];
         delete?: never;
         options?: never;
@@ -1344,7 +1311,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Rotate the extension's gateway identity secret (returned once; also lazily provisions identity for pre-ADR-0008 rows) */
+        /** Rotate the extension's gateway identity secret */
         post: operations["rotateExtensionIdentity"];
         delete?: never;
         options?: never;
@@ -1361,9 +1328,9 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Store bootstrapped third-party session material for the calling user (oidc-sso-session) */
+        /** Store bootstrapped third-party session material for the calling user */
         post: operations["putExtensionSession"];
-        /** Drop the calling user's third-party session (logout/re-auth) */
+        /** Drop the calling user's third-party session */
         delete: operations["deleteExtensionSession"];
         options?: never;
         head?: never;
@@ -1522,6 +1489,400 @@ export interface paths {
         put?: never;
         /** (Re)provision the repo's webhook (rotates the secret) */
         post: operations["ensureGitRepoWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{org}/iam/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** applyIAM */
+        post: operations["applyIAM"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{org}/iam/effective": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** effectiveIAM */
+        get: operations["effectiveIAM"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{org}/iam/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** planIAM */
+        post: operations["planIAM"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{org}/iam/policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listIAMPolicies */
+        get: operations["listIAMPolicies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{org}/iam/policies/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getIAMPolicy */
+        get: operations["getIAMPolicy"];
+        put?: never;
+        post?: never;
+        /** deleteIAMPolicy */
+        delete: operations["deleteIAMPolicy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{org}/iam/policies/{name}/clone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** cloneIAMPolicy */
+        post: operations["cloneIAMPolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{org}/iam/policies/{name}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listIAMPolicyVersions */
+        get: operations["listIAMPolicyVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{org}/iam/policies/{name}/versions/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getIAMPolicyVersion */
+        get: operations["getIAMPolicyVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{org}/iam/reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getIAMReconciliation */
+        get: operations["getIAMReconciliation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{org}/iam/resource-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listIAMResourcePolicies */
+        get: operations["listIAMResourcePolicies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{org}/iam/resource-policies/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getIAMResourcePolicy */
+        get: operations["getIAMResourcePolicy"];
+        put?: never;
+        post?: never;
+        /** deleteIAMResourcePolicy */
+        delete: operations["deleteIAMResourcePolicy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{org}/iam/resource-policies/{name}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listIAMResourcePolicyVersions */
+        get: operations["listIAMResourcePolicyVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{org}/iam/resource-policies/{name}/versions/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getIAMResourcePolicyVersion */
+        get: operations["getIAMResourcePolicyVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{org}/iam/role-bindings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listIAMRoleBindings */
+        get: operations["listIAMRoleBindings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{org}/iam/role-bindings/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getIAMRoleBinding */
+        get: operations["getIAMRoleBinding"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{org}/iam/role-bindings/{name}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listIAMRoleBindingVersions */
+        get: operations["listIAMRoleBindingVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{org}/iam/role-bindings/{name}/versions/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getIAMRoleBindingVersion */
+        get: operations["getIAMRoleBindingVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{org}/iam/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listIAMRoles */
+        get: operations["listIAMRoles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{org}/iam/roles/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getIAMRole */
+        get: operations["getIAMRole"];
+        put?: never;
+        post?: never;
+        /** deleteIAMRole */
+        delete: operations["deleteIAMRole"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{org}/iam/roles/{name}/clone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** cloneIAMRole */
+        post: operations["cloneIAMRole"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{org}/iam/roles/{name}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listIAMRoleVersions */
+        get: operations["listIAMRoleVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{org}/iam/roles/{name}/versions/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getIAMRoleVersion */
+        get: operations["getIAMRoleVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{org}/iam/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** simulateIAM */
+        post: operations["simulateIAM"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1904,7 +2265,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Org-wide member view (highest role + teams) */
+        /** Pure organization membership and teams */
         get: operations["listOrgMembers"];
         put?: never;
         post?: never;
@@ -1922,8 +2283,8 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Set a user's org role (org admin only) */
-        put: operations["setMemberRole"];
+        /** Invite an organization member and optionally add teams */
+        put: operations["inviteOrganizationMember"];
         post?: never;
         /** Remove a user from the organization (org admin only) */
         delete: operations["removeOrgMember"];
@@ -1980,23 +2341,6 @@ export interface paths {
         put?: never;
         /** Send a test notification to an endpoint */
         post: operations["testNotificationEndpoint"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/tenants/{org}/permissions/catalog": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Static permission catalog for the role editor */
-        get: operations["getPermissionCatalog"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2098,7 +2442,7 @@ export interface paths {
         };
         /** Get a policy */
         get: operations["getPolicy"];
-        /** Update a policy (bumps version; exemptions bind the stable ID, so renames/edits keep them valid) */
+        /** Update a policy */
         put: operations["updatePolicy"];
         post?: never;
         /** Delete a policy */
@@ -2137,7 +2481,7 @@ export interface paths {
         get: operations["getPolicyPack"];
         put?: never;
         post?: never;
-        /** Delete a policy pack (409 while assigned unless force=true) */
+        /** Delete a policy pack */
         delete: operations["deletePolicyPack"];
         options?: never;
         head?: never;
@@ -2195,40 +2539,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/tenants/{org}/rbac": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** RBAC matrix: tenant Keycloak groups × cluster roles with current mappings */
-        get: operations["getRBACMatrix"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/tenants/{org}/rbac/mappings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Declarative bulk set of team→role mappings, applied atomically (tenant.rbac.manage) */
-        put: operations["putRBACMappings"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/tenants/{org}/resource-target-providers": {
         parameters: {
             query?: never;
@@ -2281,61 +2591,6 @@ export interface paths {
         head?: never;
         /** Update target policy with optimistic concurrency */
         patch: operations["updateResourceTarget"];
-        trace?: never;
-    };
-    "/api/v1/tenants/{org}/resource-targets/{id}/grants/{teamId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Set a team's view, use, or provision grant */
-        put: operations["setResourceTargetGrant"];
-        post?: never;
-        /** Revoke a team's target grant */
-        delete: operations["revokeResourceTargetGrant"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/tenants/{org}/roles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List org roles (built-in and custom) */
-        get: operations["listRoles"];
-        put?: never;
-        /** Create a custom org role (tenant.rbac.manage) */
-        post: operations["createRole"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/tenants/{org}/roles/{role}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get one org role by name or ID */
-        get: operations["getRole"];
-        put?: never;
-        post?: never;
-        /** Delete a custom role (tenant.rbac.manage; built-ins are never deletable) */
-        delete: operations["deleteRole"];
-        options?: never;
-        head?: never;
-        /** Edit a role (tenant.rbac.manage; built-in names are immutable; the tenant.admin guardrail applies) */
-        patch: operations["updateRole"];
         trace?: never;
     };
     "/api/v1/tenants/{org}/rollouts": {
@@ -2465,7 +2720,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get a scaffold run with per-phase step states and outputs (UI polls this) */
+        /** Get an authorized scaffold run */
         get: operations["getScaffoldRun"];
         put?: never;
         post?: never;
@@ -2484,7 +2739,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cooperatively cancel a scaffold run (retains already-created outputs) */
+        /** Cancel an authorized scaffold run */
         post: operations["cancelScaffoldRun"];
         delete?: never;
         options?: never;
@@ -2501,7 +2756,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Resume a failed scaffold run from its first non-completed step */
+        /** Retry an authorized failed scaffold run */
         post: operations["retryScaffoldRun"];
         delete?: never;
         options?: never;
@@ -2573,7 +2828,7 @@ export interface paths {
         /** List teams of a tenant */
         get: operations["listTeams"];
         put?: never;
-        /** Create a team granting an org role (org admin only) */
+        /** Create a pure organization team (org admin only) */
         post: operations["createTeam"];
         delete?: never;
         options?: never;
@@ -2641,7 +2896,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List software templates visible to the tenant at their effective versions */
+        /** List semantically authorized software templates */
         get: operations["listTemplates"];
         put?: never;
         post?: never;
@@ -2658,7 +2913,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get a template with its values schema and optional uiSchema */
+        /** Get an authorized software template */
         get: operations["getTemplate"];
         put?: never;
         post?: never;
@@ -2677,7 +2932,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create a scaffold run (idempotent: identical resubmits return the existing run) */
+        /** Create a scaffold run from an authorized template */
         post: operations["createScaffoldRun"];
         delete?: never;
         options?: never;
@@ -2975,6 +3230,18 @@ export interface components {
             updatedAt: string;
             values?: unknown;
         };
+        AdjustClusterAccessGrantInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AdjustClusterAccessGrantInputBody.json
+             */
+            readonly $schema?: string;
+            /** @enum {string} */
+            profile: "admin" | "operator" | "editor" | "viewer";
+            /** Format: int64 */
+            revision: number;
+        };
         AdoptInputBody: {
             /**
              * Format: uri
@@ -3028,6 +3295,16 @@ export interface components {
             revision: string;
             scaffoldRunId?: string;
             sourceDigest: string;
+        };
+        ApplyInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ApplyInputBody.json
+             */
+            readonly $schema?: string;
+            idempotencyKey: string;
+            plan: components["schemas"]["IAMPlan"];
         };
         ApprovalConfig: {
             approvalTtl: string;
@@ -3155,6 +3432,16 @@ export interface components {
              */
             readonly $schema?: string;
             authorizeUrl: string;
+        };
+        AuthzResourceRef: {
+            ID: string;
+            Kind: string;
+            OrgID: string;
+        };
+        AuthzTuple: {
+            Object: string;
+            Relation: string;
+            User: string;
         };
         AutoApproveRule: {
             itemIds: string[] | null;
@@ -3297,6 +3584,17 @@ export interface components {
             /** @description Claim carrying group memberships, mapped into the tenant members group */
             groups?: string;
         };
+        CloneIAMInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/CloneIAMInputBody.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            expectedRevision?: number;
+            name: string;
+        };
         CloudAccount: {
             accountId: string;
             /** Format: date-time */
@@ -3335,6 +3633,34 @@ export interface components {
             oidcIssuerUrl?: string;
             orgId: string;
             state: string;
+        };
+        ClusterAccessGrantInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ClusterAccessGrantInputBody.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            revision: number;
+        };
+        ClusterAccessGrantListOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ClusterAccessGrantListOutputBody.json
+             */
+            readonly $schema?: string;
+            grants: components["schemas"]["IAMClusterAccessGrant"][] | null;
+        };
+        ClusterAccessGrantOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ClusterAccessGrantOutputBody.json
+             */
+            readonly $schema?: string;
+            grant: components["schemas"]["IAMClusterAccessGrant"];
         };
         ClusterAccessInfo: {
             audience: string;
@@ -3631,20 +3957,6 @@ export interface components {
             /** @description request | render */
             target: string;
         };
-        CreateRoleInputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/CreateRoleInputBody.json
-             */
-            readonly $schema?: string;
-            description?: string;
-            displayName?: string;
-            /** @description DNS-1123 role name (ClusterRole suffix tenant-<slug>-<name>) */
-            name: string;
-            /** @description Permission-catalog slugs (GET permissions/catalog) */
-            permissions: string[] | null;
-        };
         CreateRolloutInputBody: {
             /**
              * Format: uri
@@ -3691,8 +4003,6 @@ export interface components {
             readonly $schema?: string;
             /** @description URL-safe team name */
             name: string;
-            /** @description Org role the team grants (roles.id or built-in role name; default viewer) */
-            roleId?: string;
         };
         CreateTenantInputBody: {
             /**
@@ -4138,15 +4448,6 @@ export interface components {
             readonly $schema?: string;
             plan: components["schemas"]["Plan"];
         };
-        GetRBACMatrixOutputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/GetRBACMatrixOutputBody.json
-             */
-            readonly $schema?: string;
-            rbac: components["schemas"]["RbacMatrix"];
-        };
         GetRunOutputBody: {
             /**
              * Format: uri
@@ -4236,31 +4537,548 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
-        GrantInputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/GrantInputBody.json
-             */
-            readonly $schema?: string;
-            /** @enum {string} */
-            relation: "view" | "use" | "provision";
-        };
-        GrantOutputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/GrantOutputBody.json
-             */
-            readonly $schema?: string;
-            grant: components["schemas"]["Grant"];
-        };
         HelmSource: {
             chart: string;
             digest?: string;
             repoUrl: string;
             valuesRef?: string;
             version: string;
+        };
+        IAMApplyOutcome: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/IAMApplyOutcome.json
+             */
+            readonly $schema?: string;
+            planHash: string;
+            projectionState: string;
+            /** Format: int64 */
+            revision: number;
+        };
+        IAMBundle: {
+            policies?: components["schemas"]["IAMPolicy"][] | null;
+            resourcePolicies?: components["schemas"]["IAMResourcePolicy"][] | null;
+            roleBindings?: components["schemas"]["IAMRoleBinding"][] | null;
+            roles?: components["schemas"]["IAMRole"][] | null;
+        };
+        IAMCapabilitySelector: {
+            apiGroup: string;
+            kind: string;
+            version?: string;
+        };
+        IAMClusterAccessGrant: {
+            clusterId: string;
+            /** Format: date-time */
+            confirmedAt?: string;
+            confirmedBy?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            deactivatedAt?: string;
+            id: string;
+            orgId: string;
+            profile: string;
+            proposedBy?: string;
+            /** Format: int64 */
+            revision: number;
+            state: string;
+            teamId: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        IAMDependency: {
+            policy: string;
+            /** Format: int64 */
+            policyVersion: number;
+            role: string;
+            roleBinding: string;
+            /** Format: int64 */
+            roleBindingVersion: number;
+            /** Format: int64 */
+            roleVersion: number;
+            subjects: string[] | null;
+        };
+        IAMDependencyImpact: {
+            after?: components["schemas"]["IAMDependency"][] | null;
+            before?: components["schemas"]["IAMDependency"][] | null;
+            document: components["schemas"]["IAMDocumentRef"];
+        };
+        IAMDocumentChange: {
+            contentHash?: string;
+            document: components["schemas"]["IAMDocumentRef"];
+            operation: string;
+            ownership?: string;
+            previousContentHash?: string;
+            /** Format: int64 */
+            previousVersion?: number;
+            /** Format: int64 */
+            version?: number;
+        };
+        IAMDocumentRef: {
+            kind: string;
+            name: string;
+        };
+        IAMEffectiveEntry: {
+            action: string;
+            clusterId?: string;
+            explanation: components["schemas"]["IAMExplanation"];
+            publicationRequired?: boolean;
+            resourceIrn: string;
+            subjectUserId: string;
+            wholeType?: boolean;
+        };
+        IAMEffectivePage: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/IAMEffectivePage.json
+             */
+            readonly $schema?: string;
+            entries: components["schemas"]["IAMEffectiveEntry"][] | null;
+            nextCursor?: string;
+        };
+        IAMExplanation: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/IAMExplanation.json
+             */
+            readonly $schema?: string;
+            allowed: boolean;
+            documentHash: string;
+            identityAllows?: components["schemas"]["IAMRelationshipProvenance"][] | null;
+            identityDenies?: components["schemas"]["IAMRelationshipProvenance"][] | null;
+            publicationHash: string;
+            publications?: components["schemas"]["IAMPublicationDecision"][] | null;
+            reason: string;
+            selectorHash: string;
+        };
+        IAMGuardrailResult: {
+            allowed: boolean;
+            retainedAdministrators?: string[] | null;
+        };
+        IAMPlan: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/IAMPlan.json
+             */
+            readonly $schema?: string;
+            approvalRequired: boolean;
+            baseDocumentHash: string;
+            bundle: components["schemas"]["IAMBundle"];
+            deletes?: components["schemas"]["IAMDocumentRef"][] | null;
+            dependencyImpact?: components["schemas"]["IAMDependencyImpact"][] | null;
+            documentChanges: components["schemas"]["IAMDocumentChange"][] | null;
+            documentHash: string;
+            /** Format: int64 */
+            expectedPolicySetRevision: number;
+            guardrail: components["schemas"]["IAMGuardrailResult"];
+            orgId: string;
+            planHash: string;
+            publicationChanges?: components["schemas"]["IAMPublicationChange"][] | null;
+            publicationHash: string;
+            relationships: components["schemas"]["IAMRelationshipDiffSummary"];
+            resourceHash: string;
+            selectorHash: string;
+            sourceGenerationHash: string;
+            sourceGenerations?: {
+                [key: string]: string;
+            };
+            warnings?: string[] | null;
+        };
+        IAMPlanRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/IAMPlanRequest.json
+             */
+            readonly $schema?: string;
+            bundle: components["schemas"]["IAMBundle"];
+            deletes?: components["schemas"]["IAMDocumentRef"][] | null;
+            /** Format: int64 */
+            expectedRevision?: number;
+            orgId: string;
+        };
+        IAMPolicy: {
+            description?: string;
+            displayName?: string;
+            name: string;
+            orgId: string;
+            statements: components["schemas"]["IAMStatement"][] | null;
+        };
+        IAMPolicyDetail: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/IAMPolicyDetail.json
+             */
+            readonly $schema?: string;
+            dependencies?: components["schemas"]["IAMDependency"][] | null;
+            policy: components["schemas"]["IAMStoredPolicy"];
+            versions: components["schemas"]["IAMVersionPage"];
+        };
+        IAMPolicyPage: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/IAMPolicyPage.json
+             */
+            readonly $schema?: string;
+            nextCursor?: string;
+            policies: components["schemas"]["IAMStoredPolicy"][] | null;
+        };
+        IAMProjectionStatus: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/IAMProjectionStatus.json
+             */
+            readonly $schema?: string;
+            appliedDocumentHash?: string;
+            /** Format: int64 */
+            appliedPolicyRevision: number;
+            appliedPublicationHash?: string;
+            appliedSelectorHash?: string;
+            /** Format: date-time */
+            createdAt: string;
+            desiredDocumentHash?: string;
+            /** Format: int64 */
+            desiredPolicyRevision: number;
+            desiredPublicationHash?: string;
+            desiredSelectorHash?: string;
+            /** Format: date-time */
+            lastAttemptAt?: string;
+            lastError?: string;
+            /** Format: date-time */
+            lastSuccessAt?: string;
+            orgId: string;
+            /** Format: int64 */
+            retryCount: number;
+            state: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        IAMPublicationChange: {
+            after?: components["schemas"]["IAMPublicationDecision"];
+            before?: components["schemas"]["IAMPublicationDecision"];
+            operation: string;
+            parent: components["schemas"]["AuthzResourceRef"];
+            resource: components["schemas"]["AuthzResourceRef"];
+        };
+        IAMPublicationDecision: {
+            edge?: components["schemas"]["AuthzTuple"];
+            organization: components["schemas"]["IAMPublicationLayerDecision"];
+            ownership: string;
+            parent: components["schemas"]["AuthzResourceRef"];
+            platform: components["schemas"]["IAMPublicationLayerDecision"];
+            published: boolean;
+            resource: components["schemas"]["AuthzResourceRef"];
+        };
+        IAMPublicationLayerDecision: {
+            allows?: components["schemas"]["IAMPublicationProvenance"][] | null;
+            denies?: components["schemas"]["IAMPublicationProvenance"][] | null;
+        };
+        IAMPublicationProvenance: {
+            action: string;
+            effect: string;
+            resourcePolicy: string;
+            /** Format: int64 */
+            resourcePolicyVersion: number;
+            sid: string;
+        };
+        IAMRelationshipDiffSummary: {
+            /** Format: int64 */
+            grant: number;
+            grantHash: string;
+            /** Format: int64 */
+            retract: number;
+            retractHash: string;
+        };
+        IAMRelationshipProvenance: {
+            chain: components["schemas"]["IAMStatementProvenance"];
+            relationship: components["schemas"]["AuthzTuple"];
+            subject: string;
+        };
+        IAMResourcePolicy: {
+            description?: string;
+            displayName?: string;
+            name: string;
+            orgId: string;
+            statements: components["schemas"]["IAMResourcePolicyStatement"][] | null;
+        };
+        IAMResourcePolicyDetail: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/IAMResourcePolicyDetail.json
+             */
+            readonly $schema?: string;
+            policy: components["schemas"]["IAMStoredResourcePolicy"];
+            publications?: components["schemas"]["IAMPublicationDecision"][] | null;
+            versions: components["schemas"]["IAMVersionPage"];
+        };
+        IAMResourcePolicyPage: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/IAMResourcePolicyPage.json
+             */
+            readonly $schema?: string;
+            nextCursor?: string;
+            resourcePolicies: components["schemas"]["IAMStoredResourcePolicy"][] | null;
+        };
+        IAMResourcePolicyStatement: {
+            action: string;
+            clusterIds?: string[] | null;
+            effect: string;
+            resourceSelector?: components["schemas"]["IAMResourceSelector"];
+            resources?: string[] | null;
+            sid: string;
+        };
+        IAMResourceSelector: {
+            capabilityRef?: components["schemas"]["IAMCapabilitySelector"];
+            category?: string;
+            clusterId?: string;
+            resourceType: string;
+            source?: string;
+            sourceId?: string;
+            trustTier?: string;
+        };
+        IAMRole: {
+            description?: string;
+            displayName?: string;
+            name: string;
+            orgId: string;
+            policyRefs: string[] | null;
+        };
+        IAMRoleBinding: {
+            description?: string;
+            displayName?: string;
+            name: string;
+            orgId: string;
+            roleRef: string;
+            subjects: components["schemas"]["IAMSubject"][] | null;
+        };
+        IAMRoleBindingDetail: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/IAMRoleBindingDetail.json
+             */
+            readonly $schema?: string;
+            binding: components["schemas"]["IAMStoredRoleBinding"];
+            versions: components["schemas"]["IAMVersionPage"];
+        };
+        IAMRoleBindingPage: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/IAMRoleBindingPage.json
+             */
+            readonly $schema?: string;
+            nextCursor?: string;
+            roleBindings: components["schemas"]["IAMStoredRoleBinding"][] | null;
+        };
+        IAMRoleDetail: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/IAMRoleDetail.json
+             */
+            readonly $schema?: string;
+            dependencies?: components["schemas"]["IAMDependency"][] | null;
+            role: components["schemas"]["IAMStoredRole"];
+            versions: components["schemas"]["IAMVersionPage"];
+        };
+        IAMRolePage: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/IAMRolePage.json
+             */
+            readonly $schema?: string;
+            nextCursor?: string;
+            roles: components["schemas"]["IAMStoredRole"][] | null;
+        };
+        IAMSimulationRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/IAMSimulationRequest.json
+             */
+            readonly $schema?: string;
+            action: string;
+            clusterId?: string;
+            orgId: string;
+            proposed?: components["schemas"]["IAMPlan"];
+            resourceIrn: string;
+            subjectUserId?: string;
+        };
+        IAMStatement: {
+            actions: string[] | null;
+            effect: string;
+            resourceSelector?: components["schemas"]["IAMResourceSelector"];
+            resources?: string[] | null;
+            sid: string;
+        };
+        IAMStatementProvenance: {
+            action: string;
+            effect: string;
+            policy: string;
+            /** Format: int64 */
+            policyVersion: number;
+            resourceIrn: string;
+            role: string;
+            roleBinding: string;
+            /** Format: int64 */
+            roleBindingVersion: number;
+            /** Format: int64 */
+            roleVersion: number;
+            selectionHash: string;
+            sid: string;
+        };
+        IAMStoredPolicy: {
+            /** Format: int64 */
+            activeVersion: number;
+            contentHash: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: int64 */
+            defaultDefinitionVersion?: number;
+            /** Format: date-time */
+            deletedAt?: string;
+            id: string;
+            origin: string;
+            policy: components["schemas"]["IAMPolicy"];
+            resolutionHash?: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        IAMStoredPolicyVersion: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/IAMStoredPolicyVersion.json
+             */
+            readonly $schema?: string;
+            metadata: components["schemas"]["IAMVersionMetadata"];
+            origin: string;
+            policy: components["schemas"]["IAMPolicy"];
+        };
+        IAMStoredResourcePolicy: {
+            /** Format: int64 */
+            activeVersion: number;
+            contentHash: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: int64 */
+            defaultDefinitionVersion?: number;
+            /** Format: date-time */
+            deletedAt?: string;
+            id: string;
+            origin: string;
+            ownership: string;
+            policy: components["schemas"]["IAMResourcePolicy"];
+            resolutionHash?: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        IAMStoredResourcePolicyVersion: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/IAMStoredResourcePolicyVersion.json
+             */
+            readonly $schema?: string;
+            metadata: components["schemas"]["IAMVersionMetadata"];
+            origin: string;
+            ownership: string;
+            policy: components["schemas"]["IAMResourcePolicy"];
+        };
+        IAMStoredRole: {
+            /** Format: int64 */
+            activeVersion: number;
+            contentHash: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: int64 */
+            defaultDefinitionVersion?: number;
+            /** Format: date-time */
+            deletedAt?: string;
+            id: string;
+            origin: string;
+            role: components["schemas"]["IAMRole"];
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        IAMStoredRoleBinding: {
+            active: boolean;
+            /** Format: int64 */
+            activeVersion: number;
+            binding: components["schemas"]["IAMRoleBinding"];
+            contentHash: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: int64 */
+            defaultDefinitionVersion?: number;
+            /** Format: date-time */
+            deletedAt?: string;
+            id: string;
+            origin: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        IAMStoredRoleBindingVersion: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/IAMStoredRoleBindingVersion.json
+             */
+            readonly $schema?: string;
+            binding: components["schemas"]["IAMRoleBinding"];
+            metadata: components["schemas"]["IAMVersionMetadata"];
+            origin: string;
+        };
+        IAMStoredRoleVersion: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/IAMStoredRoleVersion.json
+             */
+            readonly $schema?: string;
+            metadata: components["schemas"]["IAMVersionMetadata"];
+            origin: string;
+            role: components["schemas"]["IAMRole"];
+        };
+        IAMSubject: {
+            kind: string;
+            name: string;
+        };
+        IAMVersionMetadata: {
+            actor?: string;
+            contentHash: string;
+            /** Format: date-time */
+            createdAt: string;
+            rawFormat?: string;
+            resolutionHash?: string;
+            source?: string;
+            sourceGenerations?: {
+                [key: string]: string;
+            };
+            /** Format: int64 */
+            version: number;
+        };
+        IAMVersionPage: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/IAMVersionPage.json
+             */
+            readonly $schema?: string;
+            nextCursor?: string;
+            versions: components["schemas"]["IAMVersionMetadata"][] | null;
         };
         IdPClaimMapping: {
             email?: string;
@@ -4369,10 +5187,6 @@ export interface components {
             updatedAt: string;
             version: string;
         };
-        Item: {
-            clusterId?: string;
-            orgId: string;
-        };
         ItemOutputBody: {
             /**
              * Format: uri
@@ -4423,24 +5237,6 @@ export interface components {
             uid: string;
             url: string;
         };
-        ListAccountsOutputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/ListAccountsOutputBody.json
-             */
-            readonly $schema?: string;
-            accounts: components["schemas"]["CloudAccount"][] | null;
-        };
-        ListAddonsOutputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/ListAddonsOutputBody.json
-             */
-            readonly $schema?: string;
-            addons: components["schemas"]["AddonView"][] | null;
-        };
         ListBrokeredIdPsOutputBody: {
             /**
              * Format: uri
@@ -4459,44 +5255,6 @@ export interface components {
             readonly $schema?: string;
             capabilities: components["schemas"]["Capability"][] | null;
         };
-        ListCatalogOutputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/ListCatalogOutputBody.json
-             */
-            readonly $schema?: string;
-            items: components["schemas"]["ItemView"][] | null;
-            /** Format: int64 */
-            total: number;
-        };
-        ListChannelsOutputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/ListChannelsOutputBody.json
-             */
-            readonly $schema?: string;
-            channels: components["schemas"]["AgentChannel"][] | null;
-        };
-        ListClusterSetsOutputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/ListClusterSetsOutputBody.json
-             */
-            readonly $schema?: string;
-            clusterSets: components["schemas"]["ClusterSet"][] | null;
-        };
-        ListClustersOutputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/ListClustersOutputBody.json
-             */
-            readonly $schema?: string;
-            clusters: components["schemas"]["Cluster"][] | null;
-        };
         ListConnectionsOutputBody: {
             /**
              * Format: uri
@@ -4507,15 +5265,6 @@ export interface components {
             connections: components["schemas"]["Connection"][] | null;
             providers: components["schemas"]["ProviderInfo"][] | null;
         };
-        ListDriftOutputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/ListDriftOutputBody.json
-             */
-            readonly $schema?: string;
-            driftEvents: components["schemas"]["DriftEvent"][] | null;
-        };
         ListEventsOutputBody: {
             /**
              * Format: uri
@@ -4525,15 +5274,6 @@ export interface components {
             readonly $schema?: string;
             events: components["schemas"]["AuditEvent"][] | null;
             nextCursor?: string;
-        };
-        ListExemptionsOutputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/ListExemptionsOutputBody.json
-             */
-            readonly $schema?: string;
-            exemptions: components["schemas"]["Exemption"][] | null;
         };
         ListFlagsOutputBody: {
             /**
@@ -4580,15 +5320,6 @@ export interface components {
             readonly $schema?: string;
             members: components["schemas"]["OrgMemberView"][] | null;
         };
-        ListOrgVisibilityOutputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/ListOrgVisibilityOutputBody.json
-             */
-            readonly $schema?: string;
-            items: components["schemas"]["OrgVisibilityEntry"][] | null;
-        };
         ListOutputBody: {
             /**
              * Format: uri
@@ -4596,88 +5327,7 @@ export interface components {
              * @example https://example.com/schemas/ListOutputBody.json
              */
             readonly $schema?: string;
-            approvals: components["schemas"]["ApprovalRequest"][] | null;
-        };
-        ListOutputBody1: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/ListOutputBody1.json
-             */
-            readonly $schema?: string;
-            instances: components["schemas"]["InstanceView"][] | null;
-        };
-        ListOutputBody2: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/ListOutputBody2.json
-             */
-            readonly $schema?: string;
             resources: components["schemas"]["ResourceView"][] | null;
-        };
-        ListOutputBody3: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/ListOutputBody3.json
-             */
-            readonly $schema?: string;
-            repos: components["schemas"]["TenantGitRepo"][] | null;
-        };
-        ListOutputBody4: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/ListOutputBody4.json
-             */
-            readonly $schema?: string;
-            targets: components["schemas"]["Target"][] | null;
-        };
-        ListOutputBody5: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/ListOutputBody5.json
-             */
-            readonly $schema?: string;
-            endpoints: components["schemas"]["NotificationEndpoint"][] | null;
-        };
-        ListOutputBody6: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/ListOutputBody6.json
-             */
-            readonly $schema?: string;
-            stores: components["schemas"]["SecretStore"][] | null;
-        };
-        ListOutputBody7: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/ListOutputBody7.json
-             */
-            readonly $schema?: string;
-            extensions: components["schemas"]["Extension"][] | null;
-        };
-        ListPackAssignmentsOutputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/ListPackAssignmentsOutputBody.json
-             */
-            readonly $schema?: string;
-            assignments: components["schemas"]["PolicyAssignment"][] | null;
-        };
-        ListPacksOutputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/ListPacksOutputBody.json
-             */
-            readonly $schema?: string;
-            packs: components["schemas"]["PolicyPack"][] | null;
         };
         ListPlatformAdminsOutputBody: {
             /**
@@ -4688,33 +5338,6 @@ export interface components {
             readonly $schema?: string;
             admins: components["schemas"]["PlatformAdminView"][] | null;
         };
-        ListPoliciesOutputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/ListPoliciesOutputBody.json
-             */
-            readonly $schema?: string;
-            policies: components["schemas"]["Policy"][] | null;
-        };
-        ListRolesOutputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/ListRolesOutputBody.json
-             */
-            readonly $schema?: string;
-            roles: components["schemas"]["Role"][] | null;
-        };
-        ListRolloutsOutputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/ListRolloutsOutputBody.json
-             */
-            readonly $schema?: string;
-            rollouts: components["schemas"]["Rollout"][] | null;
-        };
         ListTeamsOutputBody: {
             /**
              * Format: uri
@@ -4722,16 +5345,7 @@ export interface components {
              * @example https://example.com/schemas/ListTeamsOutputBody.json
              */
             readonly $schema?: string;
-            teams: components["schemas"]["Team"][] | null;
-        };
-        ListTemplatesOutputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/ListTemplatesOutputBody.json
-             */
-            readonly $schema?: string;
-            templates: components["schemas"]["TemplateSummary"][] | null;
+            teams: components["schemas"]["TeamView"][] | null;
         };
         ListTenantsOutputBody: {
             /**
@@ -4751,24 +5365,6 @@ export interface components {
             readonly $schema?: string;
             tokens: components["schemas"]["RegistrationToken"][] | null;
         };
-        ListUiOutputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/ListUiOutputBody.json
-             */
-            readonly $schema?: string;
-            extensions: components["schemas"]["UiExtensionRemote"][] | null;
-        };
-        ListZonesOutputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/ListZonesOutputBody.json
-             */
-            readonly $schema?: string;
-            zones: components["schemas"]["TenantZone"][] | null;
-        };
         ManifestSource: {
             inline?: unknown;
             params?: {
@@ -4778,7 +5374,6 @@ export interface components {
         MemberView: {
             displayName: string;
             email: string;
-            role: string;
             userId: string;
         };
         MembersOutputBody: {
@@ -4861,27 +5456,8 @@ export interface components {
         OrgMemberView: {
             displayName: string;
             email: string;
-            roles: string[] | null;
             teams: string[] | null;
             userId: string;
-        };
-        OrgVisibilityEntry: {
-            displayName: string;
-            itemId: string;
-            name: string;
-            orgHidden: boolean;
-            platformHidden: boolean;
-            visible: boolean;
-        };
-        OrgVisibilityInputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/OrgVisibilityInputBody.json
-             */
-            readonly $schema?: string;
-            /** @description false hides the item for this org; true shows it (subject to platform rules) */
-            visible: boolean;
         };
         Organization: {
             /** Format: date-time */
@@ -4920,21 +5496,6 @@ export interface components {
         PackReference: {
             package: string;
             versionRange: string;
-        };
-        Permission: {
-            description: string;
-            domain: string;
-            name: string;
-            slug: string;
-        };
-        PermissionCatalogOutputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/PermissionCatalogOutputBody.json
-             */
-            readonly $schema?: string;
-            permissions: components["schemas"]["Permission"][] | null;
         };
         PinInputBody: {
             /**
@@ -5215,52 +5776,13 @@ export interface components {
              * @example https://example.com/schemas/PutMemberInputBody.json
              */
             readonly $schema?: string;
-            /** @description Org role to grant (roles.id or built-in role name) */
-            roleId: string;
-        };
-        PutRBACMappingsInputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/PutRBACMappingsInputBody.json
-             */
-            readonly $schema?: string;
-            /** @description Declarative team→roleId set; applied atomically */
-            mappings: components["schemas"]["TeamRoleMapping"][] | null;
-        };
-        PutRBACMappingsOutputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/PutRBACMappingsOutputBody.json
-             */
-            readonly $schema?: string;
-            changes: components["schemas"]["TeamRoleChange"][] | null;
+            /** @description Optional active teams to add without replacing existing memberships */
+            teams?: string[] | null;
         };
         RBACRule: {
             apiGroups: string[] | null;
             resources: string[] | null;
             verbs: string[] | null;
-        };
-        RbacClusterRole: {
-            description: string;
-            kind: string;
-            name: string;
-        };
-        RbacGroup: {
-            /** Format: int64 */
-            memberCount: number;
-            path: string;
-            team: string;
-        };
-        RbacMapping: {
-            clusterRole: string;
-            groupPath: string;
-        };
-        RbacMatrix: {
-            groups: components["schemas"]["RbacGroup"][] | null;
-            mappings: components["schemas"]["RbacMapping"][] | null;
-            roles: components["schemas"]["RbacClusterRole"][] | null;
         };
         Readiness: {
             /** Format: date-time */
@@ -5495,40 +6017,6 @@ export interface components {
             readonly $schema?: string;
             run: components["schemas"]["RunView"];
         };
-        Role: {
-            builtin: boolean;
-            /** Format: date-time */
-            createdAt: string;
-            description: string;
-            displayName: string;
-            id: string;
-            name: string;
-            orgId: string;
-            permissions: string[] | null;
-            /** Format: date-time */
-            updatedAt: string;
-        };
-        RoleOutputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/RoleOutputBody.json
-             */
-            readonly $schema?: string;
-            role: components["schemas"]["Role"];
-        };
-        RolePatch: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/RolePatch.json
-             */
-            readonly $schema?: string;
-            description?: string;
-            displayName?: string;
-            name?: string;
-            permissions?: string[];
-        };
         RollbackInputBody: {
             /**
              * Format: uri
@@ -5695,15 +6183,6 @@ export interface components {
             logs: string;
             workflow: string;
         };
-        RunListOutputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/RunListOutputBody.json
-             */
-            readonly $schema?: string;
-            runs: components["schemas"]["Run"][] | null;
-        };
         RunOutputBody: {
             /**
              * Format: uri
@@ -5785,6 +6264,270 @@ export interface components {
              */
             readonly $schema?: string;
             permissions: string[] | null;
+        };
+        SemanticAccountListOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SemanticAccountListOutputBody.json
+             */
+            readonly $schema?: string;
+            accounts: components["schemas"]["CloudAccount"][] | null;
+            nextCursor?: string;
+        };
+        SemanticAddonListOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SemanticAddonListOutputBody.json
+             */
+            readonly $schema?: string;
+            addons: components["schemas"]["AddonView"][] | null;
+            nextCursor?: string;
+        };
+        SemanticApprovalListOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SemanticApprovalListOutputBody.json
+             */
+            readonly $schema?: string;
+            approvals: components["schemas"]["ApprovalRequest"][] | null;
+            nextCursor?: string;
+        };
+        SemanticAssignmentListOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SemanticAssignmentListOutputBody.json
+             */
+            readonly $schema?: string;
+            assignments: components["schemas"]["PolicyAssignment"][] | null;
+            nextCursor?: string;
+        };
+        SemanticChannelListOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SemanticChannelListOutputBody.json
+             */
+            readonly $schema?: string;
+            channels: components["schemas"]["AgentChannel"][] | null;
+            nextCursor?: string;
+        };
+        SemanticClusterListOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SemanticClusterListOutputBody.json
+             */
+            readonly $schema?: string;
+            clusters: components["schemas"]["Cluster"][] | null;
+            nextCursor?: string;
+        };
+        SemanticDriftListOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SemanticDriftListOutputBody.json
+             */
+            readonly $schema?: string;
+            driftEvents: components["schemas"]["DriftEvent"][] | null;
+            nextCursor?: string;
+        };
+        SemanticExemptionListOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SemanticExemptionListOutputBody.json
+             */
+            readonly $schema?: string;
+            exemptions: components["schemas"]["Exemption"][] | null;
+            nextCursor?: string;
+        };
+        SemanticExtensionListOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SemanticExtensionListOutputBody.json
+             */
+            readonly $schema?: string;
+            extensions: components["schemas"]["Extension"][] | null;
+            nextCursor?: string;
+        };
+        SemanticGitRepoListOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SemanticGitRepoListOutputBody.json
+             */
+            readonly $schema?: string;
+            nextCursor?: string;
+            repos: components["schemas"]["TenantGitRepo"][] | null;
+        };
+        SemanticListCatalogOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SemanticListCatalogOutputBody.json
+             */
+            readonly $schema?: string;
+            items: components["schemas"]["ItemView"][] | null;
+            narrowed?: boolean;
+            /** Format: int64 */
+            nextOffset?: number;
+        };
+        SemanticListOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SemanticListOutputBody.json
+             */
+            readonly $schema?: string;
+            instances: components["schemas"]["InstanceView"][] | null;
+            nextCursor?: string;
+        };
+        SemanticListOutputBody1: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SemanticListOutputBody1.json
+             */
+            readonly $schema?: string;
+            nextCursor?: string;
+            targets: components["schemas"]["Target"][] | null;
+        };
+        SemanticListTemplatesOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SemanticListTemplatesOutputBody.json
+             */
+            readonly $schema?: string;
+            narrowed?: boolean;
+            /** Format: int64 */
+            nextOffset?: number;
+            templates: components["schemas"]["TemplateSummary"][] | null;
+        };
+        SemanticMembersOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SemanticMembersOutputBody.json
+             */
+            readonly $schema?: string;
+            clusters: components["schemas"]["Cluster"][] | null;
+            nextCursor?: string;
+        };
+        SemanticNotificationListOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SemanticNotificationListOutputBody.json
+             */
+            readonly $schema?: string;
+            endpoints: components["schemas"]["NotificationEndpoint"][] | null;
+            nextCursor?: string;
+        };
+        SemanticPackListOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SemanticPackListOutputBody.json
+             */
+            readonly $schema?: string;
+            nextCursor?: string;
+            packs: components["schemas"]["PolicyPack"][] | null;
+        };
+        SemanticPolicyListOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SemanticPolicyListOutputBody.json
+             */
+            readonly $schema?: string;
+            nextCursor?: string;
+            policies: components["schemas"]["Policy"][] | null;
+        };
+        SemanticRolloutListOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SemanticRolloutListOutputBody.json
+             */
+            readonly $schema?: string;
+            nextCursor?: string;
+            rollouts: components["schemas"]["Rollout"][] | null;
+        };
+        SemanticRunListOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SemanticRunListOutputBody.json
+             */
+            readonly $schema?: string;
+            nextCursor?: string;
+            runs: components["schemas"]["Run"][] | null;
+        };
+        SemanticSecretStoreListOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SemanticSecretStoreListOutputBody.json
+             */
+            readonly $schema?: string;
+            nextCursor?: string;
+            stores: components["schemas"]["SecretStore"][] | null;
+        };
+        SemanticSetListOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SemanticSetListOutputBody.json
+             */
+            readonly $schema?: string;
+            clusterSets: components["schemas"]["ClusterSet"][] | null;
+            nextCursor?: string;
+        };
+        SemanticSuiteListOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SemanticSuiteListOutputBody.json
+             */
+            readonly $schema?: string;
+            nextCursor?: string;
+            suites: components["schemas"]["SuiteRelease"][] | null;
+        };
+        SemanticTargetsOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SemanticTargetsOutputBody.json
+             */
+            readonly $schema?: string;
+            nextCursor?: string;
+            targets: components["schemas"]["RolloutTarget"][] | null;
+        };
+        SemanticUIListOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SemanticUIListOutputBody.json
+             */
+            readonly $schema?: string;
+            extensions: components["schemas"]["UiExtensionRemote"][] | null;
+            nextCursor?: string;
+        };
+        SemanticZoneListOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SemanticZoneListOutputBody.json
+             */
+            readonly $schema?: string;
+            nextCursor?: string;
+            zones: components["schemas"]["TenantZone"][] | null;
         };
         ServiceScopes: {
             audience: string;
@@ -5911,16 +6654,6 @@ export interface components {
             readonly $schema?: string;
             sources: components["schemas"]["TrustedSourceStatus"][] | null;
         };
-        SourceOrgVisibilityInputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/SourceOrgVisibilityInputBody.json
-             */
-            readonly $schema?: string;
-            /** @description false hides the item for this org; true shows it (subject to platform rules) */
-            visible: boolean;
-        };
         SourcePinInputBody: {
             /**
              * Format: uri
@@ -5929,15 +6662,6 @@ export interface components {
              */
             readonly $schema?: string;
             version: string;
-        };
-        SourceVisibilityInputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/SourceVisibilityInputBody.json
-             */
-            readonly $schema?: string;
-            rules: components["schemas"]["Item"][] | null;
         };
         StatusOutputBody: {
             /**
@@ -6057,15 +6781,6 @@ export interface components {
             digest: string;
             profile: string;
         };
-        SuiteListOutputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/SuiteListOutputBody.json
-             */
-            readonly $schema?: string;
-            suites: components["schemas"]["SuiteRelease"][] | null;
-        };
         SuitePreview: {
             /**
              * Format: uri
@@ -6169,26 +6884,6 @@ export interface components {
             id: string;
             kind: string;
         };
-        TargetsOutputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/TargetsOutputBody.json
-             */
-            readonly $schema?: string;
-            targets: components["schemas"]["RolloutTarget"][] | null;
-        };
-        Team: {
-            /** Format: date-time */
-            createdAt: string;
-            displayName: string;
-            id: string;
-            keycloakGroupPath: string;
-            name: string;
-            orgId: string;
-            roleId: string;
-            roleName: string;
-        };
         TeamOutputBody: {
             /**
              * Format: uri
@@ -6196,19 +6891,16 @@ export interface components {
              * @example https://example.com/schemas/TeamOutputBody.json
              */
             readonly $schema?: string;
-            team: components["schemas"]["Team"];
+            team: components["schemas"]["TeamView"];
         };
-        TeamRoleChange: {
+        TeamView: {
+            /** Format: date-time */
+            createdAt: string;
+            displayName: string;
+            id: string;
+            keycloakGroupPath: string;
             name: string;
-            newPermissions: string[] | null;
-            newRoleId: string;
-            oldPermissions: string[] | null;
-            oldRoleId: string;
-            teamId: string;
-        };
-        TeamRoleMapping: {
-            roleId: string;
-            team: string;
+            orgId: string;
         };
         TemplateDetail: {
             artifactDigest?: string;
@@ -6298,7 +6990,7 @@ export interface components {
             readonly $schema?: string;
             deletion?: components["schemas"]["TenantDeletion"];
             organization: components["schemas"]["Organization"];
-            teams: components["schemas"]["Team"][] | null;
+            teams: components["schemas"]["TeamView"][] | null;
         };
         TenantZone: {
             awsAccountId?: string;
@@ -6669,15 +7361,6 @@ export interface components {
             policy?: components["schemas"]["VerificationPolicy"];
             runs?: components["schemas"]["Run"][] | null;
         };
-        VisibilityInputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/VisibilityInputBody.json
-             */
-            readonly $schema?: string;
-            rules: components["schemas"]["Item"][] | null;
-        };
         WebhookOutputBody: {
             /**
              * Format: uri
@@ -6749,147 +7432,6 @@ export interface operations {
             };
             /** @description Error */
             default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    setCatalogVisibility: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VisibilityInputBody"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-            /** @description Unprocessable Entity */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-            /** @description Internal Server Error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    setSourceCatalogVisibility: {
-        parameters: {
-            query?: {
-                cluster?: string;
-            };
-            header?: never;
-            path: {
-                source: string;
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SourceVisibilityInputBody"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-            /** @description Unprocessable Entity */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-            /** @description Internal Server Error */
-            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7683,7 +8225,10 @@ export interface operations {
     };
     listAgentChannels: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
             header?: never;
             path: {
                 org: string;
@@ -7698,7 +8243,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListChannelsOutputBody"];
+                    "application/json": components["schemas"]["SemanticChannelListOutputBody"];
                 };
             };
             /** @description Error */
@@ -7781,10 +8326,10 @@ export interface operations {
     listApprovals: {
         parameters: {
             query?: {
-                /** @description Filter by state (pending|approved|rejected|cancelled|expired) */
                 state?: string;
-                /** @description Pass 'me' for the caller's own requests (inbox filter) */
                 requester?: string;
+                limit?: number;
+                cursor?: string;
             };
             header?: never;
             path: {
@@ -7800,7 +8345,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListOutputBody"];
+                    "application/json": components["schemas"]["SemanticApprovalListOutputBody"];
                 };
             };
             /** @description Error */
@@ -8459,21 +9004,21 @@ export interface operations {
             query?: {
                 /** @description Cluster ID; intersects discovered capabilities */
                 cluster?: string;
-                /** @description Free-text search over name, display name, and description */
+                /** @description Free-text search */
                 q?: string;
                 /** @description Filter by item kind */
-                source?: "curated" | "discovered" | "platform" | "template";
+                source?: "curated" | "discovered" | "platform";
                 /** @description Filter by server-assigned source ID */
                 sourceId?: string;
                 /** @description Filter by source trust tier */
                 trustTier?: "official" | "reviewed" | "experimental";
-                /** @description Filter by package category (discovered projections have no category) */
+                /** @description Filter by package category */
                 category?: string;
-                /** @description Sort order (whitelisted server-side) */
+                /** @description Sort order */
                 sort?: "name" | "name-desc" | "newest" | "oldest";
-                /** @description Page size; 0 returns all matches */
+                /** @description Candidate page size */
                 limit?: number;
-                /** @description Page offset into the filtered, sorted result */
+                /** @description Candidate page offset */
                 offset?: number;
             };
             header?: never;
@@ -8490,110 +9035,8 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListCatalogOutputBody"];
+                    "application/json": components["schemas"]["SemanticListCatalogOutputBody"];
                 };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    listCatalogVisibility: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                org: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ListOrgVisibilityOutputBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    setCatalogOrgVisibility: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                org: string;
-                item: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OrgVisibilityInputBody"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    setSourceCatalogOrgVisibility: {
-        parameters: {
-            query?: {
-                cluster?: string;
-            };
-            header?: never;
-            path: {
-                org: string;
-                source: string;
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SourceOrgVisibilityInputBody"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Error */
             default: {
@@ -8813,10 +9256,12 @@ export interface operations {
     };
     listCloudAccounts: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
             header?: never;
             path: {
-                /** @description Tenant slug */
                 org: string;
             };
             cookie?: never;
@@ -8829,7 +9274,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListAccountsOutputBody"];
+                    "application/json": components["schemas"]["SemanticAccountListOutputBody"];
                 };
             };
             /** @description Error */
@@ -9010,7 +9455,10 @@ export interface operations {
     };
     listClusterSets: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
             header?: never;
             path: {
                 org: string;
@@ -9025,7 +9473,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListClusterSetsOutputBody"];
+                    "application/json": components["schemas"]["SemanticSetListOutputBody"];
                 };
             };
             /** @description Error */
@@ -9220,7 +9668,10 @@ export interface operations {
     };
     listClusterSetMembers: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
             header?: never;
             path: {
                 org: string;
@@ -9236,7 +9687,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MembersOutputBody"];
+                    "application/json": components["schemas"]["SemanticMembersOutputBody"];
                 };
             };
             /** @description Error */
@@ -9252,10 +9703,12 @@ export interface operations {
     };
     listClusters: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
             header?: never;
             path: {
-                /** @description Tenant slug */
                 org: string;
             };
             cookie?: never;
@@ -9268,7 +9721,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListClustersOutputBody"];
+                    "application/json": components["schemas"]["SemanticClusterListOutputBody"];
                 };
             };
             /** @description Error */
@@ -9319,7 +9772,10 @@ export interface operations {
     };
     listClusterAddons: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
             header?: never;
             path: {
                 org: string;
@@ -9335,7 +9791,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListAddonsOutputBody"];
+                    "application/json": components["schemas"]["SemanticAddonListOutputBody"];
                 };
             };
             /** @description Error */
@@ -9474,6 +9930,149 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listClusterAccessGrants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClusterAccessGrantListOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    deactivateClusterAccessGrant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+                id: string;
+                grantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClusterAccessGrantInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClusterAccessGrantOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    adjustClusterAccessGrant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+                id: string;
+                grantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdjustClusterAccessGrantInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClusterAccessGrantOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    confirmClusterAccessGrant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+                id: string;
+                grantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClusterAccessGrantInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClusterAccessGrantOutputBody"];
+                };
             };
             /** @description Error */
             default: {
@@ -10187,6 +10786,8 @@ export interface operations {
             query?: {
                 clusterId?: string;
                 status?: string;
+                limit?: number;
+                cursor?: string;
             };
             header?: never;
             path: {
@@ -10202,7 +10803,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListDriftOutputBody"];
+                    "application/json": components["schemas"]["SemanticDriftListOutputBody"];
                 };
             };
             /** @description Error */
@@ -10218,7 +10819,10 @@ export interface operations {
     };
     listExemptions: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
             header?: never;
             path: {
                 org: string;
@@ -10233,7 +10837,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListExemptionsOutputBody"];
+                    "application/json": components["schemas"]["SemanticExemptionListOutputBody"];
                 };
             };
             /** @description Error */
@@ -10320,7 +10924,10 @@ export interface operations {
     };
     listExtensions: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
             header?: never;
             path: {
                 org: string;
@@ -10335,7 +10942,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListOutputBody7"];
+                    "application/json": components["schemas"]["SemanticExtensionListOutputBody"];
                 };
             };
             /** @description Error */
@@ -10386,7 +10993,10 @@ export interface operations {
     };
     listUiExtensions: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
             header?: never;
             path: {
                 org: string;
@@ -10401,7 +11011,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListUiOutputBody"];
+                    "application/json": components["schemas"]["SemanticUIListOutputBody"];
                 };
             };
             /** @description Error */
@@ -10910,7 +11520,10 @@ export interface operations {
     };
     listGitRepos: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
             header?: never;
             path: {
                 org: string;
@@ -10925,7 +11538,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListOutputBody3"];
+                    "application/json": components["schemas"]["SemanticGitRepoListOutputBody"];
                 };
             };
             /** @description Error */
@@ -11101,6 +11714,2300 @@ export interface operations {
             };
             /** @description Error */
             default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    applyIAM: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IAMApplyOutcome"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    effectiveIAM: {
+        parameters: {
+            query?: {
+                subjectUserId?: string;
+                action?: string;
+                resourceIrn?: string;
+                clusterId?: string;
+                limit?: number;
+                after?: string;
+            };
+            header?: never;
+            path: {
+                org: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IAMEffectivePage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    planIAM: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IAMPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IAMPlan"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listIAMPolicies: {
+        parameters: {
+            query?: {
+                limit?: number;
+                after?: string;
+            };
+            header?: never;
+            path: {
+                org: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IAMPolicyPage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getIAMPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IAMPolicyDetail"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    deleteIAMPolicy: {
+        parameters: {
+            query: {
+                expectedRevision: number;
+            };
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                org: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IAMApplyOutcome"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    cloneIAMPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloneIAMInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IAMPlan"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listIAMPolicyVersions: {
+        parameters: {
+            query?: {
+                limit?: number;
+                after?: string;
+            };
+            header?: never;
+            path: {
+                org: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IAMVersionPage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getIAMPolicyVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+                name: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IAMStoredPolicyVersion"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getIAMReconciliation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IAMProjectionStatus"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listIAMResourcePolicies: {
+        parameters: {
+            query?: {
+                limit?: number;
+                after?: string;
+            };
+            header?: never;
+            path: {
+                org: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IAMResourcePolicyPage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getIAMResourcePolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IAMResourcePolicyDetail"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    deleteIAMResourcePolicy: {
+        parameters: {
+            query: {
+                expectedRevision: number;
+            };
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                org: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IAMApplyOutcome"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listIAMResourcePolicyVersions: {
+        parameters: {
+            query?: {
+                limit?: number;
+                after?: string;
+            };
+            header?: never;
+            path: {
+                org: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IAMVersionPage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getIAMResourcePolicyVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+                name: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IAMStoredResourcePolicyVersion"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listIAMRoleBindings: {
+        parameters: {
+            query?: {
+                limit?: number;
+                after?: string;
+            };
+            header?: never;
+            path: {
+                org: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IAMRoleBindingPage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getIAMRoleBinding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IAMRoleBindingDetail"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listIAMRoleBindingVersions: {
+        parameters: {
+            query?: {
+                limit?: number;
+                after?: string;
+            };
+            header?: never;
+            path: {
+                org: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IAMVersionPage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getIAMRoleBindingVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+                name: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IAMStoredRoleBindingVersion"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listIAMRoles: {
+        parameters: {
+            query?: {
+                limit?: number;
+                after?: string;
+            };
+            header?: never;
+            path: {
+                org: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IAMRolePage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getIAMRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IAMRoleDetail"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    deleteIAMRole: {
+        parameters: {
+            query: {
+                expectedRevision: number;
+            };
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                org: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IAMApplyOutcome"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    cloneIAMRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloneIAMInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IAMPlan"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listIAMRoleVersions: {
+        parameters: {
+            query?: {
+                limit?: number;
+                after?: string;
+            };
+            header?: never;
+            path: {
+                org: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IAMVersionPage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getIAMRoleVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+                name: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IAMStoredRoleVersion"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    simulateIAM: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IAMSimulationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IAMExplanation"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11655,6 +14562,8 @@ export interface operations {
                 item?: string;
                 health?: string;
                 ownerTeam?: string;
+                limit?: number;
+                cursor?: string;
             };
             header?: never;
             path: {
@@ -11670,7 +14579,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListOutputBody1"];
+                    "application/json": components["schemas"]["SemanticListOutputBody"];
                 };
             };
             /** @description Error */
@@ -12203,6 +15112,7 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
+                cursor?: string;
             };
             header?: never;
             path: {
@@ -12219,7 +15129,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RunListOutputBody"];
+                    "application/json": components["schemas"]["SemanticRunListOutputBody"];
                 };
             };
             /** @description Error */
@@ -12370,7 +15280,7 @@ export interface operations {
             };
         };
     };
-    setMemberRole: {
+    inviteOrganizationMember: {
         parameters: {
             query?: never;
             header?: never;
@@ -12436,7 +15346,10 @@ export interface operations {
     };
     listNotificationEndpoints: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
             header?: never;
             path: {
                 org: string;
@@ -12451,7 +15364,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListOutputBody5"];
+                    "application/json": components["schemas"]["SemanticNotificationListOutputBody"];
                 };
             };
             /** @description Error */
@@ -12630,38 +15543,6 @@ export interface operations {
             };
         };
     };
-    getPermissionCatalog: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Tenant slug */
-                org: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PermissionCatalogOutputBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
     listPlatformResources: {
         parameters: {
             query?: never;
@@ -12679,7 +15560,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListOutputBody2"];
+                    "application/json": components["schemas"]["ListOutputBody"];
                 };
             };
             /** @description Error */
@@ -12758,7 +15639,10 @@ export interface operations {
     };
     listPolicies: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
             header?: never;
             path: {
                 org: string;
@@ -12773,7 +15657,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListPoliciesOutputBody"];
+                    "application/json": components["schemas"]["SemanticPolicyListOutputBody"];
                 };
             };
             /** @description Error */
@@ -12957,7 +15841,10 @@ export interface operations {
     };
     listPolicyPacks: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
             header?: never;
             path: {
                 org: string;
@@ -12972,7 +15859,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListPacksOutputBody"];
+                    "application/json": components["schemas"]["SemanticPackListOutputBody"];
                 };
             };
             /** @description Error */
@@ -13124,7 +16011,10 @@ export interface operations {
     };
     listPolicyPackAssignments: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
             header?: never;
             path: {
                 org: string;
@@ -13140,7 +16030,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListPackAssignmentsOutputBody"];
+                    "application/json": components["schemas"]["SemanticAssignmentListOutputBody"];
                 };
             };
             /** @description Error */
@@ -13173,72 +16063,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    getRBACMatrix: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                org: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GetRBACMatrixOutputBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    putRBACMappings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                org: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PutRBACMappingsInputBody"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PutRBACMappingsOutputBody"];
-                };
             };
             /** @description Error */
             default: {
@@ -13290,6 +16114,8 @@ export interface operations {
                 resourceKind?: string;
                 resourceId?: string;
                 includeUnavailable?: boolean;
+                limit?: number;
+                cursor?: string;
             };
             header?: never;
             path: {
@@ -13305,7 +16131,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListOutputBody4"];
+                    "application/json": components["schemas"]["SemanticListOutputBody1"];
                 };
             };
             /** @description Error */
@@ -13454,246 +16280,12 @@ export interface operations {
             };
         };
     };
-    setResourceTargetGrant: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                org: string;
-                id: string;
-                teamId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GrantInputBody"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GrantOutputBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    revokeResourceTargetGrant: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                org: string;
-                id: string;
-                teamId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DeleteOutputBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    listRoles: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Tenant slug */
-                org: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ListRolesOutputBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    createRole: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                org: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateRoleInputBody"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RoleOutputBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    getRole: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                org: string;
-                /** @description Role name or ID */
-                role: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RoleOutputBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    deleteRole: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                org: string;
-                /** @description Role name or ID */
-                role: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    updateRole: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                org: string;
-                role: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RolePatch"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RoleOutputBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
     listRollouts: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
             header?: never;
             path: {
                 org: string;
@@ -13708,7 +16300,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListRolloutsOutputBody"];
+                    "application/json": components["schemas"]["SemanticRolloutListOutputBody"];
                 };
             };
             /** @description Error */
@@ -13925,6 +16517,8 @@ export interface operations {
         parameters: {
             query?: {
                 stage?: number;
+                limit?: number;
+                cursor?: string;
             };
             header?: never;
             path: {
@@ -13941,7 +16535,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TargetsOutputBody"];
+                    "application/json": components["schemas"]["SemanticTargetsOutputBody"];
                 };
             };
             /** @description Error */
@@ -14051,7 +16645,10 @@ export interface operations {
     };
     listSecretStores: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
             header?: never;
             path: {
                 org: string;
@@ -14066,7 +16663,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListOutputBody6"];
+                    "application/json": components["schemas"]["SemanticSecretStoreListOutputBody"];
                 };
             };
             /** @description Error */
@@ -14487,7 +17084,12 @@ export interface operations {
     };
     listTemplates: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Candidate page size */
+                limit?: number;
+                /** @description Candidate page offset */
+                offset?: number;
+            };
             header?: never;
             path: {
                 org: string;
@@ -14502,7 +17104,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListTemplatesOutputBody"];
+                    "application/json": components["schemas"]["SemanticListTemplatesOutputBody"];
                 };
             };
             /** @description Error */
@@ -14828,7 +17430,10 @@ export interface operations {
     };
     listVerificationSuites: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
             header?: never;
             path: {
                 org: string;
@@ -14843,7 +17448,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SuiteListOutputBody"];
+                    "application/json": components["schemas"]["SemanticSuiteListOutputBody"];
                 };
             };
             /** @description Error */
@@ -14929,10 +17534,12 @@ export interface operations {
     };
     listTenantZones: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
             header?: never;
             path: {
-                /** @description Tenant slug (platform org owning the management account) */
                 org: string;
             };
             cookie?: never;
@@ -14945,7 +17552,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListZonesOutputBody"];
+                    "application/json": components["schemas"]["SemanticZoneListOutputBody"];
                 };
             };
             /** @description Error */

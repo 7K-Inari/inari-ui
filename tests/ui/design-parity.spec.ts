@@ -245,7 +245,7 @@ test.describe("M1W5 approved design parity", () => {
     id: "approvals-decision-modal",
     manifestIds: [approvalIds.modal],
     path: "/acme/approvals",
-    ready: (page) => text(page, "Deploy postgresql-aws 16.3 to eks-prod-eu"),
+    ready: (page) => page.locator(".approvals-list").getByText("Deploy postgresql-aws 16.3 to eks-prod-eu"),
     beforeCapture: async (page) => {
       await page.getByRole("button", { name: "Approve", exact: true }).first().click();
       await expect(page.getByRole("dialog", { name: "Approval decision" })).toBeVisible();
@@ -661,7 +661,6 @@ test.describe("M1W5 approved design parity", () => {
     ["settings-policies-compliance", "f86a119d-5cf8-800f-8008-d5e2017c114f", "/acme/settings/policies/compliance", "Govern / Settings / Policies / Compliance"],
     ["settings-policies-exemptions", "f86a119d-5cf8-800f-8008-d5e2017c114e", "/acme/settings/policies/exemptions", "Govern / Settings / Policies / Exemptions"],
     ["settings-policies-packs", "f86a119d-5cf8-800f-8008-d5e2017c114d", "/acme/settings/policies/packs", "Govern / Settings / Policies / Packs"],
-    ["settings-policies-visibility", "f86a119d-5cf8-800f-8008-d5e2017c1150", "/acme/settings/policies/visibility", "Govern / Settings / Policies / Visibility"],
     ["settings-tokens-eso-stores", "f86a119d-5cf8-800f-8008-d5e2017c1152", "/acme/settings/tokens/eso-stores", "Govern / Settings / Tokens / ESO Stores"],
     ["settings-tokens-registration", "f86a119d-5cf8-800f-8008-d5e2017c1151", "/acme/settings/tokens/registration", "Govern / Settings / Tokens / Registration Tokens"],
   ] as const;
