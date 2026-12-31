@@ -65,6 +65,7 @@ describe("ApprovalsConfigPage", () => {
     renderPage();
     expect(await screen.findByLabelText("Approval TTL (Go duration)")).toHaveValue("48h");
     expect(screen.getByLabelText("Default approval policy")).toHaveValue("peer");
+    expect(screen.getByLabelText("Require four-eyes approval for high-risk IAM changes")).not.toBeChecked();
     expect(screen.getByLabelText("Threshold kind 1")).toHaveValue("cost");
     expect(screen.getByLabelText("Threshold greater than 1")).toHaveValue(1000);
     expect(screen.getByLabelText("Threshold policy 1")).toHaveValue("platform-admin");
@@ -94,6 +95,7 @@ describe("ApprovalsConfigPage", () => {
     const expected: ApprovalConfig = {
       defaultPolicy: "platform-admin",
       approvalTtl: "72h",
+      iamFourEyes: true,
       thresholds: [
         { kind: "latency", gt: 2000, policy: "peer" },
         { kind: "risk", gt: 7, policy: "peer" },
@@ -118,6 +120,7 @@ describe("ApprovalsConfigPage", () => {
     const ttl = screen.getByLabelText("Approval TTL (Go duration)");
     await user.clear(ttl);
     await user.type(ttl, "72h");
+    await user.click(screen.getByLabelText("Require four-eyes approval for high-risk IAM changes"));
     const kind = screen.getByLabelText("Threshold kind 1");
     await user.clear(kind);
     await user.type(kind, "latency");
@@ -237,6 +240,7 @@ describe("ApprovalsConfigPage", () => {
     renderPage();
     expect(await screen.findByLabelText("Approval TTL (Go duration)")).toBeDisabled();
     expect(screen.getByLabelText("Default approval policy")).toBeDisabled();
+    expect(screen.getByLabelText("Require four-eyes approval for high-risk IAM changes")).toBeDisabled();
     expect(screen.getByLabelText("Threshold kind 1")).toBeDisabled();
     expect(screen.getByLabelText("Group subjects 1")).toBeDisabled();
     expect(screen.getByLabelText("Auto-approve item IDs 1")).toBeDisabled();

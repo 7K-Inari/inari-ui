@@ -72,6 +72,7 @@ function replacementConfig(config: ApprovalConfig): ApprovalConfig {
   return {
     defaultPolicy: config.defaultPolicy,
     approvalTtl: config.approvalTtl,
+    ...(config.iamFourEyes !== undefined ? { iamFourEyes: config.iamFourEyes } : {}),
     thresholds: (config.thresholds ?? []).map((threshold) => ({ ...threshold })),
     approverGroups: (config.approverGroups ?? []).map((group) => ({
       ...group,
@@ -218,8 +219,8 @@ function ApprovalsConfigForTenant({ tenant }: { tenant: string }) {
         .
       </p>
       <p className="text-xs u-muted">
-        These settings are stored and audited, but deploy gating currently uses each catalog item&apos;s
-        approval policy and the service TTL. Saving them does not activate runtime threshold, group,
+        Deploy gating currently uses each catalog item&apos;s approval policy and the service TTL.
+        Apart from IAM four-eyes, saving this configuration does not activate runtime threshold, group,
         auto-approve, default-policy, or per-organization TTL evaluation.
       </p>
 
@@ -270,6 +271,21 @@ function ApprovalsConfigForTenant({ tenant }: { tenant: string }) {
                   onChange={(value) => edit((config) => ({ ...config, approvalTtl: value }))}
                   placeholder="168h0m0s"
                 />
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <label className="flex min-h-6 items-center gap-2 text-sm font-medium">
+                  <input
+                    type="checkbox"
+                    className="checkbox"
+                    checked={effectiveConfig.iamFourEyes ?? false}
+                    disabled={disabled}
+                    onChange={(event) => edit((config) => ({ ...config, iamFourEyes: event.target.checked }))}
+                  />
+                  Require four-eyes approval for high-risk IAM changes
+                </label>
+                <p className="text-xs u-muted">
+                  When enabled, a different authorized approver must review a high-risk IAM plan before it is applied.
+                </p>
               </div>
             </div>
           </Card>

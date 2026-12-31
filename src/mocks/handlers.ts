@@ -496,13 +496,14 @@ function mockOptionalList<T>(
 function mockApprovalConfig(value: unknown): value is ApprovalConfig {
   if (
     !mockRecord(value) ||
-    !mockOnlyKeys(value, ["defaultPolicy", "approvalTtl", "thresholds", "approverGroups", "autoApprove"])
+    !mockOnlyKeys(value, ["defaultPolicy", "approvalTtl", "iamFourEyes", "thresholds", "approverGroups", "autoApprove"])
   ) {
     return false;
   }
   return (
     mockApprovalPolicy(value.defaultPolicy) &&
     mockApprovalTTL(value.approvalTtl) &&
+    (value.iamFourEyes === undefined || typeof value.iamFourEyes === "boolean") &&
     mockOptionalList(value.thresholds, mockApprovalThreshold) &&
     mockOptionalList(value.approverGroups, mockApproverGroup) &&
     mockOptionalList(value.autoApprove, mockAutoApproveRule)

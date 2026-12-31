@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { MemoryRouter } from "react-router-dom";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { IAMTab } from "@/pages/access/iam-tab";
@@ -72,11 +73,15 @@ function useIAMHandlers() {
   );
 }
 
+function renderIAMTab() {
+  return render(<MemoryRouter><IAMTab /></MemoryRouter>);
+}
+
 describe("IAMTab", () => {
   it("supports document, plan/apply, effective-access, simulation, and reconciliation workflows", async () => {
     useIAMHandlers();
     const user = userEvent.setup();
-    render(<IAMTab />);
+    renderIAMTab();
 
     expect(await screen.findByText("reader")).toBeInTheDocument();
     expect(screen.getByText("auditor")).toBeInTheDocument();
@@ -105,7 +110,7 @@ describe("IAMTab", () => {
   it("keeps inspection available while disabling writes without IAM management", async () => {
     mockCanManageIAM = false;
     useIAMHandlers();
-    render(<IAMTab />);
+    renderIAMTab();
 
     expect(await screen.findByText("reader")).toBeInTheDocument();
     expect(screen.getByText("Read-only")).toBeInTheDocument();
@@ -116,9 +121,17 @@ describe("IAMTab", () => {
 
   it("submits high-risk plans for server-side approval handling", async () => {
     useIAMHandlers();
-    mockServer.use(http.post("*/api/v1/tenants/acme/iam/plan", () => HttpResponse.json({ ...plan, approvalRequired: true })));
+    mockServer.use(
+      http.post("*/api/v1/tenants/acme/iam/plan", () => HttpResponse.json({ ...plan, approvalRequired: true })),
+      http.post("*/api/v1/tenants/acme/iam/apply", () => HttpResponse.json({
+        revision: 7,
+        planHash: "sha256:plan",
+        projectionState: "pending_approval",
+        approvalId: "approval-123",
+      })),
+    );
     const user = userEvent.setup();
-    render(<IAMTab />);
+    renderIAMTab();
 
     expect(await screen.findByText("reader")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Review plan" }));
@@ -126,14 +139,16 @@ describe("IAMTab", () => {
     const apply = screen.getByRole("button", { name: "Apply plan" });
     expect(apply).toBeEnabled();
     await user.click(apply);
-    expect(await screen.findByText("pending_projection")).toBeInTheDocument();
+    expect(await screen.findByText("pending_approval")).toBeInTheDocument();
+    expect(screen.getByText("approval-123")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "approvals inbox" })).toHaveAttribute("href", "/acme/approvals");
   });
 
   it("disables apply when the last-effective-admin guardrail rejects the plan", async () => {
     useIAMHandlers();
     mockServer.use(http.post("*/api/v1/tenants/acme/iam/plan", () => HttpResponse.json({ ...plan, guardrail: { allowed: false } })));
     const user = userEvent.setup();
-    render(<IAMTab />);
+    renderIAMTab();
 
     expect(await screen.findByText("reader")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Review plan" }));
