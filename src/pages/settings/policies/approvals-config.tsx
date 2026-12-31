@@ -276,7 +276,7 @@ function ApprovalsConfigForTenant({ tenant }: { tenant: string }) {
                 <label className="flex min-h-6 items-center gap-2 text-sm font-medium">
                   <input
                     type="checkbox"
-                    className="checkbox"
+                    className="checkbox h-6 w-6 shrink-0"
                     checked={effectiveConfig.iamFourEyes ?? false}
                     disabled={disabled}
                     onChange={(event) => edit((config) => ({ ...config, iamFourEyes: event.target.checked }))}
