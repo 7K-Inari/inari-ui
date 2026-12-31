@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Link } from "react-router-dom";
 import { parse } from "yaml";
 import { Badge, Button, Card, Input, Textarea } from "7k-design-system/react";
 
@@ -23,6 +24,7 @@ import { useAuth } from "@/auth/auth-context";
 import { LoadingState } from "@/components/loading";
 import { CapabilityGate, useOrgCapabilities } from "@/pages/settings/components/capability-gate";
 import { useTenant } from "@/tenant/tenant-context";
+import { tenantLink } from "@/tenant/tenant-link";
 
 const DEFAULT_BUNDLE = `bundle:
   policies: []
@@ -281,7 +283,15 @@ export function IAMTab() {
             </div>
           )}
           {applyOutcome && (
-            <p className="text-sm">Revision {applyOutcome.revision} · <Badge variant="neutral">{applyOutcome.projectionState}</Badge></p>
+            <div className="space-y-1 text-sm">
+              <p>Revision {applyOutcome.revision} · <Badge variant="neutral">{applyOutcome.projectionState}</Badge></p>
+              {applyOutcome.approvalId && (
+                <p>
+                  Approval request <code>{applyOutcome.approvalId}</code> is waiting for an independent approver in the{" "}
+                  <Link to={tenantLink(tenant, "approvals")} className="underline underline-offset-2">approvals inbox</Link>.
+                </p>
+              )}
+            </div>
           )}
         </div>
       </Card>

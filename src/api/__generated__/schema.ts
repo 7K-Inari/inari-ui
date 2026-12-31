@@ -3311,6 +3311,7 @@ export interface components {
             approverGroups?: components["schemas"]["ApproverGroup"][] | null;
             autoApprove?: components["schemas"]["AutoApproveRule"][] | null;
             defaultPolicy: string;
+            iamFourEyes?: boolean;
             thresholds?: components["schemas"]["ApprovalThreshold"][] | null;
         };
         ApprovalOutputBody: {
@@ -4551,6 +4552,7 @@ export interface components {
              * @example https://example.com/schemas/IAMApplyOutcome.json
              */
             readonly $schema?: string;
+            approvalId?: string;
             planHash: string;
             projectionState: string;
             /** Format: int64 */
