@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.4.0](https://github.com/7K-Inari/inari-ui/compare/v2.3.0...v2.4.0) (2026-12-31)
+
+
+### Features
+
+* add resource-oriented IAM console ([c87016a](https://github.com/7K-Inari/inari-ui/commit/c87016a66f9890f71234c3a2b7161674aba54d05))
+* add resource-oriented IAM console ([9ed961b](https://github.com/7K-Inari/inari-ui/commit/9ed961b427b8bd53d6ccb92826f8f43d36341c02))
+* configure four-eyes IAM approvals ([afb248d](https://github.com/7K-Inari/inari-ui/commit/afb248d48273d7c93485e84bcb21a9eca31f2509))
+* configure four-eyes IAM approvals ([a872296](https://github.com/7K-Inari/inari-ui/commit/a8722967ba60c0a0dda5cc50d3dbc970c4be4e89))
+
+
+### Bug Fixes
+
+* meet approvals control usability checks ([e8aed63](https://github.com/7K-Inari/inari-ui/commit/e8aed633227654e95f8d049b3be746f84771e3bb))
+
 ## [2.3.0](https://github.com/7K-Inari/inari-ui/compare/v2.2.2...v2.3.0) (2026-12-24)
 
 
