@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.4.1](https://github.com/7K-Inari/inari-ui/compare/v2.4.0...v2.4.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* pin server 4.3.0 API contract ([3149554](https://github.com/7K-Inari/inari-ui/commit/31495540522e04eb2cec015035f9aadbed73a307))
+* pin server 4.3.0 API contract ([892236c](https://github.com/7K-Inari/inari-ui/commit/892236c55cfccdae2666fef495eb796816b01f28))
+
 ## [2.4.0](https://github.com/7K-Inari/inari-ui/compare/v2.3.0...v2.4.0) (2026-12-31)
 
 
