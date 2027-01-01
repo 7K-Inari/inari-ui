@@ -38,6 +38,11 @@ export function RiceProposalForm({
   const pendingRef = React.useRef(false);
   const titleRef = React.useRef<HTMLInputElement>(null);
   const descriptionRef = React.useRef<HTMLTextAreaElement>(null);
+  const activeRef = React.useRef(true);
+  React.useEffect(() => {
+    activeRef.current = true;
+    return () => { activeRef.current = false; };
+  }, []);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -61,6 +66,7 @@ export function RiceProposalForm({
       const created = platform
         ? await createPlatformRiceProposal(token, input)
         : await createOrganizationRiceProposal(token, tenant, input);
+      if (!activeRef.current) return;
       if (onCreated) {
         onCreated(created);
       } else {
@@ -69,10 +75,10 @@ export function RiceProposalForm({
           : tenantLink(tenant, `rice-proposals/${encodeURIComponent(created.id)}`));
       }
     } catch (error) {
-      setActionError(error);
+      if (activeRef.current) setActionError(error);
     } finally {
       pendingRef.current = false;
-      setPending(false);
+      if (activeRef.current) setPending(false);
     }
   };
 

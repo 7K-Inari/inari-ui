@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useNavigate } from "react-router-dom";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { OrganizationDoraPage, PlatformDoraPage } from "@/pages/adoption/dora-page";
@@ -24,6 +24,11 @@ beforeAll(() => mockServer.listen({ onUnhandledFrame: "error" }));
 afterEach(() => mockServer.resetHandlers());
 afterAll(() => mockServer.close());
 beforeEach(() => { tenant = "acme"; });
+
+function HistoryBackButton() {
+  const navigate = useNavigate();
+  return <button type="button" onClick={() => navigate(-1)}>History back</button>;
+}
 
 describe("DORA route pages", () => {
   it("loads the organization month and shows unknown/no_reviewed_result", async () => {
@@ -98,6 +103,38 @@ describe("DORA route pages", () => {
     expect(screen.getByRole("status", { name: "Loading DORA results…" })).toBeInTheDocument();
     await act(async () => { releaseNovember(); });
     expect(await screen.findByText("2026-11", { selector: "dd" })).toBeInTheDocument();
+  });
+
+  it("clears a validation error when browser history restores a valid month", async () => {
+    const months: string[] = [];
+    mockServer.use(http.get("*/api/v1/tenants/acme/adoption/dora", ({ request }) => {
+      const month = new URL(request.url).searchParams.get("month") ?? "";
+      months.push(month);
+      return HttpResponse.json(unknownDora(month));
+    }));
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/acme/adoption/dora?month=2026-12"]}>
+        <OrganizationDoraPage />
+        <HistoryBackButton />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("2026-12", { selector: "dd" })).toBeInTheDocument();
+    const input = screen.getByLabelText("UTC month");
+    await user.clear(input);
+    await user.type(input, "2026-11");
+    await user.click(screen.getByRole("button", { name: "Apply month" }));
+    expect(await screen.findByText("2026-11", { selector: "dd" })).toBeInTheDocument();
+    await user.clear(input);
+    await user.type(input, "2026-13");
+    await user.click(screen.getByRole("button", { name: "Apply month" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter a valid UTC month");
+
+    await user.click(screen.getByRole("button", { name: "History back" }));
+    await waitFor(() => expect(input).toHaveValue("2026-12"));
+    await waitFor(() => expect(months.at(-1)).toBe("2026-12"));
+    expect(screen.queryByText(/Enter a valid UTC month/)).not.toBeInTheDocument();
+    expect(await screen.findByText("2026-12", { selector: "dd" })).toBeInTheDocument();
   });
 
   it("uses the platform DORA endpoint for Inari admins", async () => {

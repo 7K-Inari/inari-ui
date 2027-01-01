@@ -1,7 +1,7 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { riceProposal } from "@/mocks/fixtures/rice";
@@ -27,6 +27,11 @@ beforeAll(() => mockServer.listen({ onUnhandledFrame: "error" }));
 afterEach(() => mockServer.resetHandlers());
 afterAll(() => mockServer.close());
 beforeEach(() => { tenant = "acme"; });
+
+function SwitchToGlobex() {
+  const navigate = useNavigate();
+  return <button type="button" onClick={() => { tenant = "globex"; navigate("/globex/rice-proposals/new"); }}>Switch to Globex</button>;
+}
 
 function renderOrganization() {
   return render(
@@ -133,6 +138,35 @@ describe("RICE proposal creation", () => {
     expect(screen.getByLabelText("Description")).toHaveValue("");
     expect(screen.getByLabelText("Reach population")).toHaveValue("active_users");
     expect(screen.getByLabelText("Reach window")).toHaveValue("24h");
+  });
+
+  it("ignores a delayed create completion after the organization changes", async () => {
+    let resolveRequest!: (response: Response) => void;
+    let calls = 0;
+    mockServer.use(http.post("*/api/v1/tenants/acme/rice-proposals", () => {
+      calls += 1;
+      return new Promise<Response>((resolve) => { resolveRequest = resolve; });
+    }));
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/acme/rice-proposals/new"]}>
+        <Routes>
+          <Route path="/acme/rice-proposals/new" element={<><OrganizationRiceProposalCreatePage /><SwitchToGlobex /></>} />
+          <Route path="/globex/rice-proposals/new" element={<><OrganizationRiceProposalCreatePage /><SwitchToGlobex /></>} />
+          <Route path="/acme/rice-proposals/:proposalId" element={<h1>Stale Acme proposal detail</h1>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await user.type(screen.getByLabelText("Title"), "Acme request");
+    await user.click(screen.getByRole("button", { name: "Create proposal" }));
+    await waitFor(() => expect(calls).toBe(1));
+    await user.click(screen.getByRole("button", { name: "Switch to Globex" }));
+    expect(screen.getByLabelText("Title")).toHaveValue("");
+
+    await act(async () => { resolveRequest(HttpResponse.json(riceProposal(), { status: 201 })); });
+    expect(screen.queryByRole("heading", { name: "Stale Acme proposal detail" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "New RICE proposal" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Title")).toHaveValue("");
   });
 
   it("uses the platform collection for a new instance proposal", async () => {

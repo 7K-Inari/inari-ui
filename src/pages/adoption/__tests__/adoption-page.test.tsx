@@ -72,7 +72,7 @@ describe("AdoptionPage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("analytics.read denied");
     expect(screen.queryByTestId("metric-active-users")).not.toBeInTheDocument();
     expect(screen.queryByText(/Last known good/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Provenance/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/provenance/i)).not.toBeInTheDocument();
   });
 
   it("retains only explicitly labelled last-good content after a hard refresh error", async () => {

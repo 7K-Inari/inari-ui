@@ -115,8 +115,10 @@ function DoraPage({ platform }: { platform: boolean }) {
   const valid = isValidDoraMonth(month);
   const [draftState, setDraftState] = React.useState({ month, value: month });
   if (draftState.month !== month) setDraftState({ month, value: month });
-  const [validationError, setValidationError] = React.useState<string | null>(null);
-  const monthError = validationError ?? (!valid ? "Enter a valid UTC month in YYYY-MM format." : null);
+  const [validationError, setValidationError] = React.useState<{ month: string; message: string } | null>(null);
+  const monthError = validationError?.month === month
+    ? validationError.message
+    : !valid ? "Enter a valid UTC month in YYYY-MM format." : null;
   const { data, loading, error, refetch } = useAsyncResource(
     (authToken) => platform
       ? getPlatformDORA(authToken, month)
@@ -128,7 +130,7 @@ function DoraPage({ platform }: { platform: boolean }) {
   const apply = (event: React.FormEvent) => {
     event.preventDefault();
     if (!isValidDoraMonth(draftState.value)) {
-      setValidationError("Enter a valid UTC month in YYYY-MM format.");
+      setValidationError({ month, message: "Enter a valid UTC month in YYYY-MM format." });
       return;
     }
     setValidationError(null);
