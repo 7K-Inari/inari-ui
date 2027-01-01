@@ -45,6 +45,29 @@ vi.mock("@/pages/overview/overview-page", () => ({
   OverviewPage: () => <h1>Overview fallback</h1>,
 }));
 
+vi.mock("@/pages/adoption/adoption-page", () => ({
+  AdoptionPage: () => <h1>Organization adoption route</h1>,
+}));
+vi.mock("@/pages/adoption/platform-adoption-page", () => ({
+  PlatformAdoptionPage: () => <h1>Platform adoption route</h1>,
+}));
+vi.mock("@/pages/adoption/dora-page", () => ({
+  OrganizationDoraPage: () => <h1>Organization DORA route</h1>,
+  PlatformDoraPage: () => <h1>Platform DORA route</h1>,
+}));
+vi.mock("@/pages/rice/rice-proposal-list", () => ({
+  OrganizationRiceProposalListPage: () => <h1>Organization RICE list route</h1>,
+  PlatformRiceProposalListPage: () => <h1>Platform RICE list route</h1>,
+}));
+vi.mock("@/pages/rice/rice-proposal-form", () => ({
+  OrganizationRiceProposalCreatePage: () => <h1>Organization RICE create route</h1>,
+  PlatformRiceProposalCreatePage: () => <h1>Platform RICE create route</h1>,
+}));
+vi.mock("@/pages/rice/rice-proposal-detail", () => ({
+  OrganizationRiceProposalDetailPage: () => <h1>Organization RICE detail route</h1>,
+  PlatformRiceProposalDetailPage: () => <h1>Platform RICE detail route</h1>,
+}));
+
 describe("AppRoutes resource IA", () => {
   it.each([
     ["/acme/resources", "Resources list"],
@@ -69,5 +92,25 @@ describe("AppRoutes resource IA", () => {
     );
 
     expect(await screen.findByRole("heading")).toHaveTextContent("Overview fallback");
+  });
+
+  it.each([
+    ["/acme/adoption", "Organization adoption route"],
+    ["/acme/adoption/dora?month=2026-12", "Organization DORA route"],
+    ["/platform/adoption", "Platform adoption route"],
+    ["/platform/adoption/dora?month=2026-12", "Platform DORA route"],
+    ["/acme/rice-proposals", "Organization RICE list route"],
+    ["/acme/rice-proposals/new", "Organization RICE create route"],
+    ["/acme/rice-proposals/028f2b6e-42f4-8abc-9def-1234567890ab", "Organization RICE detail route"],
+    ["/platform/rice-proposals", "Platform RICE list route"],
+    ["/platform/rice-proposals/new", "Platform RICE create route"],
+    ["/platform/rice-proposals/038f2b6e-42f4-8abc-9def-1234567890ab", "Platform RICE detail route"],
+  ])("maps analytics route %s", async (path, expected) => {
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole("heading")).toHaveTextContent(expected);
   });
 });

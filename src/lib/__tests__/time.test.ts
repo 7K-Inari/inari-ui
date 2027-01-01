@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatCountdown, formatRelative } from "@/lib/time";
+import { formatCountdown, formatRelative, formatUtcTimestamp, isValidDoraMonth, latestCompletedDoraMonth } from "@/lib/time";
 
 const NOW = new Date("2026-08-14T12:00:00Z").getTime();
 
@@ -30,5 +30,28 @@ describe("formatCountdown", () => {
   it("formats remaining time as m:ss", () => {
     expect(formatCountdown(new Date(NOW + 14 * 60_000 + 7_000).toISOString(), NOW)).toBe("14:07");
     expect(formatCountdown(new Date(NOW + 61_000).toISOString(), NOW)).toBe("1:01");
+  });
+});
+
+describe("UTC analytics time helpers", () => {
+  it("renders exact normalized UTC timestamps and never invents unavailable values", () => {
+    expect(formatUtcTimestamp("2027-01-01T02:00:00+02:00")).toBe("2027-01-01T00:00:00.000Z");
+    expect(formatUtcTimestamp(null)).toBe("Not available");
+    expect(formatUtcTimestamp("not-a-time")).toBe("Not available");
+  });
+
+  it("accepts only real YYYY-MM months", () => {
+    expect(isValidDoraMonth("2027-01")).toBe(true);
+    expect(isValidDoraMonth("2024-02")).toBe(true);
+    expect(isValidDoraMonth("2027-00")).toBe(false);
+    expect(isValidDoraMonth("2027-13")).toBe(false);
+    expect(isValidDoraMonth("2027-1")).toBe(false);
+    expect(isValidDoraMonth("2027-01-01")).toBe(false);
+  });
+
+  it("defaults DORA to the latest completed UTC month across year boundaries", () => {
+    expect(latestCompletedDoraMonth(new Date("2027-01-01T00:00:00Z"))).toBe("2026-12");
+    expect(latestCompletedDoraMonth(new Date("2027-01-15T23:00:00Z"))).toBe("2026-12");
+    expect(latestCompletedDoraMonth(new Date("2027-03-01T00:00:00Z"))).toBe("2027-02");
   });
 });

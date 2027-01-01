@@ -42,6 +42,30 @@ describe("me api", () => {
     });
   });
 
+  it("parses the analytics capabilities and ignores malformed values", async () => {
+    stubPermissions({
+      canCreateOrganizations: false,
+      tenants: {
+        acme: {
+          canViewAdoption: true,
+          canDraftRice: false,
+          canManageRice: true,
+        },
+        globex: {
+          canViewAdoption: "yes",
+          canDraftRice: true,
+        },
+      },
+    });
+    await expect(fetchMyPermissions("tok")).resolves.toEqual({
+      canCreateOrganizations: false,
+      tenants: {
+        acme: { canViewAdoption: true, canDraftRice: false, canManageRice: true },
+        globex: { canDraftRice: true },
+      },
+    });
+  });
+
   it("omits absent projections instead of treating them as denial", async () => {
     stubPermissions({ canCreateOrganizations: false });
     const perms = await fetchMyPermissions("tok");

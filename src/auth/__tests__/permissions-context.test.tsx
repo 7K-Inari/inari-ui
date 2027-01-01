@@ -208,4 +208,44 @@ describe("PermissionsProvider", () => {
       );
     });
   });
+
+  describe("resolution lifecycle", () => {
+    function ResolutionProbe() {
+      const { resolution, retryPermissions } = usePermissions();
+      return (
+        <>
+          <span data-testid="resolution">{resolution}</span>
+          <button type="button" onClick={retryPermissions}>Retry permissions</button>
+        </>
+      );
+    }
+
+    it("starts loading and resolves ready without treating loading as denial", async () => {
+      mockServer.use(http.get("*/api/v1/me/permissions", () =>
+        HttpResponse.json({ canCreateOrganizations: true }),
+      ));
+      render(
+        <PermissionsProvider><ResolutionProbe /></PermissionsProvider>,
+      );
+      expect(screen.getByTestId("resolution")).toHaveTextContent("loading");
+      await waitFor(() => expect(screen.getByTestId("resolution")).toHaveTextContent("ready"));
+    });
+
+    it("distinguishes unavailable hints and retries them explicitly", async () => {
+      let available = false;
+      mockServer.use(http.get("*/api/v1/me/permissions", () => {
+        if (!available) {
+          return HttpResponse.json({ detail: "permission service unavailable" }, { status: 503 });
+        }
+        return HttpResponse.json({ canCreateOrganizations: true });
+      }));
+      render(
+        <PermissionsProvider><ResolutionProbe /></PermissionsProvider>,
+      );
+      await waitFor(() => expect(screen.getByTestId("resolution")).toHaveTextContent("unavailable"));
+      available = true;
+      screen.getByRole("button", { name: "Retry permissions" }).click();
+      await waitFor(() => expect(screen.getByTestId("resolution")).toHaveTextContent("ready"));
+    });
+  });
 });

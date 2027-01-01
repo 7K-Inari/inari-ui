@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   logout: vi.fn(),
   updateToken: vi.fn().mockResolvedValue(true),
   init: vi.fn(),
+  recordAuthenticationLogins: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock("keycloak-js", () => ({
@@ -20,6 +21,10 @@ vi.mock("keycloak-js", () => ({
       updateToken: mocks.updateToken,
     };
   }),
+}));
+
+vi.mock("@/auth/login-events", () => ({
+  recordAuthenticationLogins: mocks.recordAuthenticationLogins,
 }));
 
 async function renderGuarded() {
@@ -40,6 +45,7 @@ describe("AuthProvider", () => {
     sessionStorage.clear();
     mocks.login.mockClear();
     mocks.init.mockReset();
+    mocks.recordAuthenticationLogins.mockClear();
   });
 
   it("renders children once authenticated", async () => {
@@ -73,6 +79,27 @@ describe("AuthProvider", () => {
         scope: "openid organization:globex",
       }),
     );
+  });
+
+  it("records the fixed login event after fresh authentication", async () => {
+    mocks.init.mockResolvedValue(true);
+    await renderGuarded();
+    expect(await screen.findByText("secret")).toBeInTheDocument();
+    await waitFor(() => expect(mocks.recordAuthenticationLogins).toHaveBeenCalledOnce());
+  });
+
+  it("never records a login from the token refresh callback", async () => {
+    mocks.init.mockResolvedValue(true);
+    await renderGuarded();
+    await waitFor(() => expect(mocks.recordAuthenticationLogins).toHaveBeenCalledOnce());
+    mocks.recordAuthenticationLogins.mockClear();
+
+    const { keycloak } = await import("@/auth/keycloak");
+    keycloak.token = "refreshed-token";
+    keycloak.tokenParsed = { sid: "session", auth_time: 123 };
+    keycloak.onAuthRefreshSuccess?.();
+
+    expect(mocks.recordAuthenticationLogins).not.toHaveBeenCalled();
   });
 
   it("shows the error state when the interactive fallback was already attempted", async () => {

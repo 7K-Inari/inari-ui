@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { handleAuthInitFailure, initKeycloak, keycloak, stopTokenRefresh } from "@/auth/keycloak";
+import { recordAuthenticationLogins } from "@/auth/login-events";
 import { clearExtensionSessions } from "@/ext/sso-session";
 
 export interface AuthState {
@@ -53,6 +54,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setParsedToken(
           keycloak.tokenParsed as Record<string, unknown> | undefined,
         );
+        if (auth) {
+          // This is the only browser login producer entry point. The refresh
+          // callback below updates credentials without creating activity.
+          void recordAuthenticationLogins(
+            keycloak.token,
+            keycloak.tokenParsed as Record<string, unknown> | undefined,
+          );
+        }
       })
       .catch((err: unknown) => {
         if (cancelled) return;
