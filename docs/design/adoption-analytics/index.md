@@ -168,7 +168,7 @@ An exploratory light-theme axe run was **NOT_PASSED**. It found existing DS-leve
 - `npm run build` — **PASS**; production Vite build completed.
 - `npm run typecheck` and `npm run lint -- --quiet` — **PASS** on the complete change set.
 - Full `npm run test:ui` — **PASS: 430 passed, 62 intentionally project-skipped, 0 failed** on desktop/rail/mobile after the scoped baseline updates.
-- Initial draft CI run [53103517346](https://github.com/7K-Inari/inari-ui/actions/runs/53103517346): `contract` and `verify` PASS; `ui-tests` FAILED on four additional nav-affected baselines (templates scaffold, all-tenants, settings exemptions, overview). The downloaded CI images were visually reviewed, copied to those four baselines, and all four targeted scenarios then passed locally. Final CI after this remediation remains pending and must be recorded on the resulting head.
+- Initial draft CI run [53103517346](https://github.com/7K-Inari/inari-ui/actions/runs/53103517346): `contract` and `verify` PASS; `ui-tests` FAILED on four additional nav-affected baselines (templates scaffold, all-tenants, settings exemptions, overview). The downloaded CI images were visually reviewed, copied to those four baselines, and all four targeted scenarios then passed locally. Remediation CI run [53105040033](https://github.com/7K-Inari/inari-ui/actions/runs/53105040033) at `f9ae2bf` is **PASS**: `contract` 13s, `verify` 2m4s, and `ui-tests` 10m35s. Any subsequent ledger-only head is evaluated by the current PR checks and linked in the task handoff.
 
 ### Not run / not claimed
 
