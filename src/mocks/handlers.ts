@@ -190,6 +190,21 @@ import type {
   CreateSecretStoreInput,
   UpdateSecretStoreInput,
 } from "@/api/secret-stores";
+import {
+  freshAdoption,
+  instanceAdoption,
+  organizationAdoption,
+  unknownDora,
+} from "@/mocks/fixtures/adoption";
+import {
+  appendRiceRevision,
+  reachSnapshot,
+  riceProposal,
+  seedRiceRecord,
+  type RiceMockRecord,
+  type RiceProposalFixture,
+  type RiceRevisionFixture,
+} from "@/mocks/fixtures/rice";
 
 type CreatePackInputBody = components["schemas"]["CreatePackInputBody"];
 type AssignPackInputBody = components["schemas"]["AssignPackInputBody"];
@@ -518,6 +533,229 @@ function mockUpdateConfigInput(value: unknown): value is UpdateConfigInputBody {
   );
 }
 
+const riceRecords = new Map<string, RiceMockRecord>();
+
+function riceRecordKey(platform: boolean, tenant: string, id: string): string {
+  return platform ? `instance:${id}` : `organization:${tenant}:${id}`;
+}
+
+function seedRiceMocks(): void {
+  riceRecords.clear();
+  const organization = seedRiceRecord(riceProposal());
+  riceRecords.set(riceRecordKey(false, "acme", organization.proposal.id), organization);
+  const instance = seedRiceRecord(riceProposal({ platform: true }));
+  riceRecords.set(riceRecordKey(true, "", instance.proposal.id), instance);
+}
+seedRiceMocks();
+
+function findRiceRecord(platform: boolean, tenant: string, id: string): RiceMockRecord | undefined {
+  if (!platform) return riceRecords.get(riceRecordKey(false, tenant, id));
+  return [...riceRecords.values()].find((record) => record.proposal.id === id);
+}
+
+function mockReach(
+  ownerScope: string,
+  orgId: string | undefined,
+  population: string,
+  window: string,
+): components["schemas"]["ReachSnapshot"] {
+  const hours = window === "30d" ? 720 : window === "7d" ? 168 : 24;
+  const endDate = new Date(Math.floor(Date.now() / 300_000) * 300_000);
+  const snapshot = reachSnapshot(population, window);
+  return {
+    ...snapshot,
+    ownerScope,
+    orgId,
+    windowStart: new Date(endDate.getTime() - hours * 3_600_000).toISOString(),
+    windowEnd: endDate.toISOString(),
+    aggregateAsOf: endDate.toISOString(),
+    evaluatedAt: new Date().toISOString(),
+    sourceQueryVersion: `reach.${ownerScope === "instance" ? "instance" : "org"}.${population}.v1`,
+  };
+}
+
+function riceMutation(
+  record: RiceMockRecord | undefined,
+  expectedRevision: number,
+  changeKind: string,
+  mutate: (head: RiceRevisionFixture) => void,
+): Response {
+  if (!record) return humaError(404, "RICE proposal not found");
+  if (record.proposal.status === "finalized") {
+    return humaError(409, "finalized RICE proposals are immutable");
+  }
+  if (record.proposal.currentRevision !== expectedRevision) {
+    return humaError(409, `rice: revision conflict; current revision is ${record.proposal.currentRevision}`);
+  }
+  return HttpResponse.json(appendRiceRevision(record, changeKind, mutate));
+}
+
+function riceHandlersFor(platform: boolean) {
+  const collection = platform ? "*/api/v1/platform/rice-proposals" : `${BASE}/rice-proposals`;
+  const readRecord = (params: Record<string, string | readonly string[] | undefined>) =>
+    findRiceRecord(platform, params.org as string, params.id as string);
+  return [
+    http.get(collection, ({ params, request }) => {
+      const url = new URL(request.url);
+      const status = url.searchParams.get("status");
+      const organization = url.searchParams.get("org") ?? "";
+      const cursor = url.searchParams.get("cursor") ?? "";
+      const limit = Number(url.searchParams.get("limit") ?? "25");
+      const tenant = params.org as string;
+      let records = [...riceRecords.entries()]
+        .filter(([key]) => platform || key.startsWith(`organization:${tenant}:`))
+        .map(([, record]) => record.proposal)
+        .filter((proposal) => !status || proposal.status === status)
+        .filter((proposal) => !organization || proposal.orgId === organization)
+        .sort((a, b) => a.id.localeCompare(b.id));
+      if (cursor) {
+        const index = records.findIndex((proposal) => proposal.id === cursor);
+        if (index < 0) return humaError(400, "invalid proposal list query");
+        records = records.slice(index + 1);
+      }
+      const page = records.slice(0, limit);
+      const nextCursor = records.length > page.length ? page.at(-1)?.id : undefined;
+      return HttpResponse.json({ items: page, nextCursor });
+    }),
+    http.post(collection, async ({ params, request }) => {
+      const body = await request.json() as components["schemas"]["CreateProposalBody"];
+      if (!body.title?.trim() || !body.population || !body.window) {
+        return humaError(400, "invalid proposal metadata");
+      }
+      const tenant = params.org as string;
+      const ownerScope = platform ? "instance" : "organization";
+      const orgId = platform ? undefined : riceProposal().orgId;
+      const now = new Date().toISOString();
+      const head: RiceRevisionFixture = {
+        revision: 1,
+        title: body.title,
+        description: body.description ?? "",
+        status: "draft",
+        reach: mockReach(ownerScope, orgId, body.population, body.window),
+        changeKind: "proposal_created",
+        createdAt: now,
+      };
+      const proposal: RiceProposalFixture = {
+        id: crypto.randomUUID(),
+        ownerScope,
+        orgId,
+        title: head.title,
+        description: head.description,
+        status: "draft",
+        currentRevision: 1,
+        createdAt: now,
+        updatedAt: now,
+        head,
+      };
+      const record: RiceMockRecord = { proposal, revisions: [head] };
+      riceRecords.set(riceRecordKey(platform, tenant, proposal.id), record);
+      return HttpResponse.json(proposal, { status: 201 });
+    }),
+    http.get(`${collection}/:id/revisions`, ({ params, request }) => {
+      const record = readRecord(params);
+      if (!record) return humaError(404, "RICE proposal not found");
+      const url = new URL(request.url);
+      const after = Number(url.searchParams.get("after") ?? "0");
+      const limit = Number(url.searchParams.get("limit") ?? "50");
+      const matching = record.revisions.filter((revision) => revision.revision > after);
+      const page = matching.slice(0, limit);
+      const nextCursor = matching.length > page.length ? String(page.at(-1)?.revision) : undefined;
+      return HttpResponse.json({ items: page, nextCursor });
+    }),
+    http.get(`${collection}/:id`, ({ params }) => {
+      const record = readRecord(params);
+      return record ? HttpResponse.json(record.proposal) : humaError(404, "RICE proposal not found");
+    }),
+    http.patch(`${collection}/:id`, async ({ params, request }) => {
+      const body = await request.json() as components["schemas"]["PatchBody"];
+      return riceMutation(readRecord(params), body.expectedRevision, "draft_updated", (head) => {
+        head.title = body.title;
+        head.description = body.description;
+      });
+    }),
+    http.put(`${collection}/:id/reach`, async ({ params, request }) => {
+      const body = await request.json() as components["schemas"]["ReachBody"];
+      return riceMutation(readRecord(params), body.expectedRevision, "reach_refreshed", (head) => {
+        head.reach = mockReach(
+          readRecord(params)!.proposal.ownerScope,
+          readRecord(params)!.proposal.orgId,
+          body.population,
+          body.window,
+        );
+      });
+    }),
+    http.put(`${collection}/:id/scores`, async ({ params, request }) => {
+      const body = await request.json() as components["schemas"]["ScoresBody"];
+      if (
+        ![0.25, 0.5, 1, 2, 3].includes(body.impact) ||
+        !Number.isInteger(body.confidence) || body.confidence < 0 || body.confidence > 100 ||
+        !Number.isFinite(body.effort) || body.effort < 0.01 || body.effort > 1000
+      ) {
+        return humaError(400, "invalid RICE scores");
+      }
+      return riceMutation(readRecord(params), body.expectedRevision, "scores_updated", (head) => {
+        head.impact = body.impact;
+        head.confidence = body.confidence;
+        head.effort = body.effort;
+        head.score = head.reach
+          ? Number((head.reach.value * body.impact * (body.confidence / 100) / body.effort).toFixed(6))
+          : undefined;
+      });
+    }),
+    http.post(`${collection}/:id/finalize`, async ({ params, request }) => {
+      const body = await request.json() as components["schemas"]["FinalizeBody"];
+      const record = readRecord(params);
+      if (record && (
+        !record.proposal.head.reach || record.proposal.head.impact === undefined ||
+        record.proposal.head.confidence === undefined || record.proposal.head.effort === undefined
+      )) {
+        return humaError(422, "Reach and all manual scores are required");
+      }
+      return riceMutation(record, body.expectedRevision, "finalized", (head) => {
+        head.status = "finalized";
+      });
+    }),
+  ];
+}
+
+function adoptionHandlers() {
+  return [
+    http.get(`${BASE}/adoption`, ({ request }) => {
+      const view = freshAdoption();
+      view.meta.window = new URL(request.url).searchParams.get("window") ?? "24h";
+      view.meta.ruleVersion = "adoption-rules-v1";
+      return HttpResponse.json(view);
+    }),
+    http.get(`${BASE}/adoption/dora`, ({ request }) =>
+      HttpResponse.json(unknownDora(new URL(request.url).searchParams.get("month") ?? "2026-12"))),
+    http.post(`${BASE}/adoption/activity-events/login`, async ({ request }) => {
+      const body = await request.json() as Record<string, unknown>;
+      if (
+        body.version !== "v1" || typeof body.eventId !== "string" ||
+        Object.keys(body).some((key) => key !== "version" && key !== "eventId")
+      ) {
+        return humaError(400, "invalid login event");
+      }
+      return HttpResponse.json({ replayed: false });
+    }),
+    http.get("*/api/v1/platform/adoption", ({ request }) => {
+      const view = instanceAdoption();
+      view.meta.window = new URL(request.url).searchParams.get("window") ?? "24h";
+      return HttpResponse.json(view);
+    }),
+    http.get("*/api/v1/platform/adoption/dora", ({ request }) =>
+      HttpResponse.json(unknownDora(new URL(request.url).searchParams.get("month") ?? "2026-12"))),
+    http.get("*/api/v1/platform/adoption/organizations", ({ request }) => {
+      const cursor = new URL(request.url).searchParams.get("cursor");
+      const acme = organizationAdoption("018f2b6e-42f4-8abc-9def-1234567890ab", "acme", "Acme", 4);
+      const globex = organizationAdoption("118f2b6e-42f4-8abc-9def-1234567890ab", "globex", "Globex", 5);
+      return HttpResponse.json(cursor === acme.organization.id
+        ? { items: [globex] }
+        : { items: [acme], nextCursor: acme.organization.id });
+    }),
+  ];
+}
+
 export const handlers = [
   // ---- global permissions (OpenFGA projection, M1.W2) ----
   // M1.W1 Phase A adds the per-tenant capability projection (`tenants`).
@@ -530,6 +768,10 @@ export const handlers = [
       tenants: tenantCapabilitiesProjection(),
     }),
   ),
+
+  ...adoptionHandlers(),
+  ...riceHandlersFor(false),
+  ...riceHandlersFor(true),
 
   // ---- platform admins (M1.W1 RBAC Phase A; proposed routes) ----
   http.get("*/api/v1/platform/admins", () =>

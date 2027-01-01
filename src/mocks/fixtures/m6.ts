@@ -409,6 +409,17 @@ function seedState(): PolicyMockState {
         canManageMembers: true,
         canManageTeams: true,
         canManageRbac: true,
+        canViewAdoption: true,
+        canDraftRice: true,
+        canManageRice: true,
+      },
+      globex: {
+        canManageMembers: true,
+        canManageTeams: true,
+        canManageRbac: true,
+        canViewAdoption: true,
+        canDraftRice: true,
+        canManageRice: true,
       },
     },
   };

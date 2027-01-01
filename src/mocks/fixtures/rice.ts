@@ -88,6 +88,46 @@ export function riceRevision(
   };
 }
 
+export interface RiceMockRecord {
+  proposal: RiceProposalFixture;
+  revisions: RiceRevisionFixture[];
+}
+
+export function seedRiceRecord(proposal: RiceProposalFixture): RiceMockRecord {
+  return {
+    proposal,
+    revisions: Array.from({ length: proposal.currentRevision }, (_, index) => riceRevision(proposal, index + 1)),
+  };
+}
+
+export function appendRiceRevision(
+  record: RiceMockRecord,
+  changeKind: string,
+  mutate: (head: RiceRevisionFixture) => void,
+): RiceProposalFixture {
+  const current = record.proposal;
+  const now = new Date().toISOString();
+  const head: RiceRevisionFixture = {
+    ...current.head,
+    reach: current.head.reach ? { ...current.head.reach } : undefined,
+    revision: current.currentRevision + 1,
+    changeKind,
+    createdAt: now,
+  };
+  mutate(head);
+  record.proposal = {
+    ...current,
+    title: head.title,
+    description: head.description,
+    status: head.status,
+    currentRevision: head.revision,
+    updatedAt: now,
+    head,
+  };
+  record.revisions.push(head);
+  return record.proposal;
+}
+
 export function riceRevisionPage(proposal: RiceProposalFixture, after = 0, limit = 50) {
   const items = Array.from(
     { length: proposal.currentRevision - after },
