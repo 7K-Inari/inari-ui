@@ -37,6 +37,8 @@ vi.mock("@/tenant/current", () => ({
 // paths of its own. client.ts/types.ts are infrastructure, not adapters.
 // When adding a new adapter, add it here so its paths are guarded too.
 const ADAPTERS = [
+  "activity",
+  "adoption",
   "addons",
   "approvals",
   "audit",
