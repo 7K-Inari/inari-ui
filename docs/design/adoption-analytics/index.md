@@ -164,11 +164,19 @@ An exploratory light-theme axe run was **NOT_PASSED**. It found existing DS-leve
 
 ### Final native checks
 
-- `npm test` — **PASS: 136 test files, 1,033 tests**.
+- `npm test -- --maxWorkers=4` on the final remediated tree — **PASS: 137 test files, 1,056 tests**. Bounded workers avoid local one-second Testing Library query timeouts under heavy parallel load; earlier contention-only failures also passed when rerun directly.
 - `npm run build` — **PASS**; production Vite build completed.
 - `npm run typecheck` and `npm run lint -- --quiet` — **PASS** on the complete change set.
 - Full `npm run test:ui` — **PASS: 430 passed, 62 intentionally project-skipped, 0 failed** on desktop/rail/mobile after the scoped baseline updates.
 - Initial draft CI run [53103517346](https://github.com/7K-Inari/inari-ui/actions/runs/53103517346): `contract` and `verify` PASS; `ui-tests` FAILED on four additional nav-affected baselines (templates scaffold, all-tenants, settings exemptions, overview). The downloaded CI images were visually reviewed, copied to those four baselines, and all four targeted scenarios then passed locally. Remediation CI run [53105040033](https://github.com/7K-Inari/inari-ui/actions/runs/53105040033) at `f9ae2bf` is **PASS**: `contract` 13s, `verify` 2m4s, and `ui-tests` 10m35s. Any subsequent ledger-only head is evaluated by the current PR checks and linked in the task handoff.
+
+### Independent secondary-agent Review and adversarial QA
+
+- Initial secondary-agent Review at `fa3376d`: **FAIL**. It identified post-success 403 retention in adoption (`src/pages/adoption/use-adoption-resource.ts:63-70`) and RICE detail (`src/pages/rice/rice-proposal-detail.tsx:242-262`), stale DORA org/month data (`src/pages/adoption/dora-page.tsx:170-172`), create-form tenant leakage (`src/pages/rice/rice-proposal-form.tsx:163-168`), Previous→Next cursor rejection (`src/lib/use-keyset-pagination.ts:30-41`), stale next-cursor controls, cross-form pending mutations, URL/filter divergence, and fixed cross-tenant mock owner IDs (`src/mocks/handlers.ts:625-628`). These line references identify the reviewed defective revision, not the remediated head.
+- First remediation re-review: seven findings resolved, but **FAIL** remained for forbidden conflict-review reads and post-success 404 RICE detail retention. Terminal 403/404 handling now covers both resource and review/mutation errors; 409 conflict review, 422 incomplete finalization, 503 Reach-unavailable behavior, and finalized immutability remain separate.
+- Added hostile regressions for post-success 403/404, forbidden conflict review, delayed org/window/month/same-key responses, malformed revision cursors, rejected-cursor reset, Previous→Next and true repeated cursors, stale cross-filter cursors, create-form tenant isolation, URL-history synchronization, pending create/network failure, shared CAS busy controls, formatter non-finite/tiny-value boundaries, and distinct stable mock tenant ownership/filtering.
+- Final secondary-agent Review on the production remediation: **PASS**, including terminal 403/404 suppression, pending reload/retry isolation, preserved transient/conflict/finalized behavior, and all prior findings. The reviewer independently passed RICE detail 17/17, typecheck, lint, and diff checks. Explicit delayed Retry-after-review-403 assertions and the list timing fix were added afterward without another production change. This is secondary-agent code review, not independent human approval.
+- Final author adversarial QA: **PASS**. Full unit is **137 files / 1,056 tests PASS**; final `npm run test:ui -- tests/ui/adoption.spec.ts` is **48/48 PASS** across desktop/rail/mobile, including axe, overflow, mobile targets, keyboard/focus return, CAS conflicts, and immutable finalized history. Remediation commit and current-head CI are recorded only after execution.
 
 ### Not run / not claimed
 

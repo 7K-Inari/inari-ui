@@ -1,5 +1,6 @@
 import * as React from "react";
 
+import { ApiError } from "@/api/client";
 import {
   getOrganizationAdoption,
   getPlatformAdoption,
@@ -65,6 +66,7 @@ export function useAdoptionResource({
         setState((current) => current.key === requestKey ? {
           ...current,
           data: null,
+          lastGood: error instanceof ApiError && error.status === 403 ? null : current.lastGood,
           loading: false,
           error: error instanceof Error ? error : new Error("Request failed"),
         } : current);

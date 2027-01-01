@@ -168,8 +168,8 @@ function DoraPage({ platform }: { platform: boolean }) {
       </form>
       {monthError && <p id="dora-month-error" role="alert" className="text-sm u-danger">{monthError}</p>}
       {valid && error && <AdoptionErrorNotice error={error} onRetry={refetch} />}
-      {valid && data && !error && <DoraViewContent view={data} />}
-      {valid && !data && loading && <LoadingState label="Loading DORA results…" rows={4} />}
+      {valid && data && !loading && !error && <DoraViewContent view={data} />}
+      {valid && loading && <LoadingState label="Loading DORA results…" rows={4} />}
       {valid && !data && !loading && !error && (
         <EmptyState title="DORA unavailable" body="No response is available; no zero or healthy result is inferred." />
       )}

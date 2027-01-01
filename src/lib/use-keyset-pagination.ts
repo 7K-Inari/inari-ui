@@ -30,13 +30,16 @@ export function useKeysetPagination(resetKey: string): KeysetPagination {
   const nextPage = React.useCallback((nextCursor: string | null | undefined) => {
     if (!nextCursor) return;
     setState((current) => {
-      if (current.history.includes(nextCursor)) {
+      if (current.history[current.page + 1] === nextCursor) {
+        return { ...current, page: current.page + 1, error: null };
+      }
+      const history = current.history.slice(0, current.page + 1);
+      if (history.includes(nextCursor)) {
         return {
           ...current,
           error: "The server returned a repeated pagination cursor. Reset to the first page.",
         };
       }
-      const history = current.history.slice(0, current.page + 1);
       history.push(nextCursor);
       return { ...current, history, page: current.page + 1, error: null };
     });

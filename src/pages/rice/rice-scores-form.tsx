@@ -15,6 +15,7 @@ export function RiceScoresForm({
   proposal,
   canManage,
   pending,
+  busy,
   preserveDraft,
   conflictPending,
   onSave,
@@ -23,6 +24,7 @@ export function RiceScoresForm({
   proposal: RiceProposal;
   canManage: boolean;
   pending: boolean;
+  busy: boolean;
   preserveDraft: boolean;
   conflictPending: boolean;
   onSave: (input: UpdateRiceScoresInput) => void;
@@ -42,7 +44,7 @@ export function RiceScoresForm({
   const confidenceRef = React.useRef<HTMLInputElement>(null);
   const effortRef = React.useRef<HTMLInputElement>(null);
   const finalized = proposal.status === "finalized";
-  const disabled = pending || !canManage || finalized;
+  const disabled = busy || !canManage || finalized;
 
   const edit = (field: "impact" | "confidence" | "effort", value: string) => {
     setDraft({ ...values, revision: proposal.currentRevision, [field]: value });
@@ -124,10 +126,10 @@ export function RiceScoresForm({
             <div className="flex flex-wrap gap-2">
               {canManage && !finalized && (
                 <>
-                  <Button type="submit" variant="secondary" disabled={pending || conflictPending}>
+                  <Button type="submit" variant="secondary" disabled={busy || conflictPending}>
                     {pending ? "Saving…" : "Save scores"}
                   </Button>
-                  <Button type="button" variant="accent" disabled={pending || conflictPending} onClick={onFinalize}>
+                  <Button type="button" variant="accent" disabled={busy || conflictPending} onClick={onFinalize}>
                     Finalize proposal
                   </Button>
                 </>

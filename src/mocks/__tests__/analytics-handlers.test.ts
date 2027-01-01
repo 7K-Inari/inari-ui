@@ -8,6 +8,7 @@ import {
   finalizeOrganizationRiceProposal,
   getOrganizationRiceProposal,
   listOrganizationRiceRevisions,
+  listPlatformRiceProposals,
   patchOrganizationRiceProposal,
   updateOrganizationRiceScores,
 } from "@/api/rice";
@@ -26,6 +27,22 @@ describe("default analytics MSW contract", () => {
       reason: "no_reviewed_result",
     });
     await expect(recordAdoptionLogin("tok", "acme", "018f2b6e-42f4-8abc-9def-1234567890ab")).resolves.toBe(false);
+  });
+
+  it("keeps created mock owner IDs stable per tenant and exact for platform filtering", async () => {
+    const input = { title: "Owner scoped mock", description: "", population: "active_users", window: "24h" } as const;
+    const acme = await createOrganizationRiceProposal("tok", "acme", input);
+    const globex = await createOrganizationRiceProposal("tok", "globex", input);
+    const globexAgain = await createOrganizationRiceProposal("tok", "globex", { ...input, title: "Second Globex mock" });
+    expect(acme.orgId).toBe("018f2b6e-42f4-8abc-9def-1234567890ab");
+    expect(globex.orgId).toBeDefined();
+    expect(globex.orgId).not.toBe(acme.orgId);
+    expect(globexAgain.orgId).toBe(globex.orgId);
+    expect(globex.head.reach?.orgId).toBe(globex.orgId);
+
+    const filtered = await listPlatformRiceProposals("tok", { org: globex.orgId });
+    expect(filtered.items.map((proposal) => proposal.id)).toEqual(expect.arrayContaining([globex.id, globexAgain.id]));
+    expect(filtered.items.map((proposal) => proposal.id)).not.toContain(acme.id);
   });
 
   it("enforces RICE CAS, incomplete/finalized errors, and immutable revision history", async () => {

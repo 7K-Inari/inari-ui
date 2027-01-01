@@ -164,7 +164,7 @@ export function OrganizationRiceProposalCreatePage() {
   const { tenant } = useTenant();
   return (
     <RequireAnalytics tenant={tenant} capability="draft">
-      <RiceProposalForm tenant={tenant} />
+      <RiceProposalForm key={`organization:${tenant}`} tenant={tenant} />
     </RequireAnalytics>
   );
 }

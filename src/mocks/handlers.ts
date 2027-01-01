@@ -534,6 +534,15 @@ function mockUpdateConfigInput(value: unknown): value is UpdateConfigInputBody {
 }
 
 const riceRecords = new Map<string, RiceMockRecord>();
+const riceOrganizationIds = new Map<string, string>([["acme", riceProposal().orgId!]]);
+
+function riceOrganizationId(tenant: string): string {
+  const existing = riceOrganizationIds.get(tenant);
+  if (existing) return existing;
+  const id = crypto.randomUUID();
+  riceOrganizationIds.set(tenant, id);
+  return id;
+}
 
 function riceRecordKey(platform: boolean, tenant: string, id: string): string {
   return platform ? `instance:${id}` : `organization:${tenant}:${id}`;
@@ -624,7 +633,7 @@ function riceHandlersFor(platform: boolean) {
       }
       const tenant = params.org as string;
       const ownerScope = platform ? "instance" : "organization";
-      const orgId = platform ? undefined : riceProposal().orgId;
+      const orgId = platform ? undefined : riceOrganizationId(tenant);
       const now = new Date().toISOString();
       const head: RiceRevisionFixture = {
         revision: 1,

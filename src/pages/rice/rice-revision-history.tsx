@@ -103,7 +103,10 @@ export function RiceRevisionHistory({
       <div className="space-y-4">
         {items.map((revision) => <RevisionCard key={revision.revision} revision={revision} />)}
       </div>
-      <KeysetPaginationControls pagination={pagination} nextCursor={data?.nextCursor ?? null} />
+      <KeysetPaginationControls
+        pagination={pagination}
+        nextCursor={!loading && !error && validCursor && !pagination.error ? data?.nextCursor ?? null : null}
+      />
     </section>
   );
 }

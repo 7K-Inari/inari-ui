@@ -34,10 +34,15 @@ import { classifyRiceError, formatRiceScore, validateRiceMetadata, type RiceFiel
 
 type MutationName = "metadata" | "reach" | "scores" | "finalize" | "review";
 
+function terminalProposalError(cause: unknown): ApiError | null {
+  return cause instanceof ApiError && (cause.status === 403 || cause.status === 404) ? cause : null;
+}
+
 function MetadataForm({
   proposal,
   canDraft,
   pending,
+  busy,
   preserveDraft,
   conflictPending,
   onSave,
@@ -45,6 +50,7 @@ function MetadataForm({
   proposal: RiceProposal;
   canDraft: boolean;
   pending: boolean;
+  busy: boolean;
   preserveDraft: boolean;
   conflictPending: boolean;
   onSave: (input: PatchRiceProposalInput) => void;
@@ -64,7 +70,7 @@ function MetadataForm({
   const titleRef = React.useRef<HTMLInputElement>(null);
   const descriptionRef = React.useRef<HTMLTextAreaElement>(null);
   const finalized = proposal.status === "finalized";
-  const disabled = pending || !canDraft || finalized;
+  const disabled = busy || !canDraft || finalized;
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -125,7 +131,7 @@ function MetadataForm({
             </div>
             {errors.description && <p id="proposal-description-error" role="alert" className="text-sm u-danger">{errors.description}</p>}
             {canDraft && !finalized && (
-              <Button type="submit" variant="secondary" disabled={pending || conflictPending}>
+              <Button type="submit" variant="secondary" disabled={busy || conflictPending}>
                 {pending ? "Saving…" : "Save metadata"}
               </Button>
             )}
@@ -153,7 +159,6 @@ function ProposalDetail({ id, platform }: { id: string; platform: boolean }) {
     [tenant, id, platform],
   );
   const [current, setCurrent] = React.useState<RiceProposal | null>(null);
-  const proposal = current ?? data;
   const [pendingAction, setPendingAction] = React.useState<MutationName | null>(null);
   const pendingRef = React.useRef(false);
   const [mutationError, setMutationError] = React.useState<unknown>(null);
@@ -162,6 +167,8 @@ function ProposalDetail({ id, platform }: { id: string; platform: boolean }) {
   const [latestReview, setLatestReview] = React.useState<RiceProposal | null>(null);
   const [finalizedConflict, setFinalizedConflict] = React.useState(false);
   const [confirm, confirmDialog] = useConfirm();
+  const terminalError = terminalProposalError(error) ?? terminalProposalError(mutationError);
+  const proposal = terminalError ? null : current ?? (loading ? null : data);
 
   const runMutation = async (name: MutationName, mutate: () => Promise<RiceProposal>) => {
     if (pendingRef.current || !proposal) return;
@@ -241,19 +248,20 @@ function ProposalDetail({ id, platform }: { id: string; platform: boolean }) {
 
   if (!proposal) {
     if (loading) return <LoadingState label="Loading RICE proposal…" rows={5} />;
-    if (error instanceof ApiError && error.status === 404) {
+    if (terminalError?.status === 404) {
       return (
         <EmptyState
           title="RICE proposal not found"
-          body={error.message}
+          body={terminalError.message}
           action={<Link to={platform ? "/platform/rice-proposals" : tenantLink(tenant, "rice-proposals")} className="btn btn-secondary">Back to RICE proposals</Link>}
         />
       );
     }
-    if (error) {
+    const failure = terminalError ?? error;
+    if (failure) {
       return (
-        <Alert variant={error instanceof ApiError && error.status === 403 ? "warning" : "danger"} role="alert">
-          Failed to load RICE proposal: {error.message}
+        <Alert variant={failure instanceof ApiError && failure.status === 403 ? "warning" : "danger"} role="alert">
+          Failed to load RICE proposal: {failure.message}
           <Button variant="secondary" size="sm" onClick={reload}>Retry</Button>
         </Alert>
       );
@@ -339,6 +347,7 @@ function ProposalDetail({ id, platform }: { id: string; platform: boolean }) {
         proposal={proposal}
         canDraft={canDraft && !finalizedConflict}
         pending={pendingAction === "metadata"}
+        busy={pendingAction !== null}
         preserveDraft={conflict !== null}
         conflictPending={conflictPending}
         onSave={(input) => void runMutation("metadata", () => platform
@@ -351,6 +360,7 @@ function ProposalDetail({ id, platform }: { id: string; platform: boolean }) {
         platform={platform}
         canDraft={canDraft && !finalizedConflict}
         pending={pendingAction === "reach"}
+        busy={pendingAction !== null}
         preserveDraft={conflict !== null}
         conflictPending={conflictPending}
         onRefresh={(input) => void runMutation("reach", () => platform
@@ -361,6 +371,7 @@ function ProposalDetail({ id, platform }: { id: string; platform: boolean }) {
         proposal={proposal}
         canManage={canManage && !finalizedConflict}
         pending={pendingAction === "scores" || pendingAction === "finalize"}
+        busy={pendingAction !== null}
         preserveDraft={conflict !== null}
         conflictPending={conflictPending}
         onSave={(input) => void runMutation("scores", () => platform

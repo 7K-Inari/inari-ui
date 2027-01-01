@@ -31,6 +31,14 @@ describe("useKeysetPagination", () => {
     expect(result.current).toMatchObject({ cursor: undefined, page: 0, error: null });
   });
 
+  it("allows Previous then Next over the existing forward cursor", () => {
+    const { result } = renderHook(() => useKeysetPagination("acme:24h"));
+    act(() => result.current.nextPage("page-2"));
+    act(() => result.current.previousPage());
+    act(() => result.current.nextPage("page-2"));
+    expect(result.current).toMatchObject({ cursor: "page-2", page: 1, error: null });
+  });
+
   it("rejects a repeated cursor instead of looping forever", () => {
     const { result } = renderHook(() => useKeysetPagination("acme:24h"));
     act(() => result.current.nextPage("same-cursor"));

@@ -2,19 +2,23 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { riceProposal } from "@/mocks/fixtures/rice";
 import { OrganizationRiceProposalCreatePage, PlatformRiceProposalCreatePage } from "@/pages/rice/rice-proposal-form";
 import { mockServer } from "@/mocks/server";
 
-vi.mock("@/tenant/tenant-context", () => ({ useTenant: () => ({ tenant: "acme" }) }));
+let tenant = "acme";
+vi.mock("@/tenant/tenant-context", () => ({ useTenant: () => ({ tenant }) }));
 vi.mock("@/auth/auth-context", () => ({ useAuth: () => ({ token: "token" }) }));
 vi.mock("@/auth/permissions-context", () => ({
   usePermissions: () => ({
     canCreateOrganizations: true,
     resolution: "ready",
-    tenants: { acme: { canViewAdoption: true, canDraftRice: true, canManageRice: false } },
+    tenants: {
+      acme: { canViewAdoption: true, canDraftRice: true, canManageRice: false },
+      globex: { canViewAdoption: true, canDraftRice: true, canManageRice: false },
+    },
     retryPermissions: vi.fn(),
   }),
 }));
@@ -22,6 +26,7 @@ vi.mock("@/auth/permissions-context", () => ({
 beforeAll(() => mockServer.listen({ onUnhandledFrame: "error" }));
 afterEach(() => mockServer.resetHandlers());
 afterAll(() => mockServer.close());
+beforeEach(() => { tenant = "acme"; });
 
 function renderOrganization() {
   return render(
@@ -103,6 +108,31 @@ describe("RICE proposal creation", () => {
     expect(calls).toBe(1);
     resolveRequest(HttpResponse.json(riceProposal(), { status: 201 }));
     await screen.findByRole("heading", { name: "Created proposal detail" });
+  });
+
+  it("preserves the form when the network fails before a response", async () => {
+    mockServer.use(http.post("*/api/v1/tenants/acme/rice-proposals", () => HttpResponse.error()));
+    const user = await fillValidForm();
+    await user.click(screen.getByRole("button", { name: "Create proposal" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Network error: control plane unreachable");
+    expect(screen.getByLabelText("Title")).toHaveValue("Reduce deployment lead time");
+    expect(screen.queryByRole("heading", { name: "Created proposal detail" })).not.toBeInTheDocument();
+  });
+
+  it("does not carry unsaved creation data into another organization", async () => {
+    const view = render(<MemoryRouter><OrganizationRiceProposalCreatePage /></MemoryRouter>);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Title"), "Acme-only draft");
+    await user.type(screen.getByLabelText("Description"), "Must not cross owner scope");
+    await user.selectOptions(screen.getByLabelText("Reach population"), "active_organizations");
+    await user.selectOptions(screen.getByLabelText("Reach window"), "30d");
+
+    tenant = "globex";
+    view.rerender(<MemoryRouter><OrganizationRiceProposalCreatePage /></MemoryRouter>);
+    expect(screen.getByLabelText("Title")).toHaveValue("");
+    expect(screen.getByLabelText("Description")).toHaveValue("");
+    expect(screen.getByLabelText("Reach population")).toHaveValue("active_users");
+    expect(screen.getByLabelText("Reach window")).toHaveValue("24h");
   });
 
   it("uses the platform collection for a new instance proposal", async () => {

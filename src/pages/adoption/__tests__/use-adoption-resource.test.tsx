@@ -57,6 +57,16 @@ describe("useAdoptionResource", () => {
     expect(result.current.lastGood?.activeUsers.value).toBe(12);
   });
 
+  it("drops current and historical data when a refresh becomes forbidden", async () => {
+    mocks.organization.mockResolvedValueOnce(freshAdoption()).mockRejectedValueOnce(new ApiError(403, "analytics.read denied"));
+    const { result } = renderHook(() => useAdoptionResource({ scope: "organization", tenant: "acme", window: "24h" }));
+    await waitFor(() => expect(result.current.lastGood).not.toBeNull());
+    act(() => result.current.refetch());
+    await waitFor(() => expect(result.current.error?.message).toBe("analytics.read denied"));
+    expect(result.current.data).toBeNull();
+    expect(result.current.lastGood).toBeNull();
+  });
+
   it("drops last-good data immediately on org, window, or token identity changes", async () => {
     mocks.organization.mockResolvedValue(freshAdoption());
     const { result, rerender } = renderHook(
@@ -91,5 +101,35 @@ describe("useAdoptionResource", () => {
     await waitFor(() => expect(result.current.data?.activeUsers.value).toBe(4));
     await act(async () => { resolveAcme(freshAdoption()); });
     expect(result.current.data?.activeUsers.value).toBe(4);
+  });
+
+  it("ignores a delayed response from the previous window", async () => {
+    const resolvers = new Map<string, (value: ReturnType<typeof freshAdoption>) => void>();
+    mocks.organization.mockImplementation((_token: string, _tenant: string, window: string) => new Promise((resolve) => {
+      resolvers.set(window, resolve);
+    }));
+    const { result, rerender } = renderHook(
+      (input: { window: "24h" | "30d" }) => useAdoptionResource({ scope: "organization", tenant: "acme", ...input }),
+      { initialProps: { window: "24h" } },
+    );
+    rerender({ window: "30d" });
+    await act(async () => { resolvers.get("30d")?.(smallCohortAdoption(4)); });
+    await waitFor(() => expect(result.current.data?.activeUsers.value).toBe(4));
+    await act(async () => { resolvers.get("24h")?.(freshAdoption()); });
+    expect(result.current.data?.activeUsers.value).toBe(4);
+  });
+
+  it("ignores a delayed pre-refresh response for the same request key", async () => {
+    const resolvers: Array<(value: ReturnType<typeof freshAdoption>) => void> = [];
+    mocks.organization.mockImplementation(() => new Promise((resolve) => { resolvers.push(resolve); }));
+    const { result } = renderHook(() => useAdoptionResource({ scope: "organization", tenant: "acme", window: "24h" }));
+    await waitFor(() => expect(resolvers).toHaveLength(1));
+    act(() => result.current.refetch());
+    await waitFor(() => expect(resolvers).toHaveLength(2));
+    await act(async () => { resolvers[1](smallCohortAdoption(4)); });
+    await waitFor(() => expect(result.current.data?.activeUsers.value).toBe(4));
+    await act(async () => { resolvers[0](freshAdoption()); });
+    expect(result.current.data?.activeUsers.value).toBe(4);
+    expect(result.current.lastGood?.activeUsers.value).toBe(4);
   });
 });

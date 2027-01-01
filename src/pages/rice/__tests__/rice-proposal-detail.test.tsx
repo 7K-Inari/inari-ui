@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -107,6 +107,43 @@ describe("RICE proposal detail", () => {
     });
     expect(await screen.findByRole("heading", { name: "Updated proposal" })).toBeInTheDocument();
     expect(screen.getByText("Proposal updated; revision 5 recorded.")).toBeInTheDocument();
+  });
+
+  it("disables every mutation form while a CAS request is pending", async () => {
+    let releasePatch!: () => void;
+    const patchPending = new Promise<void>((resolve) => { releasePatch = resolve; });
+    let patchCalls = 0;
+    let scoreCalls = 0;
+    const proposal = riceProposal();
+    installRead(() => proposal);
+    mockServer.use(
+      http.patch("*/api/v1/tenants/acme/rice-proposals/:id", async () => {
+        patchCalls += 1;
+        await patchPending;
+        return HttpResponse.json(riceProposal({ revision: 5 }));
+      }),
+      http.put("*/api/v1/tenants/acme/rice-proposals/:id/scores", () => {
+        scoreCalls += 1;
+        return HttpResponse.json(riceProposal({ revision: 5 }));
+      }),
+    );
+    const user = userEvent.setup();
+    renderOrganization(proposal.id);
+    await user.click(await screen.findByRole("button", { name: "Save metadata" }));
+    await waitFor(() => expect(patchCalls).toBe(1));
+
+    expect(screen.getByRole("button", { name: "Saving…" })).toBeDisabled();
+    expect(screen.getByLabelText("Reach population")).toBeDisabled();
+    expect(screen.getByLabelText("Confidence")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Save scores" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Finalize proposal" })).toBeDisabled();
+    expect(scoreCalls).toBe(0);
+
+    await act(async () => { releasePatch(); });
+    expect(await screen.findByText("Proposal updated; revision 5 recorded.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save scores" })).toBeEnabled();
+    expect(patchCalls).toBe(1);
+    expect(scoreCalls).toBe(0);
   });
 
   it("preserves local edits during conflict review and never retries blindly", async () => {
@@ -250,6 +287,140 @@ describe("RICE proposal detail", () => {
     expect(after).toContain("50");
     await user.click(screen.getByRole("button", { name: "Previous" }));
     expect(await screen.findByTestId("revision-1")).toBeInTheDocument();
+  });
+
+  it("rejects a malformed revision cursor without requesting NaN and resets cleanly", async () => {
+    const proposal = riceProposal();
+    const after: Array<string | null> = [];
+    mockServer.use(
+      http.get("*/api/v1/tenants/acme/rice-proposals/:id", () => HttpResponse.json(proposal)),
+      http.get("*/api/v1/tenants/acme/rice-proposals/:id/revisions", ({ request }) => {
+        const value = new URL(request.url).searchParams.get("after");
+        after.push(value);
+        return HttpResponse.json({
+          ...riceRevisionPage(proposal, 0, 50),
+          nextCursor: after.length === 1 ? "not-a-number" : null,
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    renderOrganization(proposal.id);
+    expect(await screen.findByTestId("revision-1")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Invalid revision cursor");
+    expect(after).toEqual([null]);
+    expect(screen.queryByTestId("revision-1")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Reset to first page" }));
+    expect(await screen.findByTestId("revision-1")).toBeInTheDocument();
+    expect(after).toEqual([null, null]);
+  });
+
+  it("withholds the previous proposal while an explicit reload is pending", async () => {
+    const proposal = riceProposal();
+    let releaseReload!: () => void;
+    const reloadPending = new Promise<void>((resolve) => { releaseReload = resolve; });
+    let reads = 0;
+    mockServer.use(
+      http.get("*/api/v1/tenants/acme/rice-proposals/:id", async () => {
+        reads += 1;
+        if (reads > 1) await reloadPending;
+        return HttpResponse.json(proposal);
+      }),
+      http.get("*/api/v1/tenants/acme/rice-proposals/:id/revisions", () =>
+        HttpResponse.json(riceRevisionPage(proposal, 0, 50))),
+    );
+    const user = userEvent.setup();
+    renderOrganization(proposal.id);
+    expect(await screen.findByRole("heading", { name: proposal.title })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Reload proposal" }));
+    await waitFor(() => expect(reads).toBe(2));
+    expect(screen.queryByRole("heading", { name: proposal.title })).not.toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Loading RICE proposal…" })).toBeInTheDocument();
+    await act(async () => { releaseReload(); });
+    expect(await screen.findByRole("heading", { name: proposal.title })).toBeInTheDocument();
+  });
+
+  it("removes protected proposal data and controls when a reload becomes forbidden", async () => {
+    const proposal = riceProposal();
+    let denied = false;
+    installRead(() => proposal);
+    mockServer.use(http.get("*/api/v1/tenants/acme/rice-proposals/:id", () => denied
+      ? HttpResponse.json({ detail: "analytics.read denied" }, { status: 403 })
+      : HttpResponse.json(proposal)));
+    const user = userEvent.setup();
+    renderOrganization(proposal.id);
+    expect(await screen.findByRole("heading", { name: proposal.title })).toBeInTheDocument();
+    denied = true;
+    await user.click(screen.getByRole("button", { name: "Reload proposal" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Failed to load RICE proposal: analytics.read denied");
+    expect(screen.queryByRole("heading", { name: proposal.title })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Proposal title")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Immutable revision history")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save metadata" })).not.toBeInTheDocument();
+  });
+
+  it("removes protected data when conflict review becomes forbidden", async () => {
+    let serverProposal = riceProposal();
+    let denyReview = false;
+    let holdRetry = false;
+    let retryReads = 0;
+    let releaseRetry!: () => void;
+    const retryPending = new Promise<void>((resolve) => { releaseRetry = resolve; });
+    installRead(() => serverProposal);
+    mockServer.use(
+      http.get("*/api/v1/tenants/acme/rice-proposals/:id", async () => {
+        if (denyReview) return HttpResponse.json({ detail: "analytics.read denied" }, { status: 403 });
+        if (holdRetry) {
+          retryReads += 1;
+          await retryPending;
+        }
+        return HttpResponse.json(serverProposal);
+      }),
+      http.patch("*/api/v1/tenants/acme/rice-proposals/:id", () => {
+        serverProposal = riceProposal({ revision: 5 });
+        return HttpResponse.json({ detail: "rice: revision conflict; current revision is 5" }, { status: 409 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderOrganization(serverProposal.id);
+    await user.click(await screen.findByRole("button", { name: "Save metadata" }));
+    expect(await screen.findByText(/Revision conflict:/)).toBeInTheDocument();
+    denyReview = true;
+    await user.click(screen.getByRole("button", { name: "Review latest revision" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Failed to load RICE proposal: analytics.read denied");
+    expect(screen.queryByRole("heading", { name: "Reduce deployment lead time" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Proposal title")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Immutable revision history" })).not.toBeInTheDocument();
+
+    denyReview = false;
+    holdRetry = true;
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(retryReads).toBe(1));
+    expect(screen.queryByRole("heading", { name: "Reduce deployment lead time" })).not.toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Loading RICE proposal…" })).toBeInTheDocument();
+    await act(async () => { releaseRetry(); });
+    expect(await screen.findByRole("heading", { name: "Reduce deployment lead time" })).toBeInTheDocument();
+  });
+
+  it("replaces a previously loaded proposal with the scoped state after a 404 reload", async () => {
+    const proposal = riceProposal();
+    let missing = false;
+    installRead(() => proposal);
+    mockServer.use(http.get("*/api/v1/tenants/acme/rice-proposals/:id", () => missing
+      ? HttpResponse.json({ detail: "RICE proposal not found" }, { status: 404 })
+      : HttpResponse.json(proposal)));
+    const user = userEvent.setup();
+    renderOrganization(proposal.id);
+    expect(await screen.findByRole("heading", { name: proposal.title })).toBeInTheDocument();
+    missing = true;
+    await user.click(screen.getByRole("button", { name: "Reload proposal" }));
+
+    expect(await screen.findByRole("heading", { name: "RICE proposal not found" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to RICE proposals" })).toHaveAttribute("href", "/acme/rice-proposals");
+    expect(screen.queryByLabelText("Proposal title")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Immutable revision history" })).not.toBeInTheDocument();
   });
 
   it("shows not found with a scoped return link", async () => {

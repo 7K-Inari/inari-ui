@@ -103,7 +103,10 @@ function OrganizationPages({ window }: { window: AdoptionWindow }) {
           />
         </div>
       )}
-      <KeysetPaginationControls pagination={pagination} nextCursor={data?.nextCursor ?? null} />
+      <KeysetPaginationControls
+        pagination={pagination}
+        nextCursor={!loading && !error && !pagination.error ? data?.nextCursor ?? null : null}
+      />
       {selected && (
         <section role="region" aria-label={`${selected.organization.displayName} adoption details`} className="space-y-3">
           <h3 className="mono-label">{selected.organization.displayName} details</h3>

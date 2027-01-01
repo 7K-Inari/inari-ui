@@ -41,6 +41,7 @@ export function RiceReachForm({
   proposal,
   canDraft,
   pending,
+  busy,
   preserveDraft,
   conflictPending,
   onRefresh,
@@ -50,6 +51,7 @@ export function RiceReachForm({
   platform: boolean;
   canDraft: boolean;
   pending: boolean;
+  busy: boolean;
   preserveDraft: boolean;
   conflictPending: boolean;
   onRefresh: (input: RefreshRiceReachInput) => void;
@@ -67,7 +69,7 @@ export function RiceReachForm({
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (pending || !canDraft || finalized || conflictPending) return;
+    if (busy || !canDraft || finalized || conflictPending) return;
     onRefresh({ population, window, expectedRevision: proposal.currentRevision });
   };
 
@@ -85,7 +87,7 @@ export function RiceReachForm({
                 <Select
                   id="reach-population"
                   value={population}
-                  disabled={pending || !canDraft || finalized}
+                  disabled={busy || !canDraft || finalized}
                   onChange={(event) => setDraft({
                     revision: proposal.currentRevision,
                     population: event.target.value as RicePopulation,
@@ -101,7 +103,7 @@ export function RiceReachForm({
                 <Select
                   id="reach-window"
                   value={window}
-                  disabled={pending || !canDraft || finalized}
+                  disabled={busy || !canDraft || finalized}
                   onChange={(event) => setDraft({
                     revision: proposal.currentRevision,
                     population,
@@ -115,7 +117,7 @@ export function RiceReachForm({
               </FormGroup>
             </div>
             {canDraft && !finalized && (
-              <Button type="submit" variant="secondary" disabled={pending || conflictPending}>
+              <Button type="submit" variant="secondary" disabled={busy || conflictPending}>
                 {pending ? "Refreshing…" : "Refresh Reach"}
               </Button>
             )}

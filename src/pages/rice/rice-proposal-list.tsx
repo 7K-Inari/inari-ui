@@ -47,7 +47,11 @@ function ProposalList({ platform }: { platform: boolean }) {
         }),
     [platform, tenant, status, organization, pagination.cursor],
   );
-  const [organizationDraft, setOrganizationDraft] = React.useState(organization);
+  const [organizationDraftState, setOrganizationDraftState] = React.useState({ organization, value: organization });
+  if (organizationDraftState.organization !== organization) {
+    setOrganizationDraftState({ organization, value: organization });
+  }
+  const organizationDraft = organizationDraftState.value;
   const [organizationError, setOrganizationError] = React.useState<string | null>(null);
 
   const setStatus = (next: string) => {
@@ -104,7 +108,7 @@ function ProposalList({ platform }: { platform: boolean }) {
               id="rice-organization-filter"
               label="Organization ID (UUID)"
               value={organizationDraft}
-              onChange={(value) => { setOrganizationDraft(value); setOrganizationError(null); }}
+              onChange={(value) => { setOrganizationDraftState({ organization, value }); setOrganizationError(null); }}
               placeholder="Optional exact organization ID"
               aria-invalid={organizationError ? true : undefined}
               aria-describedby={organizationError ? "rice-organization-error" : undefined}
@@ -170,7 +174,10 @@ function ProposalList({ platform }: { platform: boolean }) {
           empty={<EmptyState title="No RICE proposals" body="No proposals match this scope and filter. Create a draft when you have draft permission." />}
         />
       )}
-      <KeysetPaginationControls pagination={pagination} nextCursor={data?.nextCursor ?? null} />
+      <KeysetPaginationControls
+        pagination={pagination}
+        nextCursor={!loading && !error && !pagination.error ? data?.nextCursor ?? null : null}
+      />
     </div>
   );
 }

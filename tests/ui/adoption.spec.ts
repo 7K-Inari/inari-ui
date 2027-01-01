@@ -334,6 +334,7 @@ test.describe("RICE workflows", () => {
     await expect(dialog).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Finalize proposal" })).toBeFocused();
     await page.getByRole("button", { name: "Finalize proposal" }).click();
     await page.getByRole("button", { name: "Finalize permanently" }).click();
     await expect(page.getByText(/Proposal updated; revision 5 recorded/)).toBeVisible();

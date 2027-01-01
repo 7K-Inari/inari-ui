@@ -59,6 +59,22 @@ describe("AdoptionPage", () => {
     expect(screen.queryByTestId("metric-active-users")).not.toBeInTheDocument();
   });
 
+  it("removes previously loaded metrics and history when a refresh becomes forbidden", async () => {
+    let denied = false;
+    mockServer.use(http.get("*/api/v1/tenants/acme/adoption", () => denied
+      ? HttpResponse.json({ detail: "analytics.read denied" }, { status: 403 })
+      : HttpResponse.json(freshAdoption())));
+    const user = userEvent.setup();
+    renderPage();
+    expect(await screen.findByTestId("metric-active-users")).toHaveTextContent("12");
+    denied = true;
+    await user.click(screen.getByRole("button", { name: "Refresh" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("analytics.read denied");
+    expect(screen.queryByTestId("metric-active-users")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Last known good/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Provenance/)).not.toBeInTheDocument();
+  });
+
   it("retains only explicitly labelled last-good content after a hard refresh error", async () => {
     let fail = false;
     mockServer.use(http.get("*/api/v1/tenants/acme/adoption", () => {
