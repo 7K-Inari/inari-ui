@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.5.0](https://github.com/7K-Inari/inari-ui/compare/v2.4.1...v2.5.0) (2027-01-01)
+
+
+### Features
+
+* **ui:** add adoption analytics and RICE workflows ([#296](https://github.com/7K-Inari/inari-ui/issues/296)) ([06b38f3](https://github.com/7K-Inari/inari-ui/commit/06b38f3e03814cb64cde140e6e5a74a1fa5049bc))
+
 ## [2.4.1](https://github.com/7K-Inari/inari-ui/compare/v2.4.0...v2.4.1) (2026-12-31)
 
 
