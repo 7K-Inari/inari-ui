@@ -60,6 +60,7 @@ const ADAPTERS = [
   "platform",
   "policies",
   "resources",
+  "rice",
   "secret-stores",
   "secrets",
   "templates",
