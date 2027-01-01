@@ -1,7 +1,20 @@
-import { Badge, Card } from "7k-design-system/react";
+import * as React from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { Badge, Button, Card, EmptyState, Input } from "7k-design-system/react";
 
-import type { DORAView } from "@/api/adoption";
-import { formatUtcTimestamp } from "@/lib/time";
+import {
+  getOrganizationDORA,
+  getPlatformDORA,
+  type DORAView,
+} from "@/api/adoption";
+import { useAsyncResource } from "@/api/hooks";
+import { RequireAnalytics } from "@/auth/require-analytics";
+import { LoadingState } from "@/components/loading";
+import { PageHeader } from "@/components/page-header";
+import { formatUtcTimestamp, isValidDoraMonth, latestCompletedDoraMonth } from "@/lib/time";
+import { AdoptionErrorNotice } from "@/pages/adoption/error-notice";
+import { useTenant } from "@/tenant/tenant-context";
+import { tenantLink } from "@/tenant/tenant-link";
 
 const DORA_METRICS = [
   {
@@ -91,4 +104,88 @@ export function DoraViewContent({ view }: { view: DORAView }) {
       </div>
     </div>
   );
+}
+
+function DoraPage({ platform }: { platform: boolean }) {
+  const { tenant } = useTenant();
+  const [params, setParams] = useSearchParams();
+  const [defaultMonth] = React.useState(() => latestCompletedDoraMonth(new Date()));
+  const rawMonth = params.get("month");
+  const month = rawMonth ?? defaultMonth;
+  const valid = isValidDoraMonth(month);
+  const [draftState, setDraftState] = React.useState({ month, value: month });
+  if (draftState.month !== month) setDraftState({ month, value: month });
+  const [validationError, setValidationError] = React.useState<string | null>(null);
+  const monthError = validationError ?? (!valid ? "Enter a valid UTC month in YYYY-MM format." : null);
+  const { data, loading, error, refetch } = useAsyncResource(
+    (authToken) => platform
+      ? getPlatformDORA(authToken, month)
+      : getOrganizationDORA(authToken, tenant, month),
+    [tenant, month, platform],
+    { enabled: valid },
+  );
+
+  const apply = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!isValidDoraMonth(draftState.value)) {
+      setValidationError("Enter a valid UTC month in YYYY-MM format.");
+      return;
+    }
+    setValidationError(null);
+    const updated = new URLSearchParams(params);
+    updated.set("month", draftState.value);
+    setParams(updated);
+  };
+
+  const title = platform ? "Instance DORA" : "Organization DORA";
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        breadcrumb={platform ? "Instance / Adoption / DORA" : "Govern / Adoption / DORA"}
+        title={title}
+        lede="The five existing delivery metrics for a reviewed UTC calendar month."
+        actions={
+          <Link to={platform ? "/platform/adoption" : tenantLink(tenant, "adoption")} className="btn btn-secondary">
+            {platform ? "Back to instance adoption" : "Back to organization adoption"}
+          </Link>
+        }
+      />
+      <form onSubmit={apply} noValidate className="flex flex-wrap items-end gap-3">
+        <Input
+          id="dora-month"
+          label="UTC month"
+          type="month"
+          value={draftState.value}
+          onChange={(value) => {
+            setDraftState({ month, value });
+            setValidationError(null);
+          }}
+          aria-invalid={monthError ? true : undefined}
+          aria-describedby={monthError ? "dora-month-error" : undefined}
+          required
+        />
+        <Button type="submit" variant="accent">Apply month</Button>
+      </form>
+      {monthError && <p id="dora-month-error" role="alert" className="text-sm u-danger">{monthError}</p>}
+      {valid && error && <AdoptionErrorNotice error={error} onRetry={refetch} />}
+      {valid && data && !error && <DoraViewContent view={data} />}
+      {valid && !data && loading && <LoadingState label="Loading DORA results…" rows={4} />}
+      {valid && !data && !loading && !error && (
+        <EmptyState title="DORA unavailable" body="No response is available; no zero or healthy result is inferred." />
+      )}
+      {!valid && !monthError && (
+        <EmptyState title="Invalid DORA month" body="Select a real UTC month in YYYY-MM format." />
+      )}
+    </div>
+  );
+}
+
+export function OrganizationDoraPage() {
+  const { tenant } = useTenant();
+  return <RequireAnalytics tenant={tenant}><DoraPage platform={false} /></RequireAnalytics>;
+}
+
+export function PlatformDoraPage() {
+  const { tenant } = useTenant();
+  return <RequireAnalytics tenant={tenant} platform><DoraPage platform /></RequireAnalytics>;
 }

@@ -19,7 +19,7 @@ export function AdoptionViewContent({
     <div className="space-y-6">
       <FreshnessPanel view={view} historical={historical} />
 
-      <Alert variant="info">
+      <Alert variant="info" role="note">
         Active users complete successful, user-initiated reads or writes. Token refresh, polling, automation, and logins do not count.
         An active organization has an active user or a successful attributed managed operation; health checks and reconciliation do not count.
       </Alert>
