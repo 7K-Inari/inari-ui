@@ -40,7 +40,7 @@ Playwright images under `tests/ui/adoption.spec.ts-snapshots/` are implementatio
 | Mock contract | `src/mocks/fixtures/adoption.ts`, `fixtures/rice.ts`, `fixtures/m6.ts`, `src/mocks/handlers.ts` | Typed fixed states, role overrides, stateful CAS/immutable RICE records, no actor/timeline analytics payloads |
 | Unit/component tests | `src/api/__tests__/{adoption,activity,rice,me}.test.ts*`, `src/auth/__tests__/`, `src/lib/__tests__/`, `src/pages/{adoption,rice}/__tests__/`, `src/mocks/__tests__/analytics-handlers.test.ts` | Contract, role, formatting, state, workflow, privacy, cursor, and mock-server verification |
 | Browser tests | `tests/ui/adoption.spec.ts` | 1440px/390px axe, overflow, targets, keyboard, workflows and implementation images |
-| Implementation images | `tests/ui/adoption.spec.ts-snapshots/` | Twelve new desktop/rail/mobile baselines for organization adoption, instance adoption, DORA, and finalized RICE history; two existing nav-affected images intentionally refreshed |
+| Implementation images | `tests/ui/adoption.spec.ts-snapshots/` | Twelve new desktop/rail/mobile baselines for organization adoption, instance adoption, DORA, and finalized RICE history; six existing nav-affected images intentionally refreshed |
 
 `src/index.css` and the design-system package are unchanged. No token, color, font, radius, DS component, backend, deployment, chart, or cluster artifact was added.
 
@@ -168,7 +168,7 @@ An exploratory light-theme axe run was **NOT_PASSED**. It found existing DS-leve
 - `npm run build` — **PASS**; production Vite build completed.
 - `npm run typecheck` and `npm run lint -- --quiet` — **PASS** on the complete change set.
 - Full `npm run test:ui` — **PASS: 430 passed, 62 intentionally project-skipped, 0 failed** on desktop/rail/mobile after the scoped baseline updates.
-- Final draft-PR CI remains pending until the branch is pushed and must be recorded after execution.
+- Initial draft CI run [53103517346](https://github.com/7K-Inari/inari-ui/actions/runs/53103517346): `contract` and `verify` PASS; `ui-tests` FAILED on four additional nav-affected baselines (templates scaffold, all-tenants, settings exemptions, overview). The downloaded CI images were visually reviewed, copied to those four baselines, and all four targeted scenarios then passed locally. Final CI after this remediation remains pending and must be recorded on the resulting head.
 
 ### Not run / not claimed
 
