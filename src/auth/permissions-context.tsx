@@ -3,16 +3,30 @@ import * as React from "react";
 import { fetchMyPermissions, type MyPermissions } from "@/api/me";
 import { useAuth } from "@/auth/auth-context";
 
-const CONSERVATIVE_DEFAULT: MyPermissions = { canCreateOrganizations: false };
+export type PermissionsResolution = "loading" | "ready" | "unavailable";
 
-const PermissionsContext = React.createContext<MyPermissions>(CONSERVATIVE_DEFAULT);
+export interface PermissionsState extends MyPermissions {
+  resolution: PermissionsResolution;
+  retryPermissions: () => void;
+}
+
+const CONSERVATIVE_DEFAULT: MyPermissions = { canCreateOrganizations: false };
+const DEFAULT_STATE: PermissionsState = {
+  ...CONSERVATIVE_DEFAULT,
+  resolution: "ready",
+  retryPermissions: () => undefined,
+};
+
+const PermissionsContext = React.createContext<PermissionsState>(DEFAULT_STATE);
 
 export function PermissionsProvider({ children }: { children: React.ReactNode }) {
   const { token, authenticated } = useAuth();
   const authKey = authenticated && token ? token : null;
+  const [attempt, setAttempt] = React.useState(0);
   const [resolved, setResolved] = React.useState<{
     authKey: string;
     permissions: MyPermissions;
+    resolution: Exclude<PermissionsResolution, "loading">;
   } | null>(null);
 
   React.useEffect(() => {
@@ -20,27 +34,39 @@ export function PermissionsProvider({ children }: { children: React.ReactNode })
     let cancelled = false;
     fetchMyPermissions(authKey)
       .then((result) => {
-        if (!cancelled) setResolved({ authKey, permissions: result });
+        if (!cancelled) {
+          setResolved({ authKey, permissions: result, resolution: "ready" });
+        }
       })
       .catch(() => {
         if (!cancelled) {
-          setResolved({ authKey, permissions: CONSERVATIVE_DEFAULT });
+          setResolved({
+            authKey,
+            permissions: CONSERVATIVE_DEFAULT,
+            resolution: "unavailable",
+          });
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [authKey]);
+  }, [authKey, attempt]);
 
-  const permissions = authKey === null
-    ? CONSERVATIVE_DEFAULT
-    : resolved?.authKey === authKey
-      ? resolved.permissions
-      : CONSERVATIVE_DEFAULT;
+  const retryPermissions = React.useCallback(() => {
+    setResolved(null);
+    setAttempt((value) => value + 1);
+  }, []);
 
-  return <PermissionsContext.Provider value={permissions}>{children}</PermissionsContext.Provider>;
+  const current = authKey !== null && resolved?.authKey === authKey ? resolved : null;
+  const value: PermissionsState = {
+    ...(current?.permissions ?? CONSERVATIVE_DEFAULT),
+    resolution: authKey === null ? "ready" : current?.resolution ?? "loading",
+    retryPermissions,
+  };
+
+  return <PermissionsContext.Provider value={value}>{children}</PermissionsContext.Provider>;
 }
 
-export function usePermissions(): MyPermissions {
+export function usePermissions(): PermissionsState {
   return React.useContext(PermissionsContext);
 }

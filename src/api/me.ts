@@ -34,6 +34,9 @@ const TENANT_FLAGS = [
   "canManageMembers",
   "canManageTeams",
   "canManageRbac",
+  "canViewAdoption",
+  "canDraftRice",
+  "canManageRice",
 ] as const;
 
 function parseTenantPermissions(raw: unknown): Record<string, TenantPermissions> | undefined {
