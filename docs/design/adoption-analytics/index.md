@@ -40,7 +40,7 @@ Playwright images under `tests/ui/adoption.spec.ts-snapshots/` are implementatio
 | Mock contract | `src/mocks/fixtures/adoption.ts`, `fixtures/rice.ts`, `fixtures/m6.ts`, `src/mocks/handlers.ts` | Typed fixed states, role overrides, stateful CAS/immutable RICE records, no actor/timeline analytics payloads |
 | Unit/component tests | `src/api/__tests__/{adoption,activity,rice,me}.test.ts*`, `src/auth/__tests__/`, `src/lib/__tests__/`, `src/pages/{adoption,rice}/__tests__/`, `src/mocks/__tests__/analytics-handlers.test.ts` | Contract, role, formatting, state, workflow, privacy, cursor, and mock-server verification |
 | Browser tests | `tests/ui/adoption.spec.ts` | 1440px/390px axe, overflow, targets, keyboard, workflows and implementation images |
-| Implementation images | `tests/ui/adoption.spec.ts-snapshots/` | Eight new desktop/mobile baselines for organization adoption, instance adoption, DORA, and finalized RICE history |
+| Implementation images | `tests/ui/adoption.spec.ts-snapshots/` | Twelve new desktop/rail/mobile baselines for organization adoption, instance adoption, DORA, and finalized RICE history; two existing nav-affected images intentionally refreshed |
 
 `src/index.css` and the design-system package are unchanged. No token, color, font, radius, DS component, backend, deployment, chart, or cluster artifact was added.
 
@@ -149,13 +149,14 @@ Playwright images under `tests/ui/adoption.spec.ts-snapshots/` are implementatio
 - `./scripts/check-api-drift.sh main-9d2ac8d` — PASS; snapshot covers every target artifact path.
 - Generated privacy search — no `actorSubject`, `actor_subject`, `actorClass`, `activityTimeline`, `userTimeline`, or `auditPayload` in analytics DTOs.
 - Focused adapter suite — 75 tests PASS.
-- Adoption unit/component suite — 29 tests PASS before the visual-review regression; 17 focused tests PASS after restricting last-known labels to unknown current values.
+- Adoption unit/component suite — 31 tests PASS, including request identity, unknown organization scope, and last-known-label restrictions.
 - RICE validation/list/create/detail suites — 12 + 5 + 5 + 11 tests PASS.
 - Route/sidebar suite — 23 tests PASS.
 - Default analytics MSW contract — 2 tests PASS, including CAS/finalized/immutable history.
 - `npm run typecheck` and `npm run lint -- --quiet` — PASS after each vertical.
 - `ADOPTION_NONVISUAL=1 npm run test:ui -- tests/ui/adoption.spec.ts --project=desktop --project=mobile` — **32/32 PASS** with axe WCAG 2 A/AA/2.2 AA, overflow and mobile target checks.
-- `npm run test:ui:update -- all tests/ui/adoption.spec.ts --project=desktop --project=mobile` — **32/32 PASS** and eight implementation baselines written/reviewed.
+- `npm run test:ui:update -- all tests/ui/adoption.spec.ts --project=desktop --project=mobile` — **32/32 PASS** with implementation baselines written/reviewed.
+- `npm run test:ui:update -- all tests/ui/adoption.spec.ts --project=rail` — **16/16 PASS** with the four rail baselines written/reviewed.
 
 ### Exploratory limitation: light theme
 
@@ -163,10 +164,11 @@ An exploratory light-theme axe run was **NOT_PASSED**. It found existing DS-leve
 
 ### Final native checks
 
-- `npm test` — **PASS: 136 test files, 1,032 tests**.
+- `npm test` — **PASS: 136 test files, 1,033 tests**.
 - `npm run build` — **PASS**; production Vite build completed.
 - `npm run typecheck` and `npm run lint -- --quiet` — **PASS** on the complete change set.
-- Full `npm run test:ui` and final CI remain pending at this ledger revision and must be updated after execution.
+- Full `npm run test:ui` — **PASS: 430 passed, 62 intentionally project-skipped, 0 failed** on desktop/rail/mobile after the scoped baseline updates.
+- Final draft-PR CI remains pending until the branch is pushed and must be recorded after execution.
 
 ### Not run / not claimed
 
