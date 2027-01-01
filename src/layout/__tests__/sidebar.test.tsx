@@ -1,17 +1,38 @@
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Sidebar, SidebarNav } from "@/layout/sidebar";
 import { NAV_SECTIONS } from "@/layout/nav";
 
 vi.mock("@/tenant/tenant-context", () => ({
-  useTenant: () => ({ tenant: "acme" }),
+  useTenant: () => ({ tenant }),
 }));
 
 vi.mock("@/api/hooks", () => ({
   useAsyncResource: () => ({ data: [], loading: false, error: null, refetch: vi.fn() }),
 }));
+
+let tenant = "acme";
+let permissions = {
+  canCreateOrganizations: true,
+  resolution: "ready" as const,
+  retryPermissions: () => undefined,
+  tenants: { acme: { canViewAdoption: true } },
+};
+vi.mock("@/auth/permissions-context", () => ({
+  usePermissions: () => permissions,
+}));
+
+beforeEach(() => {
+  tenant = "acme";
+  permissions = {
+    canCreateOrganizations: true,
+    resolution: "ready",
+    retryPermissions: () => undefined,
+    tenants: { acme: { canViewAdoption: true } },
+  };
+});
 
 describe("Sidebar", () => {
   it("adds Resources after Tenant Zones without aliasing Deploys", () => {
@@ -82,5 +103,41 @@ describe("Sidebar", () => {
     const clusters = screen.getByRole("link", { name: "Clusters" });
     expect(within(approvals).getByText("3")).toHaveClass("badge-warning");
     expect(within(clusters).getByText("2")).toHaveClass("badge-danger");
+  });
+
+  it("shows capability-aware organization and instance adoption links", () => {
+    render(
+      <MemoryRouter>
+        <SidebarNav counts={{ pendingApprovals: 0, degradedClusters: 0 }} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("link", { name: "Adoption" })).toHaveAttribute("href", "/acme/adoption");
+    expect(screen.getByRole("link", { name: "Instance adoption" })).toHaveAttribute("href", "/platform/adoption");
+  });
+
+  it("hides denied organization analytics and the instance section for non-admins", () => {
+    permissions = {
+      ...permissions,
+      canCreateOrganizations: false,
+      tenants: { acme: { canViewAdoption: false } },
+    };
+    render(
+      <MemoryRouter>
+        <SidebarNav counts={{ pendingApprovals: 0, degradedClusters: 0 }} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("link", { name: "Adoption" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Instance adoption" })).not.toBeInTheDocument();
+  });
+
+  it("hides organization-scoped analytics at ALL_TENANTS while retaining instance navigation", () => {
+    tenant = "all";
+    render(
+      <MemoryRouter>
+        <SidebarNav counts={{ pendingApprovals: 0, degradedClusters: 0 }} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("link", { name: "Adoption" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Instance adoption" })).toHaveAttribute("href", "/platform/adoption");
   });
 });

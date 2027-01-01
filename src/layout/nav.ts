@@ -21,6 +21,8 @@ export interface NavItem {
   label: string;
   path: string;
   icon: LucideIcon;
+  requiredCapability?: string;
+  absolute?: boolean;
 }
 
 export interface NavSection {
@@ -56,9 +58,17 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { label: "Platform", path: "platform", icon: Workflow },
       { label: "Access", path: "access", icon: KeyRound },
+      { label: "Adoption", path: "adoption", icon: LayoutDashboard, requiredCapability: "analyticsRead" },
       { label: "Audit Log", path: "audit-log", icon: FileClock },
       { label: "Extensions", path: "extensions", icon: Puzzle },
       { label: "Settings", path: "settings", icon: Settings },
     ],
   },
 ];
+
+export const INSTANCE_NAV_SECTION: NavSection = {
+  title: "Instance",
+  items: [
+    { label: "Instance adoption", path: "/platform/adoption", icon: Workflow, absolute: true },
+  ],
+};

@@ -97,6 +97,18 @@ const AuditLogPage = React.lazy(() =>
 const PlatformPage = React.lazy(() =>
   import("@/pages/platform/platform-page").then((m) => ({ default: m.PlatformPage })),
 );
+const AdoptionPage = React.lazy(() =>
+  import("@/pages/adoption/adoption-page").then((m) => ({ default: m.AdoptionPage })),
+);
+const PlatformAdoptionPage = React.lazy(() =>
+  import("@/pages/adoption/platform-adoption-page").then((m) => ({ default: m.PlatformAdoptionPage })),
+);
+const OrganizationDoraPage = React.lazy(() =>
+  import("@/pages/adoption/dora-page").then((m) => ({ default: m.OrganizationDoraPage })),
+);
+const PlatformDoraPage = React.lazy(() =>
+  import("@/pages/adoption/dora-page").then((m) => ({ default: m.PlatformDoraPage })),
+);
 const SettingsLayout = React.lazy(() =>
   import("@/pages/settings/settings-layout").then((m) => ({ default: m.SettingsLayout })),
 );
@@ -197,6 +209,10 @@ export function AppRoutes() {
         <Route path="/:tenant/ext-sso/callback" element={<ExtensionSsoCallbackPage />} />
         <Route path="/platform/access" element={<PlatformAccessPage />} />
         <Route path="/platform/feature-flags" element={<PlatformFeatureFlagsPage />} />
+        <Route path="/platform" element={<TenantRoutes />}>
+          <Route path="adoption" element={<PlatformAdoptionPage />} />
+          <Route path="adoption/dora" element={<PlatformDoraPage />} />
+        </Route>
         <Route path="/:tenant" element={<TenantRoutes />}>
           <Route index element={<Navigate to="overview" replace />} />
           <Route
@@ -233,6 +249,8 @@ export function AppRoutes() {
           <Route path="templates/:templateId/scaffold" element={<ScaffoldWizardPage />} />
           <Route path="templates/:source/:name/scaffold" element={<ScaffoldWizardPage />} />
           <Route path="approvals" element={<ApprovalsPage />} />
+          <Route path="adoption" element={<AdoptionPage />} />
+          <Route path="adoption/dora" element={<OrganizationDoraPage />} />
           <Route path="audit-log" element={<AuditLogPage />} />
           <Route path="access" element={<Navigate to="members" replace />} />
           <Route path="access/:tab" element={<AccessPage />} />

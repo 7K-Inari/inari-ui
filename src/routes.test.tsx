@@ -45,6 +45,17 @@ vi.mock("@/pages/overview/overview-page", () => ({
   OverviewPage: () => <h1>Overview fallback</h1>,
 }));
 
+vi.mock("@/pages/adoption/adoption-page", () => ({
+  AdoptionPage: () => <h1>Organization adoption route</h1>,
+}));
+vi.mock("@/pages/adoption/platform-adoption-page", () => ({
+  PlatformAdoptionPage: () => <h1>Platform adoption route</h1>,
+}));
+vi.mock("@/pages/adoption/dora-page", () => ({
+  OrganizationDoraPage: () => <h1>Organization DORA route</h1>,
+  PlatformDoraPage: () => <h1>Platform DORA route</h1>,
+}));
+
 describe("AppRoutes resource IA", () => {
   it.each([
     ["/acme/resources", "Resources list"],
@@ -69,5 +80,19 @@ describe("AppRoutes resource IA", () => {
     );
 
     expect(await screen.findByRole("heading")).toHaveTextContent("Overview fallback");
+  });
+
+  it.each([
+    ["/acme/adoption", "Organization adoption route"],
+    ["/acme/adoption/dora?month=2026-12", "Organization DORA route"],
+    ["/platform/adoption", "Platform adoption route"],
+    ["/platform/adoption/dora?month=2026-12", "Platform DORA route"],
+  ])("maps analytics route %s", async (path, expected) => {
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole("heading")).toHaveTextContent(expected);
   });
 });
