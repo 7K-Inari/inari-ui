@@ -23,9 +23,9 @@ function OrganizationAdoptionContent({ tenant, window }: { tenant: string; windo
       <div className="flex justify-end"><Button variant="secondary" onClick={resource.refetch}>Refresh</Button></div>
       {resource.error && <AdoptionErrorNotice error={resource.error} onRetry={resource.refetch} />}
       {resource.data ? (
-        <AdoptionViewContent view={resource.data} lastGood={resource.lastGood ?? undefined} />
+        <AdoptionViewContent view={resource.data} lastGood={resource.lastGood ?? undefined} scope="organization" />
       ) : resource.lastGood ? (
-        <AdoptionViewContent view={resource.lastGood} historical />
+        <AdoptionViewContent view={resource.lastGood} historical scope="organization" />
       ) : resource.loading ? (
         <LoadingState label="Loading organization adoption…" rows={5} />
       ) : (

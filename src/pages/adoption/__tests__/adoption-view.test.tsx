@@ -104,6 +104,13 @@ describe("AdoptionViewContent", () => {
     expect(users).toHaveTextContent("2026-10-13T12:00:00.000Z");
   });
 
+  it("keeps unknown organization activity in organization scope without inventing false", () => {
+    render(<AdoptionViewContent view={unknownAdoption()} scope="organization" />);
+    expect(screen.getByTestId("metric-organization-active")).toHaveTextContent("Unknown");
+    expect(screen.getByTestId("metric-organization-active")).not.toHaveTextContent("No");
+    expect(screen.queryByTestId("metric-active-organizations")).not.toBeInTheDocument();
+  });
+
   it("does not label a fresh current value as also being last known", () => {
     render(<AdoptionViewContent view={freshAdoption()} lastGood={freshAdoption()} />);
     expect(screen.queryByText(/Last known value/)).not.toBeInTheDocument();

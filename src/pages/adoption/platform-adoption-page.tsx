@@ -107,7 +107,7 @@ function OrganizationPages({ window }: { window: AdoptionWindow }) {
       {selected && (
         <section role="region" aria-label={`${selected.organization.displayName} adoption details`} className="space-y-3">
           <h3 className="mono-label">{selected.organization.displayName} details</h3>
-          <AdoptionViewContent view={selected.adoption} />
+          <AdoptionViewContent view={selected.adoption} scope="organization" />
         </section>
       )}
     </section>
@@ -120,9 +120,9 @@ function InstanceAdoption({ window }: { window: AdoptionWindow }) {
     <>
       {resource.error && <AdoptionErrorNotice error={resource.error} onRetry={resource.refetch} />}
       {resource.data ? (
-        <AdoptionViewContent view={resource.data} lastGood={resource.lastGood ?? undefined} />
+        <AdoptionViewContent view={resource.data} lastGood={resource.lastGood ?? undefined} scope="instance" />
       ) : resource.lastGood ? (
-        <AdoptionViewContent view={resource.lastGood} historical />
+        <AdoptionViewContent view={resource.lastGood} historical scope="instance" />
       ) : resource.loading ? (
         <LoadingState label="Loading instance adoption…" rows={5} />
       ) : (

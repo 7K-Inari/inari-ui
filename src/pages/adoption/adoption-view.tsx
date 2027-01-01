@@ -9,12 +9,14 @@ export function AdoptionViewContent({
   view,
   lastGood,
   historical = false,
+  scope,
 }: {
   view: AdoptionView;
   lastGood?: AdoptionView;
   historical?: boolean;
+  scope?: "organization" | "instance";
 }) {
-  const isInstance = view.isActiveOrganization === undefined;
+  const isInstance = scope === "instance" || (scope === undefined && view.isActiveOrganization === undefined);
   return (
     <div className="space-y-6">
       <FreshnessPanel view={view} historical={historical} />
@@ -56,7 +58,7 @@ export function AdoptionViewContent({
             <div data-testid="metric-organization-active">
               <Stat
                 className="stat-card"
-                value={view.isActiveOrganization ? "Yes" : "No"}
+                value={view.isActiveOrganization === undefined ? "Unknown" : view.isActiveOrganization ? "Yes" : "No"}
                 label="Organization active"
               />
             </div>
