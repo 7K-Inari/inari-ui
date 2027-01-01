@@ -756,17 +756,29 @@ function adoptionHandlers() {
   ];
 }
 
+const MOCK_PERMISSIONS_KEY = "inari-ui:mock-permissions";
+
+function mockPermissionsResponse(): Record<string, unknown> {
+  if (typeof window !== "undefined") {
+    try {
+      const override = window.localStorage.getItem(MOCK_PERMISSIONS_KEY);
+      if (override) return JSON.parse(override) as Record<string, unknown>;
+    } catch {
+      // Fall back to the seeded admin persona for malformed mock-only state.
+    }
+  }
+  return {
+    canCreateOrganizations: true,
+    roles: { acme: ["admin"], globex: ["admin"] },
+    tenants: tenantCapabilitiesProjection(),
+  };
+}
+
 export const handlers = [
   // ---- global permissions (OpenFGA projection, M1.W2) ----
   // M1.W1 Phase A adds the per-tenant capability projection (`tenants`).
   http.get("*/api/v1/me/permissions", () =>
-    HttpResponse.json({
-      canCreateOrganizations: true,
-      // ADR-0013: a set of role names per org (the dev persona is an org
-      // admin everywhere).
-      roles: { acme: ["admin"], globex: ["admin"] },
-      tenants: tenantCapabilitiesProjection(),
-    }),
+    HttpResponse.json(mockPermissionsResponse()),
   ),
 
   ...adoptionHandlers(),

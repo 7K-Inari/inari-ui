@@ -100,7 +100,7 @@ export function CountMetricCard({
         {available && metric.smallCohort && (
           <Badge variant="neutral">Small cohort (1–4 users); actual value remains visible</Badge>
         )}
-        {!historical && previous && (
+        {!historical && metric.status === "unknown" && previous && (
           <LastKnown value={formatInteger(previous.value!)} asOf={lastGoodAsOf} />
         )}
       </div>
@@ -161,7 +161,7 @@ export function FeatureMetricCard({
             <p className="text-xs u-muted">{rate.reason ?? "unknown"}: {reasonLabel(rate.reason)}</p>
           )}
           {!historical && <TrendText trend={rate.trend} kind="rate" />}
-          {!historical && previous && (
+          {!historical && rate.status === "unknown" && previous && (
             <LastKnown
               value={`${formatPercentage(previous.rate.percentage!)} (${previous.rate.numerator} / ${previous.rate.denominator})`}
               asOf={lastGoodAsOf}

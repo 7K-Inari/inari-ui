@@ -104,6 +104,11 @@ describe("AdoptionViewContent", () => {
     expect(users).toHaveTextContent("2026-10-13T12:00:00.000Z");
   });
 
+  it("does not label a fresh current value as also being last known", () => {
+    render(<AdoptionViewContent view={freshAdoption()} lastGood={freshAdoption()} />);
+    expect(screen.queryByText(/Last known value/)).not.toBeInTheDocument();
+  });
+
   it("uses the independent instance distinct count rather than summing organization rows", () => {
     render(<AdoptionViewContent view={instanceAdoption()} />);
     expect(screen.getByTestId("metric-active-users")).toHaveTextContent("7");
