@@ -112,7 +112,9 @@ describe("Sidebar", () => {
       </MemoryRouter>,
     );
     expect(screen.getByRole("link", { name: "Adoption" })).toHaveAttribute("href", "/acme/adoption");
+    expect(screen.getByRole("link", { name: "RICE proposals" })).toHaveAttribute("href", "/acme/rice-proposals");
     expect(screen.getByRole("link", { name: "Instance adoption" })).toHaveAttribute("href", "/platform/adoption");
+    expect(screen.getByRole("link", { name: "Instance RICE proposals" })).toHaveAttribute("href", "/platform/rice-proposals");
   });
 
   it("hides denied organization analytics and the instance section for non-admins", () => {
@@ -127,7 +129,9 @@ describe("Sidebar", () => {
       </MemoryRouter>,
     );
     expect(screen.queryByRole("link", { name: "Adoption" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "RICE proposals" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Instance adoption" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Instance RICE proposals" })).not.toBeInTheDocument();
   });
 
   it("hides organization-scoped analytics at ALL_TENANTS while retaining instance navigation", () => {
@@ -138,6 +142,8 @@ describe("Sidebar", () => {
       </MemoryRouter>,
     );
     expect(screen.queryByRole("link", { name: "Adoption" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "RICE proposals" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Instance adoption" })).toHaveAttribute("href", "/platform/adoption");
+    expect(screen.getByRole("link", { name: "Instance RICE proposals" })).toHaveAttribute("href", "/platform/rice-proposals");
   });
 });

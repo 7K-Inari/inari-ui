@@ -109,6 +109,24 @@ const OrganizationDoraPage = React.lazy(() =>
 const PlatformDoraPage = React.lazy(() =>
   import("@/pages/adoption/dora-page").then((m) => ({ default: m.PlatformDoraPage })),
 );
+const OrganizationRiceProposalListPage = React.lazy(() =>
+  import("@/pages/rice/rice-proposal-list").then((m) => ({ default: m.OrganizationRiceProposalListPage })),
+);
+const PlatformRiceProposalListPage = React.lazy(() =>
+  import("@/pages/rice/rice-proposal-list").then((m) => ({ default: m.PlatformRiceProposalListPage })),
+);
+const OrganizationRiceProposalCreatePage = React.lazy(() =>
+  import("@/pages/rice/rice-proposal-form").then((m) => ({ default: m.OrganizationRiceProposalCreatePage })),
+);
+const PlatformRiceProposalCreatePage = React.lazy(() =>
+  import("@/pages/rice/rice-proposal-form").then((m) => ({ default: m.PlatformRiceProposalCreatePage })),
+);
+const OrganizationRiceProposalDetailPage = React.lazy(() =>
+  import("@/pages/rice/rice-proposal-detail").then((m) => ({ default: m.OrganizationRiceProposalDetailPage })),
+);
+const PlatformRiceProposalDetailPage = React.lazy(() =>
+  import("@/pages/rice/rice-proposal-detail").then((m) => ({ default: m.PlatformRiceProposalDetailPage })),
+);
 const SettingsLayout = React.lazy(() =>
   import("@/pages/settings/settings-layout").then((m) => ({ default: m.SettingsLayout })),
 );
@@ -212,6 +230,9 @@ export function AppRoutes() {
         <Route path="/platform" element={<TenantRoutes />}>
           <Route path="adoption" element={<PlatformAdoptionPage />} />
           <Route path="adoption/dora" element={<PlatformDoraPage />} />
+          <Route path="rice-proposals" element={<PlatformRiceProposalListPage />} />
+          <Route path="rice-proposals/new" element={<PlatformRiceProposalCreatePage />} />
+          <Route path="rice-proposals/:proposalId" element={<PlatformRiceProposalDetailPage />} />
         </Route>
         <Route path="/:tenant" element={<TenantRoutes />}>
           <Route index element={<Navigate to="overview" replace />} />
@@ -251,6 +272,9 @@ export function AppRoutes() {
           <Route path="approvals" element={<ApprovalsPage />} />
           <Route path="adoption" element={<AdoptionPage />} />
           <Route path="adoption/dora" element={<OrganizationDoraPage />} />
+          <Route path="rice-proposals" element={<OrganizationRiceProposalListPage />} />
+          <Route path="rice-proposals/new" element={<OrganizationRiceProposalCreatePage />} />
+          <Route path="rice-proposals/:proposalId" element={<OrganizationRiceProposalDetailPage />} />
           <Route path="audit-log" element={<AuditLogPage />} />
           <Route path="access" element={<Navigate to="members" replace />} />
           <Route path="access/:tab" element={<AccessPage />} />
